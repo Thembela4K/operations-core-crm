@@ -4,36 +4,42 @@
     <meta charset="utf-8">
     <title>JOB CARD {{ $jobCard->job_card_number }}</title>
     <style>
+        /* Always print as an upright A4 sheet. */
+        @page {
+            size: A4 portrait;
+            margin: 10mm 10mm 8mm;
+        }
+
         * { box-sizing: border-box; }
-        body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; margin: 22px; font-size: 11px; }
+        body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; margin: 18px; font-size: 10px; }
         .toolbar { margin-bottom: 12px; }
         .toolbar button { padding: 6px 14px; font-size: 12px; cursor: pointer; }
 
-        h1.doc-title { font-size: 20px; font-weight: 700; letter-spacing: 2px; margin: 0 0 10px; }
+        h1.doc-title { font-size: 18px; font-weight: 700; letter-spacing: 2px; margin: 0 0 8px; }
 
-        table { border-collapse: collapse; width: 100%; }
-        .grid td, .grid th { border: 1px solid #1a1a1a; padding: 5px 6px; vertical-align: top; }
-        .grid th { background: #f1f1f1; font-size: 10px; text-transform: uppercase; letter-spacing: .4px; text-align: left; }
+        table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+        .grid td, .grid th { border: 1px solid #1a1a1a; padding: 4px 5px; vertical-align: top; word-wrap: break-word; overflow-wrap: anywhere; }
+        .grid th { background: #f1f1f1; font-size: 9px; text-transform: uppercase; letter-spacing: .3px; text-align: left; }
 
-        .customer { font-weight: 700; font-size: 11.5px; }
-        .bank { font-size: 10px; line-height: 1.45; }
-        .bank .k { display: inline-block; min-width: 82px; }
-        .address { font-size: 10px; line-height: 1.5; }
+        .customer { font-weight: 700; font-size: 10.5px; }
+        .bank { font-size: 9.5px; line-height: 1.4; }
+        .bank .k { display: inline-block; min-width: 78px; }
+        .address { font-size: 9.5px; line-height: 1.45; }
 
-        .col-head { font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: .5px; }
+        .col-head { font-weight: 700; font-size: 9px; text-transform: uppercase; letter-spacing: .4px; }
         .num { text-align: right; white-space: nowrap; }
         .center { text-align: center; }
         .muted { color: #555; }
 
-        .notes { font-size: 10px; line-height: 1.45; }
-        .totals td { border: 1px solid #1a1a1a; padding: 5px 6px; font-size: 11px; }
+        .notes { font-size: 9.5px; line-height: 1.4; }
+        .totals td { border: 1px solid #1a1a1a; padding: 4px 5px; font-size: 10px; }
         .totals .label { text-align: right; font-weight: 700; }
 
-        .footer { margin-top: 12px; border-top: 1px solid #1a1a1a; padding-top: 6px; font-size: 9px; color: #333; line-height: 1.5; }
+        .footer { margin-top: 10px; border-top: 1px solid #1a1a1a; padding-top: 5px; font-size: 8.5px; color: #333; line-height: 1.45; }
 
         @media print {
+            html, body { width: 190mm; margin: 0; }
             .toolbar { display: none; }
-            body { margin: 12mm; }
         }
     </style>
 </head>
