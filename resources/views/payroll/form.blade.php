@@ -89,7 +89,7 @@
             <div class="mt-4 space-y-3">
                 @for($i = 0; $i < $externalCount; $i++)
                     @php($ext = $externals->get($i))
-                    <div class="grid gap-3 md:grid-cols-[1.2fr_1fr_0.8fr_0.9fr_1fr]">
+                    <div class="grid gap-3 md:grid-cols-5">
                         <input class="input" name="external[{{ $i }}][name]" placeholder="Full name" value="{{ old("external.{$i}.name", $ext->employee_name ?? '') }}">
                         <input class="input" name="external[{{ $i }}][position]" placeholder="Position / role" value="{{ old("external.{$i}.position", $ext->job_title ?? 'External') }}">
                         <input class="input" type="number" step="0.01" min="0" data-gross name="external[{{ $i }}][gross]" placeholder="Gross" value="{{ old("external.{$i}.gross", $ext->gross ?? '') }}">

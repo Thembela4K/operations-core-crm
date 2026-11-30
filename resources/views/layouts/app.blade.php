@@ -24,7 +24,7 @@
                 $activeModule = 'clients';
             } elseif (request()->routeIs('sales-quotations.*') || request()->routeIs('sales-orders.*') || request()->routeIs('job-cards.*') || request()->routeIs('delivery-notes.*')) {
                 $activeModule = 'operations';
-            } elseif (request()->routeIs('invoices.*') || request()->routeIs('payments.*') || request()->routeIs('expenses.*') || request()->routeIs('catalog-items.*') || request()->routeIs('payroll.*') || request()->routeIs('ledger.*')) {
+            } elseif (request()->routeIs('invoices.*') || request()->routeIs('payments.*') || request()->routeIs('expenses.*') || request()->routeIs('catalog-items.*') || request()->routeIs('payroll.*') || request()->routeIs('ledger.*') || request()->routeIs('statements.*')) {
                 $activeModule = 'finance';
             } elseif (request()->routeIs('tender-proposals.*') || request()->routeIs('quotations.*') || request()->routeIs('assignments.*') || request()->routeIs('submissions.*') || request()->routeIs('reminders.*') || request()->routeIs('requisitions.*')) {
                 $activeModule = 'operations';
