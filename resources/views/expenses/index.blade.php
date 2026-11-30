@@ -6,7 +6,7 @@
             <h1 class="page-title">Expenses</h1>
             <p class="page-subtitle">Operational and project spend — rent, internet, telecom, labour and procurement — recorded as worksheets by category, department and supplier.</p>
         </div>
-        @if(auth()->user()->canManageFinance())
+        @if(auth()->user()->canManageExpenses())
             <a class="btn-primary" href="{{ route('expenses.create') }}">New Expense</a>
         @endif
     </div>
@@ -45,7 +45,7 @@
                             <td>E{{ number_format((float) $expense->vat_amount, 2) }}</td>
                             <td>E{{ number_format((float) $expense->total_amount, 2) }}</td>
                             <td>{{ $expense->expense_date->toFormattedDateString() }}</td>
-                            <td class="text-right">@if(auth()->user()->canManageFinance())<a class="link" href="{{ route('expenses.edit', $expense) }}">Edit</a>@endif</td>
+                            <td class="text-right">@if(auth()->user()->canManageExpenses())<a class="link" href="{{ route('expenses.edit', $expense) }}">Edit</a>@endif</td>
                         </tr>
                     @empty
                         <tr><td colspan="9"><p class="empty">No expenses yet.</p></td></tr>

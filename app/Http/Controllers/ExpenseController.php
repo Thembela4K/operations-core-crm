@@ -202,7 +202,7 @@ class ExpenseController extends Controller
 
     private function authorizeManage(Request $request): void
     {
-        if (! $request->user()->canManageFinance()) {
+        if (! $request->user()->canManageExpenses()) {
             abort(403);
         }
     }

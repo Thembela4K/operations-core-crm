@@ -240,6 +240,16 @@ class User extends Authenticatable
         return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR, self::ROLE_RECEPTION);
     }
 
+
+    /**
+     * Recording spend: the front desk keeps the books, and directors may record
+     * expenses as well. Invoices and payments stay with the front desk.
+     */
+    public function canManageExpenses(): bool
+    {
+        return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR, self::ROLE_RECEPTION);
+    }
+
     public function canManageFinance(): bool
     {
         return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_RECEPTION);
