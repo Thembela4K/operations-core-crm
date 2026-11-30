@@ -196,7 +196,7 @@
             $subNavItems = match ($activeModule) {
                 'clients' => [
                     ['label' => 'Client Register', 'route' => route('clients.index'), 'active' => request()->routeIs('clients.index') || request()->routeIs('clients.show'), 'visible' => true, 'badge' => null],
-                    ['label' => 'New Client', 'route' => route('clients.create'), 'active' => request()->routeIs('clients.create'), 'visible' => $user->canManageFinance(), 'badge' => null],
+                    ['label' => 'New Client', 'route' => route('clients.create'), 'active' => request()->routeIs('clients.create'), 'visible' => $user->canManageClients(), 'badge' => null],
                     ['label' => 'Follow-ups', 'route' => route('client-activities.index'), 'active' => request()->routeIs('client-activities.*'), 'visible' => true, 'badge' => null],
                 ],
                 'finance' => [
