@@ -202,6 +202,8 @@
                 'finance' => [
                     ['label' => 'Invoices', 'route' => route('invoices.index'), 'active' => request()->routeIs('invoices.*') || request()->routeIs('payments.*'), 'visible' => true, 'badge' => null],
                     ['label' => 'Expenses', 'route' => route('expenses.index'), 'active' => request()->routeIs('expenses.*'), 'visible' => true, 'badge' => null],
+                    ['label' => 'Debtors & Creditors', 'route' => route('ledger.index'), 'active' => request()->routeIs('ledger.*'), 'visible' => true, 'badge' => null],
+                    ['label' => 'Payroll', 'route' => route('payroll.index'), 'active' => request()->routeIs('payroll.*'), 'visible' => $user->canManagePayroll(), 'badge' => null],
                     ['label' => 'Item Catalog', 'route' => route('catalog-items.index'), 'active' => request()->routeIs('catalog-items.*'), 'visible' => true, 'badge' => null],
                 ],
                 'operations' => [

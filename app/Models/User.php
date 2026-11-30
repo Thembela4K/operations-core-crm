@@ -507,6 +507,14 @@ class User extends Authenticatable
      * Leave is approved by management, not by reception, so approval is kept
      * separate from attendance administration.
      */
+    /**
+     * Payroll is prepared by a director or the business admin.
+     */
+    public function canManagePayroll(): bool
+    {
+        return $this->hasRole(self::ROLE_DIRECTOR, self::ROLE_BUSINESS_ADMIN);
+    }
+
     public function canApproveLeave(): bool
     {
         return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR);

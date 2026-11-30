@@ -17,11 +17,13 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\JobCardController;
 use App\Http\Controllers\LeaveController;
+use App\Http\Controllers\LedgerController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OfficialDocumentController;
 use App\Http\Controllers\OperationsAssistantController;
 use App\Http\Controllers\PasswordResetOtpController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\PurchaseRecordController;
@@ -224,6 +226,7 @@ Route::middleware('auth')->group(function (): void {
     */
     Route::middleware('module:finance')->group(function (): void {
         Route::resource('invoices', InvoiceController::class);
+        Route::get('debtors-creditors', [LedgerController::class, 'index'])->name('ledger.index');
         Route::post('invoices/{invoice}/issue', [InvoiceController::class, 'issue'])->name('invoices.issue');
         Route::post('invoices/{invoice}/mark-sent', [InvoiceController::class, 'markSent'])->name('invoices.mark-sent');
         Route::get('invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
@@ -235,6 +238,16 @@ Route::middleware('auth')->group(function (): void {
         Route::resource('suppliers', SupplierController::class);
         Route::resource('purchases', PurchaseRecordController::class);
         Route::get('purchases/{purchase}/print', [PurchaseRecordController::class, 'print'])->name('purchases.print');
+
+        // Payroll (director / business admin only, enforced in the controller).
+        Route::get('payroll', [PayrollController::class, 'index'])->name('payroll.index');
+        Route::get('payroll/create', [PayrollController::class, 'create'])->name('payroll.create');
+        Route::post('payroll', [PayrollController::class, 'store'])->name('payroll.store');
+        Route::get('payroll/{payroll}', [PayrollController::class, 'show'])->name('payroll.show');
+        Route::get('payroll/{payroll}/edit', [PayrollController::class, 'edit'])->name('payroll.edit');
+        Route::put('payroll/{payroll}', [PayrollController::class, 'update'])->name('payroll.update');
+        Route::post('payroll/{payroll}/finalise', [PayrollController::class, 'finalise'])->name('payroll.finalise');
+        Route::get('payroll/{payroll}/print', [PayrollController::class, 'print'])->name('payroll.print');
     });
 
     /*

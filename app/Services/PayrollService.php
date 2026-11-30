@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Services;
+
+/**
+ * Eswatini PAYE.
+ *
+ * Annual bands (ERS 2025/26):
+ *   0 – 100,000        20%
+ *   100,001 – 150,000  25%
+ *   150,001 – 200,000  30%
+ *   above 200,000      33%
+ *
+ * A general rebate of E8,200 per year is applied against the tax calculated,
+ * and the employee ENPF contribution (5%, capped at E215 per month) is deducted
+ * from pay before tax.
+ *
+ * All figures are held in config/company.php so the accountant can adjust them
+ * when ERS changes the schedule.
+ */
+class PayrollService
+{
+    /**
+     * @return array{enpf: float, taxable: float, annual_tax: float, paye: float, net: float}
+     */
+    public function compute(float $gross, float $otherDeductions = 0.0): array
+    {
+        $gross = round(max(0, $gross), 2);
+
+        $enpf = round(min($gross * $this->enpfRate(), $this->enpfCap()), 2);
+        $taxableMonthly = max(0, round($gross - $enpf, 2));
+
+        $annualTaxable = $taxableMonthly * 12;
+        $annualTax = $this->annualTax($annualTaxable);
+
+        // The rebate is a credit against the year's liability.
+        $annualAfterRebate = max(0, $annualTax - $this->rebate());
+        $paye = round($annualAfterRebate / 12, 2);
+
+        $net = round($gross - $enpf - $paye - $otherDeductions, 2);
+
+        return [
+            'enpf' => $enpf,
+            'taxable' => $taxableMonthly,
+            'annual_tax' => round($annualTax, 2),
+            'paye' => $paye,
+            'net' => $net,
+        ];
+    }
+
+    /**
+     * Progressive tax on an annual amount.
+     */
+    public function annualTax(float $annualTaxable): float
+    {
+        $tax = 0.0;
+        $lower = 0.0;
+
+        foreach ($this->bands() as $band) {
+            $upper = $band['up_to'];
+            $rate = $band['rate'];
+
+            if ($annualTaxable <= $lower) {
+                break;
+            }
+
+            $sliceTop = $upper === null ? $annualTaxable : min($annualTaxable, (float) $upper);
+            $tax += ($sliceTop - $lower) * $rate;
+
+            if ($upper === null) {
+                break;
+            }
+
+            $lower = (float) $upper;
+        }
+
+        return round($tax, 2);
+    }
+
+    /**
+     * @return array<int, array{up_to: float|null, rate: float}>
+     */
+    public function bands(): array
+    {
+        return config('company.payroll.bands');
+    }
+
+    public function rebate(): float
+    {
+        return (float) config('company.payroll.rebate');
+    }
+
+    public function enpfRate(): float
+    {
+        return (float) config('company.payroll.enpf_rate');
+    }
+
+    public function enpfCap(): float
+    {
+        return (float) config('company.payroll.enpf_monthly_cap');
+    }
+}

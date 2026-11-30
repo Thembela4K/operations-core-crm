@@ -88,6 +88,14 @@ class FinanceNumberService
     }
 
     /**
+     * Payroll runs are numbered by month, e.g. PR-2026-12.
+     */
+    public function payrollReference(\Illuminate\Support\Carbon $period): string
+    {
+        return 'PR-'.$period->format('Y-m');
+    }
+
+    /**
      * @param  class-string  $modelClass
      */
     private function next(string $modelClass, string $column, string $prefix): string

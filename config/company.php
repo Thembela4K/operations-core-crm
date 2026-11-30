@@ -24,6 +24,22 @@ return [
     */
     'job_card_parts_default' => env('COMPANY_JOB_CARD_PARTS', 'N/A - software development and implementation'),
 
+    /*
+    | Eswatini PAYE schedule (ERS 2025/26). Adjust here when ERS changes the
+    | bands, the rebate or the ENPF ceiling — no code change needed.
+    */
+    'payroll' => [
+        'bands' => [
+            ['up_to' => 100000, 'rate' => 0.20],
+            ['up_to' => 150000, 'rate' => 0.25],
+            ['up_to' => 200000, 'rate' => 0.30],
+            ['up_to' => null, 'rate' => 0.33],
+        ],
+        'rebate' => (float) env('PAYROLL_REBATE', 8200),
+        'enpf_rate' => (float) env('PAYROLL_ENPF_RATE', 0.05),
+        'enpf_monthly_cap' => (float) env('PAYROLL_ENPF_CAP', 215),
+    ],
+
     'email_signature' => [
         'company' => env('MAIL_SIGNATURE_COMPANY', 'Your Company'),
         'phone' => env('MAIL_SIGNATURE_PHONE'),
