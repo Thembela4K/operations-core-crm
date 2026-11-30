@@ -142,7 +142,13 @@ class DashboardController extends Controller
 
         return view($dashboardView, [
             'analytics' => $dashboardView === 'dashboard.executive'
-                ? app(\App\Services\ExecutiveAnalyticsService::class)->build($analyticsFrom, $analyticsTo)
+                ? app(\App\Services\ExecutiveAnalyticsService::class)->build(
+                    $analyticsFrom,
+                    $analyticsTo,
+                    $request->filled('month')
+                        ? \Illuminate\Support\Carbon::parse($request->string('month').'-01')
+                        : null,
+                )
                 : null,
             'analyticsFrom' => $analyticsFrom,
             'analyticsTo' => $analyticsTo,

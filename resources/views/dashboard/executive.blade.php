@@ -65,10 +65,13 @@
             <label class="w-44"><span class="label">To</span>
                 <input class="input" type="date" name="to" value="{{ $analyticsTo->format('Y-m-d') }}">
             </label>
+            <label class="w-44"><span class="label">Month</span>
+                <input class="input" type="month" name="month" value="{{ $analytics['month']['value'] }}">
+            </label>
             <button class="btn-secondary" type="submit">Apply</button>
             <span class="ml-auto text-sm text-neutral-600">
                 Invoiced <strong>E{{ number_format($analytics['invoiced'], 2) }}</strong> ·
-                Collected <strong>E{{ number_format($analytics['collected'], 2) }}</strong> ·
+                
                 Spent <strong>E{{ number_format($analytics['spent'], 2) }}</strong> ·
                 Pipeline <strong>E{{ number_format($analytics['pipeline'], 2) }}</strong>
             </span>
@@ -87,42 +90,50 @@
                 }
                 return 'conic-gradient('.implode(', ', $stops).')';
             };
-            $trendMax = max(1, collect($analytics['trend'])->max(fn ($m) => max($m['income'], $m['expenses'], $m['collected'])));
+            $trendMax = max(1, collect($analytics['trend'])->max(fn ($m) => max($m['income'], $m['expenses'])));
         @endphp
 
         <div class="mt-6 grid gap-6 xl:grid-cols-3">
             <section class="panel">
-                <h2 class="section-title">Income Streams</h2>
+                <h2 class="section-title">Income vs Expenses — {{ $analytics['month']['label'] }}</h2>
+                @php
+                    $mIncome = $analytics['month']['income'];
+                    $mExpense = $analytics['month']['expenses'];
+                    $mTotal = max(0.01, $mIncome + $mExpense);
+                    $incomePct = round($mIncome / $mTotal * 100, 1);
+                @endphp
                 <div class="mt-4 flex items-center gap-5">
-                    <div class="relative h-36 w-36 shrink-0 rounded-full" style="background: {{ $donut($analytics['streams']) }}">
+                    <div class="relative h-36 w-36 shrink-0 rounded-full"
+                         style="background: conic-gradient(#087aa5 0 {{ $incomePct }}%, #dc2626 {{ $incomePct }}% 100%)">
                         <div class="absolute inset-[22%] rounded-full bg-white"></div>
                     </div>
                     <ul class="space-y-1 text-sm">
-                        @forelse($analytics['streams'] as $label => $value)
-                            <li><span class="inline-block h-2 w-2 rounded-full" style="background: {{ $palette[$loop->index % count($palette)] }}"></span>
-                                {{ $label }} — E{{ number_format($value, 2) }}</li>
-                        @empty
-                            <li class="text-neutral-500">No income in this period.</li>
-                        @endforelse
+                        <li><span class="inline-block h-2 w-2 rounded-full bg-[#087aa5]"></span> Income — E{{ number_format($mIncome, 2) }}</li>
+                        <li><span class="inline-block h-2 w-2 rounded-full bg-[#dc2626]"></span> Expenses — E{{ number_format($mExpense, 2) }}</li>
+                        <li class="pt-1 font-semibold">Difference — E{{ number_format($mIncome - $mExpense, 2) }}</li>
                     </ul>
                 </div>
             </section>
 
             <section class="panel">
-                <h2 class="section-title">Expense Mix</h2>
-                <div class="mt-4 flex items-center gap-5">
-                    <div class="relative h-36 w-36 shrink-0 rounded-full" style="background: {{ $donut($analytics['expenseMix']) }}">
-                        <div class="absolute inset-[22%] rounded-full bg-white"></div>
-                    </div>
-                    <ul class="space-y-1 text-sm">
-                        @forelse($analytics['expenseMix']->take(6) as $label => $value)
-                            <li><span class="inline-block h-2 w-2 rounded-full" style="background: {{ $palette[$loop->index % count($palette)] }}"></span>
-                                {{ $label }} — E{{ number_format($value, 2) }}</li>
-                        @empty
-                            <li class="text-neutral-500">No expenses in this period.</li>
-                        @endforelse
-                    </ul>
-                </div>
+                <h2 class="section-title">Expense Detail — {{ $analytics['month']['label'] }}</h2>
+                <p class="page-subtitle">{{ $analytics['month']['count'] }} recorded expenses this month</p>
+                <ul class="mt-3 space-y-2 text-sm">
+                    @forelse($analytics['month']['mix']->take(7) as $category => $value)
+                        @php($share = $mExpense > 0 ? round($value / $mExpense * 100) : 0)
+                        <li>
+                            <div class="flex items-center justify-between">
+                                <span>{{ $category }}</span>
+                                <strong>E{{ number_format($value, 2) }}</strong>
+                            </div>
+                            <div class="mt-1 h-1.5 w-full rounded bg-neutral-100">
+                                <div class="h-1.5 rounded bg-[#dc2626]" style="width: {{ max(2, $share) }}%"></div>
+                            </div>
+                        </li>
+                    @empty
+                        <li class="text-neutral-500">No expenses recorded this month.</li>
+                    @endforelse
+                </ul>
             </section>
 
             <section class="panel">
@@ -146,33 +157,6 @@
         </div>
     @endif
     <div class="mt-6 grid gap-6 xl:grid-cols-2">
-        <section class="panel">
-            <div class="panel-heading">
-                <h2 class="section-title">Money</h2>
-                <span>All figures in E</span>
-            </div>
-            <dl class="mt-4 grid grid-cols-2 gap-4">
-                <div>
-                    <dt class="text-xs uppercase tracking-wide text-neutral-500">Invoiced</dt>
-                    <dd class="text-xl font-semibold">{{ number_format((float) $invoiceTotal, 2) }}</dd>
-                </div>
-                <div>
-                    <dt class="text-xs uppercase tracking-wide text-neutral-500">Outstanding</dt>
-                    <dd class="text-xl font-semibold text-rose-700">{{ number_format((float) $outstandingTotal, 2) }}</dd>
-                </div>
-                <div>
-                    <dt class="text-xs uppercase tracking-wide text-neutral-500">Expenses</dt>
-                    <dd class="text-xl font-semibold">{{ number_format((float) $expenseTotal, 2) }}</dd>
-                </div>
-                <div>
-                    <dt class="text-xs uppercase tracking-wide text-neutral-500">Sales pipeline</dt>
-                    <dd class="text-xl font-semibold">{{ number_format((float) $salesQuotationPipeline, 2) }}</dd>
-                </div>
-            </dl>
-            <p class="mt-3 text-xs text-neutral-500">
-                {{ $invoiceCount }} invoices | {{ $requisitionCount }} requisitions | {{ $pendingRequisitionApprovals }} awaiting approval
-            </p>
-        </section>
 
         <section class="panel">
             <div class="panel-heading">
@@ -228,31 +212,6 @@
             <p class="mt-3 text-xs text-neutral-500">
                 {{ $attendanceHours }} attendance hours recorded | {{ $unreadCrmNotifications }} unread alerts
             </p>
-        </section>
-
-        <section class="panel">
-            <div class="panel-heading">
-                <h2 class="section-title">Service Desk</h2>
-                <span>Your requests to IT</span>
-            </div>
-            <dl class="mt-4 grid grid-cols-2 gap-4">
-                <div>
-                    <dt class="text-xs uppercase tracking-wide text-neutral-500">Your open tickets</dt>
-                    <dd class="text-xl font-semibold">{{ $myOpenTickets }}</dd>
-                </div>
-                <div>
-                    <dt class="text-xs uppercase tracking-wide text-neutral-500">IT awaiting your approval</dt>
-                    <dd class="text-xl font-semibold">{{ $itRequisitionsAwaiting }}</dd>
-                </div>
-            </dl>
-            <p class="mt-3 text-xs text-neutral-500">
-                Tickets go to the IT Officer. Money for a fix reaches you as a requisition.
-            </p>
-            <div class="mt-3 flex flex-wrap gap-2">
-                <a class="btn-secondary" href="{{ route('tickets.create') }}">Raise a ticket</a>
-                <a class="btn-secondary" href="{{ route('tickets.index') }}">My tickets</a>
-                <a class="btn-secondary" href="{{ route('assignments.index', ['scope' => 'all']) }}">Assignments</a>
-            </div>
         </section>
     </div>
 

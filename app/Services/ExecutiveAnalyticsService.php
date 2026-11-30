@@ -10,18 +10,21 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * The numbers behind the director's analytical view: income streams, expense
- * mix, and the monthly trend between the two, within a chosen date window.
+ * The numbers behind the director's analytical view: the month being examined,
+ * the trend across the chosen window, and where the money sits.
  */
 class ExecutiveAnalyticsService
 {
     /**
      * @return array<string, mixed>
      */
-    public function build(Carbon $from, Carbon $to): array
+    public function build(Carbon $from, Carbon $to, ?Carbon $month = null): array
     {
+        $month = ($month ?? now())->copy()->startOfMonth();
+        $monthKey = $month->format('Y-m');
+
         $invoices = Invoice::query()
-            ->whereDate('issue_date', '>=', $from)->whereDate('issue_date', '<=', $to)
+            ->whereDate('issue_date', '>=', $from->copy()->min($month))->whereDate('issue_date', '<=', $to->copy()->max($month->copy()->endOfMonth()))
             ->get(['issue_date', 'total', 'status']);
 
         $payments = Payment::query()
@@ -29,7 +32,7 @@ class ExecutiveAnalyticsService
             ->get(['payment_date', 'amount']);
 
         $expenses = Expense::query()
-            ->whereDate('expense_date', '>=', $from)->whereDate('expense_date', '<=', $to)
+            ->whereDate('expense_date', '>=', $from->copy()->min($month))->whereDate('expense_date', '<=', $to->copy()->max($month->copy()->endOfMonth()))
             ->get(['expense_date', 'total_amount', 'category']);
 
         $pipeline = SalesQuotation::query()
@@ -37,36 +40,29 @@ class ExecutiveAnalyticsService
             ->whereIn('status', [SalesQuotation::STATUS_SENT, SalesQuotation::STATUS_ACCEPTED, SalesQuotation::STATUS_APPROVED])
             ->sum('total');
 
-        // Donut: where the money comes from.
-        $streams = collect([
-            'Invoiced' => round((float) $invoices->sum('total'), 2),
-            'Payments received' => round((float) $payments->sum('amount'), 2),
-            'Sales pipeline' => round((float) $pipeline, 2),
-        ])->filter(fn ($value) => $value > 0);
+        $monthExpenses = $expenses->filter(fn ($e) => $e->expense_date?->format('Y-m') === $monthKey);
 
-        // Donut: where it goes.
-        $expenseMix = $expenses
-            ->groupBy('category')
-            ->map(fn (Collection $rows) => round((float) $rows->sum('total_amount'), 2))
-            ->sortDesc();
-
-        // Trend: month by month.
-        $months = $this->months($from, $to);
-
-        $trend = collect($months)->map(function (Carbon $month) use ($invoices, $expenses, $payments): array {
-            $key = $month->format('Y-m');
+        $trend = collect($this->months($from, $to))->map(function (Carbon $m) use ($invoices, $expenses): array {
+            $key = $m->format('Y-m');
 
             return [
-                'label' => $month->format('M'),
+                'label' => $m->format('M'),
                 'income' => round((float) $invoices->filter(fn ($i) => $i->issue_date?->format('Y-m') === $key)->sum('total'), 2),
-                'collected' => round((float) $payments->filter(fn ($p) => $p->payment_date?->format('Y-m') === $key)->sum('amount'), 2),
                 'expenses' => round((float) $expenses->filter(fn ($e) => $e->expense_date?->format('Y-m') === $key)->sum('total_amount'), 2),
             ];
         });
 
         return [
-            'streams' => $streams,
-            'expenseMix' => $expenseMix,
+            'month' => [
+                'label' => $month->format('F Y'),
+                'value' => $month->format('Y-m'),
+                'income' => round((float) $invoices->filter(fn ($i) => $i->issue_date?->format('Y-m') === $monthKey)->sum('total'), 2),
+                'expenses' => round((float) $monthExpenses->sum('total_amount'), 2),
+                'mix' => $monthExpenses->groupBy('category')
+                    ->map(fn (Collection $rows) => round((float) $rows->sum('total_amount'), 2))
+                    ->sortDesc(),
+                'count' => $monthExpenses->count(),
+            ],
             'trend' => $trend,
             'invoiced' => round((float) $invoices->sum('total'), 2),
             'collected' => round((float) $payments->sum('amount'), 2),
