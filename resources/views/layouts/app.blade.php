@@ -204,6 +204,7 @@
                     ['label' => 'Expenses', 'route' => route('expenses.index'), 'active' => request()->routeIs('expenses.*'), 'visible' => true, 'badge' => null],
                     ['label' => 'Debtors & Creditors', 'route' => route('ledger.index'), 'active' => request()->routeIs('ledger.*'), 'visible' => true, 'badge' => null],
                     ['label' => 'Payroll', 'route' => route('payroll.index'), 'active' => request()->routeIs('payroll.*'), 'visible' => $user->canManagePayroll(), 'badge' => null],
+                    ['label' => 'Statements', 'route' => route('statements.index'), 'active' => request()->routeIs('statements.*'), 'visible' => true, 'badge' => null],
                     ['label' => 'Item Catalog', 'route' => route('catalog-items.index'), 'active' => request()->routeIs('catalog-items.*'), 'visible' => true, 'badge' => null],
                 ],
                 'operations' => [
@@ -243,7 +244,8 @@
                     ['label' => 'Approval Inbox', 'route' => route('approvals.index'), 'active' => request()->routeIs('approvals.*'), 'visible' => $user->canAccessModule('approvals'), 'badge' => null],
                 ],
                 'reports' => [
-                    ['label' => 'Company Reports', 'route' => route('reports.index'), 'active' => request()->routeIs('reports.*'), 'visible' => $user->canViewReports(), 'badge' => null],
+                    ['label' => 'Company Reports', 'route' => route('reports.index'), 'active' => request()->routeIs('reports.index'), 'visible' => $user->canViewReports(), 'badge' => null],
+                    ['label' => 'Accountability', 'route' => route('reports.accountability'), 'active' => request()->routeIs('reports.accountability'), 'visible' => $user->canViewReports(), 'badge' => null],
                 ],
                 'team' => [
                     ['label' => 'Add Team Member', 'route' => route('team.create'), 'active' => request()->routeIs('team.*'), 'visible' => true, 'badge' => null],

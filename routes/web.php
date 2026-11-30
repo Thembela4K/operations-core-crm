@@ -35,6 +35,8 @@ use App\Http\Controllers\SalesOrderController;
 use App\Http\Controllers\SalesQuotationController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SubmissionController;
+use App\Http\Controllers\StatementController;
+use App\Http\Controllers\AccountabilityController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TicketController;
@@ -226,6 +228,9 @@ Route::middleware('auth')->group(function (): void {
     */
     Route::middleware('module:finance')->group(function (): void {
         Route::resource('invoices', InvoiceController::class);
+        Route::get('statements', [StatementController::class, 'index'])->name('statements.index');
+        Route::get('statements/{client}', [StatementController::class, 'show'])->name('statements.show');
+        Route::post('statements/{client}/remind', [StatementController::class, 'remind'])->name('statements.remind');
         Route::get('debtors-creditors', [LedgerController::class, 'index'])->name('ledger.index');
         Route::post('debtors-creditors', [LedgerController::class, 'storeEntry'])->name('ledger.entries.store');
         Route::put('debtors-creditors/{entry}', [LedgerController::class, 'updateEntry'])->name('ledger.entries.update');
@@ -265,6 +270,7 @@ Route::middleware('auth')->group(function (): void {
 
     Route::middleware('module:reports')->group(function (): void {
         Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('reports/accountability', [AccountabilityController::class, 'index'])->name('reports.accountability');
     });
 
     /*
