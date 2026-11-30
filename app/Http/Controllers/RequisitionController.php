@@ -26,7 +26,7 @@ class RequisitionController extends Controller
     {
         $requisitions = Requisition::query()
             ->visibleTo($request->user())
-            ->with(['department', 'supplier', 'requester', 'approver'])
+            ->with(['department', 'requester', 'approver'])
             ->withCount(['items', 'documents'])
             ->when($request->filled('search'), function ($query) use ($request): void {
                 $search = $request->string('search')->toString();
@@ -53,7 +53,6 @@ class RequisitionController extends Controller
             'categories' => Requisition::CATEGORIES,
             'priorities' => Requisition::PRIORITIES,
             'departments' => $this->departmentsFor($request),
-            'suppliers' => Supplier::query()->where('is_active', true)->orderBy('name')->get(),
         ]);
     }
 
@@ -87,7 +86,6 @@ class RequisitionController extends Controller
             'categories' => Requisition::CATEGORIES,
             'priorities' => Requisition::PRIORITIES,
             'departments' => $this->departmentsFor($request),
-            'suppliers' => Supplier::query()->where('is_active', true)->orderBy('name')->get(),
         ]);
     }
 
@@ -129,7 +127,7 @@ class RequisitionController extends Controller
         $this->authorizeView($request, $requisition);
 
         return view('requisitions.show', [
-            'requisition' => $requisition->load(['department', 'supplier', 'requester', 'approver', 'releaser', 'items', 'documents.uploader', 'emailLogs']),
+            'requisition' => $requisition->load(['department', 'requester', 'approver', 'releaser', 'items', 'documents.uploader', 'emailLogs']),
             'sourceTicket' => $requisition->source_ticket_id
                 ? Ticket::query()->with(['requester', 'category', 'documents'])->find($requisition->source_ticket_id)
                 : null,
@@ -146,7 +144,6 @@ class RequisitionController extends Controller
             'categories' => Requisition::CATEGORIES,
             'priorities' => Requisition::PRIORITIES,
             'departments' => $this->departmentsFor($request),
-            'suppliers' => Supplier::query()->where('is_active', true)->orderBy('name')->get(),
         ]);
     }
 
@@ -355,7 +352,6 @@ class RequisitionController extends Controller
         return $request->validate([
             'source_ticket_id' => ['nullable', 'exists:tickets,id'],
             'department_id' => ['nullable', 'exists:departments,id'],
-            'supplier_id' => ['nullable', 'exists:suppliers,id'],
             'requisition_number' => ['nullable', 'string', 'max:40', Rule::unique('requisitions', 'requisition_number')->ignore($requisition)],
             'addressed_to' => ['required', 'string', 'max:120'],
             'title' => ['required', 'string', 'max:255'],

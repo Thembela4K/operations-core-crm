@@ -76,7 +76,6 @@
                 <div><dt class="label">Priority</dt><dd>{{ $requisition->priority }}</dd></div>
                 <div><dt class="label">Needed By</dt><dd>{{ $requisition->needed_by?->toFormattedDateString() ?? 'Not set' }}</dd></div>
                 <div><dt class="label">To</dt><dd>{{ $requisition->addressed_to }}</dd></div>
-                <div><dt class="label">Supplier</dt><dd>{{ $requisition->supplier?->name ?: 'Not selected' }}</dd></div>
                 <div><dt class="label">Total Bank</dt><dd>E{{ number_format((float) $requisition->bank_total, 2) }}</dd></div>
                 <div><dt class="label">Total Cash</dt><dd>E{{ number_format((float) $requisition->cash_total, 2) }}</dd></div>
                 <div><dt class="label">Total Other</dt><dd>E{{ number_format((float) $requisition->other_total, 2) }}</dd></div>

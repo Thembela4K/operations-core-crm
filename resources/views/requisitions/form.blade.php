@@ -40,12 +40,6 @@
     </label>
     <label>
         <span class="label">Preferred Supplier</span>
-        <select class="input" name="supplier_id">
-            <option value="">No supplier selected</option>
-            @foreach($suppliers as $supplier)
-                <option value="{{ $supplier->id }}" @selected((int) old('supplier_id', $requisition->supplier_id) === $supplier->id)>{{ $supplier->name }}</option>
-            @endforeach
-        </select>
     </label>
     <label>
         <span class="label">Needed By</span>
@@ -124,7 +118,7 @@
                         <td><input class="input" type="number" step="0.01" min="0" name="items[{{ $index }}][estimated_unit_cost]" value="{{ $item['estimated_unit_cost'] ?? 0 }}" data-requisition-unit-cost></td>
                         <td class="font-semibold">E<span data-requisition-line-total>0.00</span></td>
                         <td>
-                            <textarea class="input min-h-16" name="items[{{ $index }}][source]" placeholder="Bank account, cash supplier, revenue source, or notes">{{ $item['source'] ?? '' }}</textarea>
+                            <textarea class="input min-h-16" name="items[{{ $index }}][source]" placeholder="Bank account, payment source, or notes">{{ $item['source'] ?? '' }}</textarea>
                             <input type="hidden" name="items[{{ $index }}][notes]" value="{{ $item['notes'] ?? '' }}">
                         </td>
                         <td class="text-right"><button class="text-rose-700" type="button" data-requisition-line-remove>Remove</button></td>
