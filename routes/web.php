@@ -227,6 +227,10 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('module:finance')->group(function (): void {
         Route::resource('invoices', InvoiceController::class);
         Route::get('debtors-creditors', [LedgerController::class, 'index'])->name('ledger.index');
+        Route::post('debtors-creditors', [LedgerController::class, 'storeEntry'])->name('ledger.entries.store');
+        Route::put('debtors-creditors/{entry}', [LedgerController::class, 'updateEntry'])->name('ledger.entries.update');
+        Route::delete('debtors-creditors/{entry}', [LedgerController::class, 'destroyEntry'])->name('ledger.entries.destroy');
+        Route::post('debtors-creditors/notes', [LedgerController::class, 'saveNotes'])->name('ledger.notes');
         Route::post('invoices/{invoice}/issue', [InvoiceController::class, 'issue'])->name('invoices.issue');
         Route::post('invoices/{invoice}/mark-sent', [InvoiceController::class, 'markSent'])->name('invoices.mark-sent');
         Route::get('invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');

@@ -47,6 +47,66 @@ class DebtorsCreditorsTest extends TestCase
             ->assertDontSee('Paid Client');
     }
 
+    public function test_a_director_can_add_entries_and_notes(): void
+    {
+        $director = $this->user('Director', 'director.ledger@example.com', User::ROLE_DIRECTOR);
+
+        $this->actingAs($director)->post(route('ledger.entries.store'), [
+            'type' => 'debtor',
+            'name' => 'Walk-in Client',
+            'reference' => 'INV-MANUAL-1',
+            'amount' => 4000,
+            'balance' => 1500,
+            'status' => 'Part paid',
+            'due_date' => '2026-12-20',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('ledger_entries', [
+            'type' => 'debtor',
+            'name' => 'Walk-in Client',
+            'balance' => 1500,
+        ]);
+
+        $this->actingAs($director)->post(route('ledger.entries.store'), [
+            'type' => 'creditor',
+            'name' => 'Cable Supplier',
+            'amount' => 900,
+            'balance' => 900,
+            'status' => 'Outstanding',
+        ])->assertRedirect();
+
+        $this->actingAs($director)->post(route('ledger.notes'), [
+            'notes' => 'Chasing the two oldest invoices this week.',
+        ])->assertRedirect();
+
+        $this->actingAs($director)->get(route('ledger.index'))
+            ->assertOk()
+            ->assertSee('Walk-in Client')
+            ->assertSee('Cable Supplier')
+            ->assertSee('Chasing the two oldest invoices this week.')
+            ->assertSee('recorded by hand');
+
+        // A recorded entry can be removed again.
+        $entry = \App\Models\LedgerEntry::query()->where('name', 'Cable Supplier')->firstOrFail();
+        $this->actingAs($director)->delete(route('ledger.entries.destroy', $entry))->assertRedirect();
+        $this->assertDatabaseMissing('ledger_entries', ['id' => $entry->id]);
+    }
+
+    public function test_a_department_user_may_not_add_entries(): void
+    {
+        $officer = $this->user('Officer', 'officer.ledger@example.com', User::ROLE_DEPARTMENT_USER);
+
+        $this->actingAs($officer)->post(route('ledger.entries.store'), [
+            'type' => 'debtor',
+            'name' => 'Sneaky Entry',
+            'amount' => 100,
+            'balance' => 100,
+            'status' => 'Outstanding',
+        ])->assertForbidden();
+
+        $this->actingAs($officer)->post(route('ledger.notes'), ['notes' => 'nope'])->assertForbidden();
+    }
+
     private function invoice(Client $client, string $number, float $total, float $balance, string $due): void
     {
         Invoice::query()->create([

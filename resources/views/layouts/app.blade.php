@@ -24,7 +24,7 @@
                 $activeModule = 'clients';
             } elseif (request()->routeIs('sales-quotations.*') || request()->routeIs('sales-orders.*') || request()->routeIs('job-cards.*') || request()->routeIs('delivery-notes.*')) {
                 $activeModule = 'operations';
-            } elseif (request()->routeIs('invoices.*') || request()->routeIs('payments.*') || request()->routeIs('expenses.*') || request()->routeIs('catalog-items.*')) {
+            } elseif (request()->routeIs('invoices.*') || request()->routeIs('payments.*') || request()->routeIs('expenses.*') || request()->routeIs('catalog-items.*') || request()->routeIs('payroll.*') || request()->routeIs('ledger.*')) {
                 $activeModule = 'finance';
             } elseif (request()->routeIs('tender-proposals.*') || request()->routeIs('quotations.*') || request()->routeIs('assignments.*') || request()->routeIs('submissions.*') || request()->routeIs('reminders.*') || request()->routeIs('requisitions.*')) {
                 $activeModule = 'operations';
@@ -443,5 +443,25 @@
             @yield('content')
         </main>
     @endif
+
+    <script>
+        // Keep the sidebar where the user left it when a module is opened:
+        // a full page load would otherwise scroll the module list back to the top.
+        (function () {
+            var nav = document.querySelector('.module-nav');
+            if (!nav) return;
+
+            var KEY = 'crm.sidebar.scroll';
+            var saved = window.sessionStorage.getItem(KEY);
+
+            if (saved !== null) {
+                nav.scrollTop = parseInt(saved, 10) || 0;
+            }
+
+            nav.addEventListener('scroll', function () {
+                window.sessionStorage.setItem(KEY, nav.scrollTop);
+            }, { passive: true });
+        })();
+    </script>
 </body>
 </html>

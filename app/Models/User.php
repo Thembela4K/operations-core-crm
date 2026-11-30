@@ -515,6 +515,14 @@ class User extends Authenticatable
         return $this->hasRole(self::ROLE_DIRECTOR, self::ROLE_BUSINESS_ADMIN);
     }
 
+    /**
+     * Debtors and creditors: directors record and amend the entries.
+     */
+    public function canManageLedger(): bool
+    {
+        return $this->hasRole(self::ROLE_DIRECTOR, self::ROLE_BUSINESS_ADMIN);
+    }
+
     public function canApproveLeave(): bool
     {
         return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR);
