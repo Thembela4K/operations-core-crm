@@ -348,7 +348,6 @@ Route::middleware('auth')->group(function (): void {
 
     Route::middleware('module:admin')->group(function (): void {
         Route::resource('departments', DepartmentController::class);
-        Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
 
     });

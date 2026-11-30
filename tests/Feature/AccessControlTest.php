@@ -48,7 +48,6 @@ class AccessControlTest extends TestCase
             '/reports' => 403,
             '/users' => 403,
             '/departments' => 403,
-            '/settings' => 403,
         ]);
     }
 
@@ -76,7 +75,6 @@ class AccessControlTest extends TestCase
             '/users' => 200,
             '/users/create' => 200,
             '/departments' => 403,
-            '/settings' => 403,
         ]);
     }
 
@@ -140,7 +138,6 @@ class AccessControlTest extends TestCase
             '/users' => 200,
             '/users/create' => 200,
             '/departments' => 200,
-            '/settings' => 200,
         ]);
     }
 
@@ -182,7 +179,6 @@ class AccessControlTest extends TestCase
             '/users' => 200,
             '/users/create' => 200,
             '/departments' => 200,
-            '/settings' => 200,
         ]);
 
         // The business admin is no longer read-only: writes are allowed.
@@ -240,7 +236,6 @@ class AccessControlTest extends TestCase
             '/projects' => 200,
             '/users' => 200,
             '/departments' => 200,
-            '/settings' => 200,
         ]);
     }
 
