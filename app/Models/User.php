@@ -235,6 +235,18 @@ class User extends Authenticatable
      * Client records are commercial: the front desk keeps them, and directors
      * may add or amend them as well.
      */
+
+    /**
+     * MIS and GIS do not work with the sales documents (quotations, orders,
+     * job cards, delivery notes).
+     */
+    public function canAccessSalesWork(): bool
+    {
+        $name = \Illuminate\Support\Str::lower((string) $this->department?->name);
+
+        return ! (str_contains($name, 'mis') || str_contains($name, 'gis'));
+    }
+
     public function canManageClients(): bool
     {
         return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR, self::ROLE_RECEPTION);

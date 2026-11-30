@@ -161,34 +161,37 @@ Route::middleware('auth')->group(function (): void {
     |--------------------------------------------------------------------------
     */
     Route::middleware('module:operations')->group(function (): void {
-        Route::resource('sales-orders', SalesOrderController::class)->except(['destroy']);
-        Route::get('sales-orders/{sales_order}/print', [SalesOrderController::class, 'print'])->name('sales-orders.print');
-        Route::post('quotations/{quotation}/convert', [SalesQuotationController::class, 'convertFromRequest'])->name('quotations.convert');
-        Route::resource('sales-quotations', SalesQuotationController::class);
-        Route::post('sales-quotations/{sales_quotation}/submit', [SalesQuotationController::class, 'submit'])->name('sales-quotations.submit');
-        Route::post('sales-quotations/{sales_quotation}/approve', [SalesQuotationController::class, 'approve'])->name('sales-quotations.approve');
-        Route::post('sales-quotations/{sales_quotation}/reject', [SalesQuotationController::class, 'reject'])->name('sales-quotations.reject');
-        Route::post('sales-quotations/{sales_quotation}/mark-sent', [SalesQuotationController::class, 'markSent'])->name('sales-quotations.mark-sent');
-        Route::post('sales-quotations/{sales_quotation}/mark-accepted', [SalesQuotationController::class, 'markAccepted'])->name('sales-quotations.mark-accepted');
-        Route::post('sales-quotations/{sales_quotation}/mark-declined', [SalesQuotationController::class, 'markDeclined'])->name('sales-quotations.mark-declined');
-        Route::post('sales-quotations/{sales_quotation}/mark-expired', [SalesQuotationController::class, 'markExpired'])->name('sales-quotations.mark-expired');
-        Route::post('sales-quotations/{sales_quotation}/convert-to-invoice', [SalesQuotationController::class, 'convertToInvoice'])->name('sales-quotations.convert-to-invoice');
-        Route::get('sales-quotations/{sales_quotation}/print', [SalesQuotationController::class, 'print'])->name('sales-quotations.print');
-        Route::get('sales-quotations/{sales_quotation}/pdf', [OfficialDocumentController::class, 'salesQuotation'])->name('sales-quotations.pdf');
+        // Sales documents are closed to MIS and GIS.
+        Route::middleware('deny.department:MIS,GIS')->group(function (): void {
+            Route::resource('sales-orders', SalesOrderController::class)->except(['destroy']);
+            Route::get('sales-orders/{sales_order}/print', [SalesOrderController::class, 'print'])->name('sales-orders.print');
+            Route::post('quotations/{quotation}/convert', [SalesQuotationController::class, 'convertFromRequest'])->name('quotations.convert');
+            Route::resource('sales-quotations', SalesQuotationController::class);
+            Route::post('sales-quotations/{sales_quotation}/submit', [SalesQuotationController::class, 'submit'])->name('sales-quotations.submit');
+            Route::post('sales-quotations/{sales_quotation}/approve', [SalesQuotationController::class, 'approve'])->name('sales-quotations.approve');
+            Route::post('sales-quotations/{sales_quotation}/reject', [SalesQuotationController::class, 'reject'])->name('sales-quotations.reject');
+            Route::post('sales-quotations/{sales_quotation}/mark-sent', [SalesQuotationController::class, 'markSent'])->name('sales-quotations.mark-sent');
+            Route::post('sales-quotations/{sales_quotation}/mark-accepted', [SalesQuotationController::class, 'markAccepted'])->name('sales-quotations.mark-accepted');
+            Route::post('sales-quotations/{sales_quotation}/mark-declined', [SalesQuotationController::class, 'markDeclined'])->name('sales-quotations.mark-declined');
+            Route::post('sales-quotations/{sales_quotation}/mark-expired', [SalesQuotationController::class, 'markExpired'])->name('sales-quotations.mark-expired');
+            Route::post('sales-quotations/{sales_quotation}/convert-to-invoice', [SalesQuotationController::class, 'convertToInvoice'])->name('sales-quotations.convert-to-invoice');
+            Route::get('sales-quotations/{sales_quotation}/print', [SalesQuotationController::class, 'print'])->name('sales-quotations.print');
+            Route::get('sales-quotations/{sales_quotation}/pdf', [OfficialDocumentController::class, 'salesQuotation'])->name('sales-quotations.pdf');
 
-        Route::resource('job-cards', JobCardController::class);
-        Route::get('job-cards/{job_card}/print', [JobCardController::class, 'print'])->name('job-cards.print');
-        Route::post('job-cards/{job_card}/in-progress', [JobCardController::class, 'markInProgress'])->name('job-cards.in-progress');
-        Route::post('job-cards/{job_card}/complete', [JobCardController::class, 'markCompleted'])->name('job-cards.complete');
-        Route::post('job-cards/{job_card}/ready-for-invoice', [JobCardController::class, 'markReadyForInvoice'])->name('job-cards.ready-for-invoice');
-        Route::post('job-cards/{job_card}/create-invoice', [JobCardController::class, 'createInvoice'])->name('job-cards.create-invoice');
-        Route::post('job-cards/{job_card}/cancel', [JobCardController::class, 'cancel'])->name('job-cards.cancel');
+            Route::resource('job-cards', JobCardController::class);
+            Route::get('job-cards/{job_card}/print', [JobCardController::class, 'print'])->name('job-cards.print');
+            Route::post('job-cards/{job_card}/in-progress', [JobCardController::class, 'markInProgress'])->name('job-cards.in-progress');
+            Route::post('job-cards/{job_card}/complete', [JobCardController::class, 'markCompleted'])->name('job-cards.complete');
+            Route::post('job-cards/{job_card}/ready-for-invoice', [JobCardController::class, 'markReadyForInvoice'])->name('job-cards.ready-for-invoice');
+            Route::post('job-cards/{job_card}/create-invoice', [JobCardController::class, 'createInvoice'])->name('job-cards.create-invoice');
+            Route::post('job-cards/{job_card}/cancel', [JobCardController::class, 'cancel'])->name('job-cards.cancel');
 
-        Route::resource('delivery-notes', DeliveryNoteController::class);
-        Route::post('delivery-notes/{delivery_note}/issue', [DeliveryNoteController::class, 'issue'])->name('delivery-notes.issue');
-        Route::post('delivery-notes/{delivery_note}/delivered', [DeliveryNoteController::class, 'markDelivered'])->name('delivery-notes.delivered');
-        Route::post('delivery-notes/{delivery_note}/cancel', [DeliveryNoteController::class, 'cancel'])->name('delivery-notes.cancel');
-        Route::get('delivery-notes/{delivery_note}/print', [DeliveryNoteController::class, 'print'])->name('delivery-notes.print');
+            Route::resource('delivery-notes', DeliveryNoteController::class);
+            Route::post('delivery-notes/{delivery_note}/issue', [DeliveryNoteController::class, 'issue'])->name('delivery-notes.issue');
+            Route::post('delivery-notes/{delivery_note}/delivered', [DeliveryNoteController::class, 'markDelivered'])->name('delivery-notes.delivered');
+            Route::post('delivery-notes/{delivery_note}/cancel', [DeliveryNoteController::class, 'cancel'])->name('delivery-notes.cancel');
+            Route::get('delivery-notes/{delivery_note}/print', [DeliveryNoteController::class, 'print'])->name('delivery-notes.print');
+        });
 
         Route::resource('requisitions', RequisitionController::class);
         Route::get('requisitions/{requisition}/print', [RequisitionController::class, 'print'])->name('requisitions.print');

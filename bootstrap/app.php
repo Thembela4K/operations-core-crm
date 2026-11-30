@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureRole::class,
             'module' => EnsureModuleAccess::class,
+            'deny.department' => \App\Http\Middleware\DenyDepartments::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
