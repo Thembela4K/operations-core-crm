@@ -32,8 +32,8 @@
                 $activeModule = 'tasks';
             } elseif (request()->routeIs('projects.*')) {
                 $activeModule = 'projects';
-            } elseif (request()->routeIs('attendance.*') || request()->routeIs('leave.*')) {
-                $activeModule = 'attendance';
+            } elseif (request()->routeIs('leave.*')) {
+                $activeModule = 'leave';
             } elseif (request()->routeIs('suppliers.*') || request()->routeIs('purchases.*')) {
                 $activeModule = 'suppliers';
             } elseif (request()->routeIs('documents.*')) {
@@ -99,10 +99,10 @@
                     'badge' => null,
                 ],
                 [
-                    'key' => 'attendance',
-                    'label' => 'Attendance',
-                    'meta' => 'Clock in and reports',
-                    'route' => route('attendance.index'),
+                    'key' => 'leave',
+                    'label' => 'Leave',
+                    'meta' => 'Applications and approvals',
+                    'route' => route('leave.index'),
                     'visible' => true,
                     'icon' => 'reports',
                     'badge' => null,
@@ -205,7 +205,6 @@
                     ['label' => 'Debtors & Creditors', 'route' => route('ledger.index'), 'active' => request()->routeIs('ledger.*'), 'visible' => true, 'badge' => null],
                     ['label' => 'Payroll', 'route' => route('payroll.index'), 'active' => request()->routeIs('payroll.*'), 'visible' => $user->canManagePayroll(), 'badge' => null],
                     ['label' => 'Statements', 'route' => route('statements.index'), 'active' => request()->routeIs('statements.*'), 'visible' => true, 'badge' => null],
-                    ['label' => 'Item Catalog', 'route' => route('catalog-items.index'), 'active' => request()->routeIs('catalog-items.*'), 'visible' => true, 'badge' => null],
                 ],
                 'operations' => [
                     ['label' => 'Sales Quotations', 'route' => route('sales-quotations.index'), 'active' => request()->routeIs('sales-quotations.*'), 'visible' => true, 'badge' => null],
@@ -229,8 +228,7 @@
                     ['label' => 'Project Register', 'route' => route('projects.index'), 'active' => request()->routeIs('projects.index') || request()->routeIs('projects.show'), 'visible' => true, 'badge' => null],
                     ['label' => 'Add Project', 'route' => route('projects.create'), 'active' => request()->routeIs('projects.create') || request()->routeIs('projects.edit'), 'visible' => true, 'badge' => null],
                 ],
-                'attendance' => [
-                    ['label' => 'Attendance Register', 'route' => route('attendance.index'), 'active' => request()->routeIs('attendance.*'), 'visible' => true, 'badge' => null],
+                'leave' => [
                     ['label' => 'Leave', 'route' => route('leave.index'), 'active' => request()->routeIs('leave.*'), 'visible' => true, 'badge' => null],
                 ],
                 'suppliers' => [
@@ -263,7 +261,6 @@
                     ['label' => 'Users', 'route' => route('users.index'), 'active' => request()->routeIs('users.*'), 'visible' => $user->canAccessModule('users'), 'badge' => null],
                     ['label' => 'Departments', 'route' => route('departments.index'), 'active' => request()->routeIs('departments.*'), 'visible' => $user->canAccessModule('admin'), 'badge' => null],
                     ['label' => 'Settings', 'route' => route('settings.index'), 'active' => request()->routeIs('settings.index'), 'visible' => $user->canAccessModule('admin'), 'badge' => null],
-                    ['label' => 'Attendance Types', 'route' => route('attendance-types.index'), 'active' => request()->routeIs('attendance-types.*'), 'visible' => $user->canAccessModule('admin'), 'badge' => null],
                 ],
                 default => [
                     ['label' => 'Overview', 'route' => route('dashboard'), 'active' => request()->routeIs('dashboard'), 'visible' => true, 'badge' => null],

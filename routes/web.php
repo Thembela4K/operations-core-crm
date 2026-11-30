@@ -115,12 +115,6 @@ Route::middleware('auth')->group(function (): void {
 
     Route::resource('projects', ProjectController::class);
 
-    Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
-    Route::post('attendance/clock-in', [AttendanceController::class, 'clockIn'])->name('attendance.clock-in');
-    Route::post('attendance/clock-out', [AttendanceController::class, 'clockOut'])->name('attendance.clock-out');
-    Route::patch('attendance/{attendanceRecord}/correct', [AttendanceController::class, 'correct'])->name('attendance.correct');
-    Route::post('attendance/{attendanceRecord}/corrections', [AttendanceController::class, 'requestCorrection'])->name('attendance.corrections.store');
-    Route::post('attendance/corrections/{correction}/decide', [AttendanceController::class, 'decideCorrection'])->name('attendance.corrections.decide');
 
     Route::get('attendance/leave', [LeaveController::class, 'index'])->name('leave.index');
     Route::get('attendance/leave/create', [LeaveController::class, 'create'])->name('leave.create');
@@ -159,9 +153,6 @@ Route::middleware('auth')->group(function (): void {
     | Catalog of priced items
     |--------------------------------------------------------------------------
     */
-    Route::middleware('module:catalog')->group(function (): void {
-        Route::resource('catalog-items', CatalogItemController::class)->except(['show']);
-    });
 
     /*
     |--------------------------------------------------------------------------
@@ -359,8 +350,5 @@ Route::middleware('auth')->group(function (): void {
         Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
 
-        Route::get('settings/attendance-types', [AttendanceTypeController::class, 'index'])->name('attendance-types.index');
-        Route::post('settings/attendance-types', [AttendanceTypeController::class, 'store'])->name('attendance-types.store');
-        Route::patch('settings/attendance-types/{attendanceType}', [AttendanceTypeController::class, 'update'])->name('attendance-types.update');
     });
 });

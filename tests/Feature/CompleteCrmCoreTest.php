@@ -59,27 +59,6 @@ class CompleteCrmCoreTest extends TestCase
         $this->assertSame(CrmTask::STATUS_DONE, $task->fresh()->status);
     }
 
-    public function test_attendance_clock_in_clock_out_and_admin_correction(): void
-    {
-        $department = $this->department('IT Department');
-        $staff = $this->user('IT Staff', 'it@example.com', User::ROLE_DEPARTMENT_USER, $department, 'it.staff');
-        $admin = $this->user('Admin', 'admin@example.com', User::ROLE_RECEPTION);
-
-        $this->actingAs($staff)->post(route('attendance.clock-in'))->assertRedirect();
-        $this->actingAs($staff)->post(route('attendance.clock-out'))->assertRedirect();
-
-        $record = AttendanceRecord::query()->firstOrFail();
-        $this->assertSame(AttendanceRecord::STATUS_COMPLETED, $record->status);
-
-        $this->actingAs($admin)->patch(route('attendance.correct', $record), [
-            'in_time' => now()->setTime(8, 0)->format('Y-m-d\TH:i'),
-            'out_time' => now()->setTime(17, 0)->format('Y-m-d\TH:i'),
-            'correction_note' => 'Corrected from register.',
-        ])->assertRedirect();
-
-        $this->assertSame(540, $record->fresh()->total_minutes);
-    }
-
     public function test_approval_center_lists_pending_sales_quotations_and_requisitions(): void
     {
         $director = $this->user('Director', 'director@example.com', User::ROLE_DIRECTOR);

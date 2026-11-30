@@ -77,12 +77,6 @@ class User extends Authenticatable
             self::ROLE_RECEPTION,
             self::ROLE_DEPARTMENT_USER,
         ],
-        'catalog' => [
-            self::ROLE_BUSINESS_ADMIN,
-            self::ROLE_DIRECTOR,
-            self::ROLE_RECEPTION,
-            self::ROLE_DEPARTMENT_USER,
-        ],
         'operations' => [
             self::ROLE_BUSINESS_ADMIN,
             self::ROLE_DIRECTOR,
