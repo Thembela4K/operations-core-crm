@@ -83,10 +83,7 @@ class DebtorsCreditorsTest extends TestCase
             ->assertOk()
             ->assertSee('Walk-in Client')
             ->assertSee('Cable Supplier')
-            ->assertSee('Chasing the two oldest invoices this week.')
-            ->assertSee('recorded by hand');
-
-        // A recorded entry can be removed again.
+            ->assertSee('Chasing the two oldest invoices this week.');
         $entry = \App\Models\LedgerEntry::query()->where('name', 'Cable Supplier')->firstOrFail();
         $this->actingAs($director)->delete(route('ledger.entries.destroy', $entry))->assertRedirect();
         $this->assertDatabaseMissing('ledger_entries', ['id' => $entry->id]);

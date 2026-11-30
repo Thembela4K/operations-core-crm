@@ -85,6 +85,8 @@ class LedgerController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
+        // The date is recorded automatically when the entry is captured.
+        $data['entry_date'] = now()->toDateString();
         $data['created_by'] = $request->user()->id;
         LedgerEntry::query()->create($data);
 
@@ -159,7 +161,7 @@ class LedgerController extends Controller
                 ];
             });
 
-        return $derived->concat($this->manualEntries(LedgerEntry::TYPE_DEBTOR))->values();
+        return $derived->concat($this->manualEntries(LedgerEntry::TYPE_DEBTOR, $from, $to))->values();
     }
 
     /**
@@ -211,18 +213,20 @@ class LedgerController extends Controller
 
         return $purchases
             ->concat($expenses)
-            ->concat($this->manualEntries(LedgerEntry::TYPE_CREDITOR))
+            ->concat($this->manualEntries(LedgerEntry::TYPE_CREDITOR, $from, $to))
             ->values();
     }
 
     /**
      * @return Collection<int, array<string, mixed>>
      */
-    private function manualEntries(string $type): Collection
+    private function manualEntries(string $type, $from = null, $to = null): Collection
     {
         return LedgerEntry::query()
             ->where('type', $type)
-            ->orderBy('due_date')
+            ->when($from, fn ($query) => $query->whereDate('entry_date', '>=', $from))
+            ->when($to, fn ($query) => $query->whereDate('entry_date', '<=', $to))
+            ->orderByDesc('entry_date')
             ->get()
             ->map(fn (LedgerEntry $entry): array => [
                 'name' => $entry->name,
