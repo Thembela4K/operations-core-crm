@@ -23,6 +23,7 @@ class PayrollRun extends Model
         'finalised_at',
         'gross_total',
         'enpf_total',
+        'employer_enpf_total',
         'paye_total',
         'deductions_total',
         'net_total',
@@ -35,6 +36,7 @@ class PayrollRun extends Model
             'finalised_at' => 'datetime',
             'gross_total' => 'decimal:2',
             'enpf_total' => 'decimal:2',
+            'employer_enpf_total' => 'decimal:2',
             'paye_total' => 'decimal:2',
             'deductions_total' => 'decimal:2',
             'net_total' => 'decimal:2',
@@ -69,6 +71,7 @@ class PayrollRun extends Model
         $this->update([
             'gross_total' => round((float) $this->lines()->sum('gross'), 2),
             'enpf_total' => round((float) $this->lines()->sum('enpf'), 2),
+            'employer_enpf_total' => round((float) $this->lines()->sum('employer_enpf'), 2),
             'paye_total' => round((float) $this->lines()->sum('paye'), 2),
             'deductions_total' => round((float) $this->lines()->sum('other_deductions'), 2),
             'net_total' => round((float) $this->lines()->sum('net'), 2),

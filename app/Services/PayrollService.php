@@ -27,7 +27,11 @@ class PayrollService
     {
         $gross = round(max(0, $gross), 2);
 
-        $enpf = round(min($gross * $this->enpfRate(), $this->enpfCap()), 2);
+        // ENPF is 5% employee + 5% employer on earnings capped at E4,300 a month
+        // (E215 each, E430 in total).
+        $pensionable = min($gross, $this->enpfEarningsCap());
+        $enpf = round($pensionable * $this->enpfRate(), 2);
+        $employerEnpf = round($pensionable * $this->enpfEmployerRate(), 2);
         $taxableMonthly = max(0, round($gross - $enpf, 2));
 
         $annualTaxable = $taxableMonthly * 12;
@@ -45,6 +49,7 @@ class PayrollService
             'annual_tax' => round($annualTax, 2),
             'paye' => $paye,
             'net' => $net,
+            'employer_enpf' => $employerEnpf,
         ];
     }
 
@@ -98,5 +103,18 @@ class PayrollService
     public function enpfCap(): float
     {
         return (float) config('company.payroll.enpf_monthly_cap');
+    }
+
+    public function enpfEmployerRate(): float
+    {
+        return (float) config('company.payroll.enpf_employer_rate');
+    }
+
+    /**
+     * The earnings ceiling the 5% is applied to (E4,300/month from January 2026).
+     */
+    public function enpfEarningsCap(): float
+    {
+        return (float) config('company.payroll.enpf_earnings_cap');
     }
 }

@@ -82,15 +82,21 @@
             <div class="mt-4 space-y-3">
                 @for($i = 0; $i < $externalCount; $i++)
                     @php($ext = $externals->get($i))
-                    <div class="grid gap-3 md:grid-cols-[1.2fr_1fr_0.8fr_0.9fr_1fr]">
-                        <input class="input" name="external[{{ $i }}][name]" placeholder="Full name" value="{{ old("external.{$i}.name", $ext->employee_name ?? '') }}">
-                        <input class="input" name="external[{{ $i }}][position]" placeholder="Position / role" value="{{ old("external.{$i}.position", $ext->position ?? 'External') }}">
+                    <div class="grid gap-3 md:grid-cols-[1.3fr_1fr_0.8fr_0.9fr_1fr]">
+                        <select class="input" name="external[{{ $i }}][payee_id]">
+                            <option value="">New person…</option>
+                            @foreach($payees as $payee)
+                                <option value="{{ $payee->id }}" @selected($ext && $ext->employee_name === $payee->name)>{{ $payee->name }}{{ $payee->position ? " — {$payee->position}" : '' }}</option>
+                            @endforeach
+                        </select>
+                        <input class="input" name="external[{{ $i }}][name]" placeholder="Name (new person)" value="{{ old("external.{$i}.name", $ext->employee_name ?? '') }}">
+                        <input class="input" name="external[{{ $i }}][position]" placeholder="Position" value="{{ old("external.{$i}.position", $ext->job_title ?? 'External') }}">
                         <input class="input" type="number" step="0.01" min="0" data-gross name="external[{{ $i }}][gross]" placeholder="Gross" value="{{ old("external.{$i}.gross", $ext->gross ?? '') }}">
-                        <input class="input" type="number" step="0.01" min="0" name="external[{{ $i }}][other_deductions]" placeholder="Deductions" value="{{ old("external.{$i}.other_deductions", $ext->other_deductions ?? '') }}">
                         <input class="input" name="external[{{ $i }}][notes]" placeholder="Notes" value="{{ old("external.{$i}.notes", $ext->notes ?? '') }}">
                     </div>
                 @endfor
             </div>
+            <p class="mt-2 text-xs text-neutral-500">Choose a saved person, or type a new name — it is remembered for next month.</p>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 pt-4">

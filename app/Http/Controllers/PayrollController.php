@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
+use App\Models\ExternalPayee;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\FinanceNumberService;
@@ -50,6 +51,7 @@ class PayrollController extends Controller
             ]),
             'users' => User::query()->where('is_active', true)->orderBy('name')->get(),
             'lines' => collect(),
+            'payees' => ExternalPayee::query()->active()->orderBy('name')->get(),
         ]);
     }
 
@@ -101,6 +103,7 @@ class PayrollController extends Controller
             'run' => $payroll,
             'users' => User::query()->where('is_active', true)->orderBy('name')->get(),
             'lines' => $payroll->lines,
+            'payees' => ExternalPayee::query()->active()->orderBy('name')->get(),
         ]);
     }
 
@@ -193,19 +196,30 @@ class PayrollController extends Controller
             ];
         }
 
-        // People from outside the company.
+        // People from outside the company: chosen from the saved list, or a new
+        // name typed here (which is then remembered for next month).
         foreach ($data['external'] ?? [] as $row) {
             $gross = round((float) ($row['gross'] ?? 0), 2);
-            $name = trim((string) ($row['name'] ?? ''));
+            $payee = ! empty($row['payee_id']) ? ExternalPayee::query()->find($row['payee_id']) : null;
+
+            $name = $payee?->name ?? trim((string) ($row['name'] ?? ''));
+            $position = $payee?->position ?? ($row['position'] ?? 'External');
 
             if ($name === '' || $gross <= 0) {
                 continue;
             }
 
+            if ($payee === null) {
+                ExternalPayee::query()->firstOrCreate(
+                    ['name' => $name],
+                    ['position' => $position, 'is_active' => true],
+                );
+            }
+
             $rows[] = [
                 'user_id' => null,
                 'employee_name' => $name,
-                'job_title' => $row['position'] ?? 'External',
+                'job_title' => $position,
                 'is_external' => true,
                 'gross' => $gross,
                 'other_deductions' => round((float) ($row['other_deductions'] ?? 0), 2),
@@ -218,6 +232,7 @@ class PayrollController extends Controller
 
             $run->lines()->create($row + [
                 'enpf' => $result['enpf'],
+                'employer_enpf' => $result['employer_enpf'],
                 'taxable' => $result['taxable'],
                 'paye' => $result['paye'],
                 'net' => $result['net'],
@@ -241,6 +256,7 @@ class PayrollController extends Controller
             'employees.*.other_deductions' => ['nullable', 'numeric', 'min:0'],
             'employees.*.notes' => ['nullable', 'string', 'max:255'],
             'external' => ['nullable', 'array'],
+            'external.*.payee_id' => ['nullable', 'exists:external_payees,id'],
             'external.*.name' => ['nullable', 'string', 'max:120'],
             'external.*.position' => ['nullable', 'string', 'max:120'],
             'external.*.gross' => ['nullable', 'numeric', 'min:0'],

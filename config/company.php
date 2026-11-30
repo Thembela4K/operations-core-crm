@@ -37,7 +37,9 @@ return [
         ],
         'rebate' => (float) env('PAYROLL_REBATE', 8200),
         'enpf_rate' => (float) env('PAYROLL_ENPF_RATE', 0.05),
-        'enpf_monthly_cap' => (float) env('PAYROLL_ENPF_CAP', 215),
+        'enpf_employer_rate' => (float) env('PAYROLL_ENPF_EMPLOYER_RATE', 0.05),
+        'enpf_earnings_cap' => (float) env('PAYROLL_ENPF_EARNINGS_CAP', 4300),
+        'enpf_monthly_cap' => (float) env('PAYROLL_ENPF_CAP', 430),
     ],
 
     'email_signature' => [

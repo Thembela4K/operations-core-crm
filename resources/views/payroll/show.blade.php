@@ -30,7 +30,8 @@
                     <th>Employee</th>
                     <th>Position</th>
                     <th class="text-right">Gross</th>
-                    <th class="text-right">ENPF</th>
+                    <th class="text-right">ENPF (5%)</th>
+                    <th class="text-right">Employer ENPF</th>
                     <th class="text-right">Taxable</th>
                     <th class="text-right">PAYE</th>
                     <th class="text-right">Other</th>
@@ -50,6 +51,7 @@
                         <td>{{ $line->job_title ?: '—' }}</td>
                         <td class="text-right">E{{ number_format((float) $line->gross, 2) }}</td>
                         <td class="text-right">E{{ number_format((float) $line->enpf, 2) }}</td>
+                        <td class="text-right">E{{ number_format((float) $line->employer_enpf, 2) }}</td>
                         <td class="text-right">E{{ number_format((float) $line->taxable, 2) }}</td>
                         <td class="text-right">E{{ number_format((float) $line->paye, 2) }}</td>
                         <td class="text-right">E{{ number_format((float) $line->other_deductions, 2) }}</td>
@@ -62,6 +64,7 @@
                     <td colspan="3">Totals</td>
                     <td class="text-right">E{{ number_format((float) $run->gross_total, 2) }}</td>
                     <td class="text-right">E{{ number_format((float) $run->enpf_total, 2) }}</td>
+                    <td class="text-right">E{{ number_format((float) $run->employer_enpf_total, 2) }}</td>
                     <td></td>
                     <td class="text-right">E{{ number_format((float) $run->paye_total, 2) }}</td>
                     <td class="text-right">E{{ number_format((float) $run->deductions_total, 2) }}</td>

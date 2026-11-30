@@ -62,7 +62,8 @@
                 <th style="width: 24%;">Employee</th>
                 <th style="width: 18%;">Position</th>
                 <th class="num" style="width: 11%;">Gross</th>
-                <th class="num" style="width: 10%;">ENPF</th>
+                <th class="num" style="width: 9%;">ENPF</th>
+                <th class="num" style="width: 10%;">Employer ENPF</th>
                 <th class="num" style="width: 11%;">Taxable</th>
                 <th class="num" style="width: 11%;">PAYE</th>
                 <th class="num" style="width: 10%;">Other</th>

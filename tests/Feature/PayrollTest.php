@@ -117,6 +117,48 @@ class PayrollTest extends TestCase
         $this->actingAs($frontDesk)->get(route('payroll.index'))->assertForbidden();
     }
 
+    public function test_the_employer_also_contributes_enpf(): void
+    {
+        $payroll = app(PayrollService::class);
+
+        // 5% + 5% on earnings capped at E4,300 a month.
+        $this->assertSame(215.00, $payroll->compute(10000)['employer_enpf']);
+        $this->assertSame(150.00, $payroll->compute(3000)['employer_enpf']);
+        $this->assertSame(215.00, $payroll->compute(4300)['employer_enpf']);
+    }
+
+    public function test_external_people_are_saved_and_offered_next_time(): void
+    {
+        $department = $this->department();
+        $director = $this->user('Director', 'director.ext@example.com', User::ROLE_DIRECTOR, $department);
+        $employee = $this->user('Employee', 'employee.ext@example.com', User::ROLE_DEPARTMENT_USER, $department);
+
+        $this->actingAs($director)->post(route('payroll.store'), [
+            'period_month' => '2026-12',
+            'employees' => [$employee->id => ['gross' => 5000]],
+            'external' => [
+                ['name' => 'Contract Cleaner', 'position' => 'Cleaning', 'gross' => 2000],
+            ],
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('external_payees', ['name' => 'Contract Cleaner']);
+
+        $payee = \App\Models\ExternalPayee::query()->where('name', 'Contract Cleaner')->firstOrFail();
+
+        // Next month it can be picked from the list instead of typed again.
+        $this->actingAs($director)->post(route('payroll.store'), [
+            'period_month' => '2027-01',
+            'external' => [
+                ['payee_id' => $payee->id, 'gross' => 2000],
+            ],
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('payroll_lines', [
+            'employee_name' => 'Contract Cleaner',
+            'job_title' => 'Cleaning',
+        ]);
+    }
+
     private function department(): Department
     {
         return Department::query()->firstOrCreate(
