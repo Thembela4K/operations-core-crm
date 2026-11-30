@@ -89,6 +89,10 @@ class User extends Authenticatable
             self::ROLE_RECEPTION,
             self::ROLE_DEPARTMENT_USER,
         ],
+        'suppliers' => [
+            self::ROLE_BUSINESS_ADMIN,
+            self::ROLE_DEPARTMENT_USER,
+        ],
         'finance' => [
             self::ROLE_BUSINESS_ADMIN,
             self::ROLE_DIRECTOR,
@@ -376,6 +380,14 @@ class User extends Authenticatable
     {
         return $this->hasRole(self::ROLE_DEPARTMENT_USER)
             && (bool) $this->department?->is_it_department;
+    }
+
+    /**
+     * Suppliers are IT's register: the business admin and the IT department only.
+     */
+    public function canViewSuppliers(): bool
+    {
+        return $this->isBusinessAdmin() || $this->isItOfficer();
     }
 
     /**

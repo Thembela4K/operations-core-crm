@@ -236,9 +236,10 @@ Route::middleware('auth')->group(function (): void {
         Route::get('payments/{payment}/pdf', [OfficialDocumentController::class, 'payment'])->name('payments.pdf');
 
         Route::resource('expenses', ExpenseController::class)->except(['show']);
-        Route::resource('suppliers', SupplierController::class);
+
         Route::resource('purchases', PurchaseRecordController::class);
         Route::get('purchases/{purchase}/print', [PurchaseRecordController::class, 'print'])->name('purchases.print');
+
 
         // Payroll (director / business admin only, enforced in the controller).
         Route::get('payroll', [PayrollController::class, 'index'])->name('payroll.index');
@@ -249,6 +250,13 @@ Route::middleware('auth')->group(function (): void {
         Route::put('payroll/{payroll}', [PayrollController::class, 'update'])->name('payroll.update');
         Route::post('payroll/{payroll}/finalise', [PayrollController::class, 'finalise'])->name('payroll.finalise');
         Route::get('payroll/{payroll}/print', [PayrollController::class, 'print'])->name('payroll.print');
+    });
+
+    /*
+    | Suppliers are IT's register: only the IT department (and the business admin) may see them.
+    */
+    Route::middleware('module:suppliers')->group(function (): void {
+        Route::resource('suppliers', SupplierController::class);
     });
 
     /*

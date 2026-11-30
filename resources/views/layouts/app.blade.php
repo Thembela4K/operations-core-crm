@@ -112,7 +112,7 @@
                     'label' => 'Suppliers',
                     'meta' => 'Procurement tracking',
                     'route' => route('suppliers.index'),
-                    'visible' => $user->canAccessModule('finance'),
+                    'visible' => $user->canViewSuppliers(),
                     'icon' => 'clients',
                     'badge' => null,
                 ],
