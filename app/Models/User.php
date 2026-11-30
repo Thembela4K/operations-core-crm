@@ -230,6 +230,16 @@ class User extends Authenticatable
         return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_RECEPTION);
     }
 
+
+    /**
+     * Client records are commercial: the front desk keeps them, and directors
+     * may add or amend them as well.
+     */
+    public function canManageClients(): bool
+    {
+        return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR, self::ROLE_RECEPTION);
+    }
+
     public function canManageFinance(): bool
     {
         return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_RECEPTION);

@@ -142,7 +142,7 @@ class ClientController extends Controller
 
     private function authorizeManageClients(): void
     {
-        if (! request()->user()->canManageFinance()) {
+        if (! request()->user()->canManageClients()) {
             abort(403);
         }
     }
