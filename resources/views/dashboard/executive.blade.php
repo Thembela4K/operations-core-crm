@@ -131,17 +131,15 @@
                     @foreach($analytics['trend'] as $month)
                         <div class="flex flex-1 flex-col items-center gap-1">
                             <div class="flex h-32 w-full items-end justify-center gap-1">
-                                <div class="w-1/3 rounded-t bg-[#087aa5]" style="height: {{ max(2, ($month['income'] / $trendMax) * 100) }}%" title="Invoiced E{{ number_format($month['income'], 2) }}"></div>
-                                <div class="w-1/3 rounded-t bg-[#0f766e]" style="height: {{ max(2, ($month['collected'] / $trendMax) * 100) }}%" title="Collected E{{ number_format($month['collected'], 2) }}"></div>
-                                <div class="w-1/3 rounded-t bg-[#dc2626]" style="height: {{ max(2, ($month['expenses'] / $trendMax) * 100) }}%" title="Expenses E{{ number_format($month['expenses'], 2) }}"></div>
+                                <div class="w-2/5 rounded-t bg-[#087aa5]" style="height: {{ max(2, ($month['income'] / $trendMax) * 100) }}%" title="Income E{{ number_format($month['income'], 2) }}"></div>
+                                <div class="w-2/5 rounded-t bg-[#dc2626]" style="height: {{ max(2, ($month['expenses'] / $trendMax) * 100) }}%" title="Expenses E{{ number_format($month['expenses'], 2) }}"></div>
                             </div>
                             <span class="text-xs text-neutral-500">{{ $month['label'] }}</span>
                         </div>
                     @endforeach
                 </div>
                 <p class="mt-3 text-xs text-neutral-500">
-                    <span class="inline-block h-2 w-2 rounded-full bg-[#087aa5]"></span> Invoiced ·
-                    <span class="inline-block h-2 w-2 rounded-full bg-[#0f766e]"></span> Collected ·
+                    <span class="inline-block h-2 w-2 rounded-full bg-[#087aa5]"></span> Income ·
                     <span class="inline-block h-2 w-2 rounded-full bg-[#dc2626]"></span> Expenses
                 </p>
             </section>
