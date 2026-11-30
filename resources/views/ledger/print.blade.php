@@ -59,10 +59,7 @@
         <tbody>
             @forelse($debtors as $row)
                 <tr>
-                    <td>
-                        {{ $row['name'] }}
-                        @if($row['reference'])<span style="color:#555;"> — {{ $row['reference'] }}</span>@endif
-                    </td>
+                    <td>{{ $row['name'] }}</td>
                     <td class="num">{{ number_format($row['amount'], 2) }}</td>
                     <td>{{ $row['status'] }}</td>
                     <td class="num">{{ number_format($row['balance'], 2) }}</td>
@@ -87,19 +84,16 @@
             <tr>
                 <th style="width: 46%;">Name</th>
                 <th class="num" style="width: 18%;">Amount</th>
-                <th style="width: 18%;">Status</th>
+                <th style="width: 18%;">Proposed</th>
                 <th class="num" style="width: 18%;">Balance</th>
             </tr>
         </thead>
         <tbody>
             @forelse($creditors as $row)
                 <tr>
-                    <td>
-                        {{ $row['name'] }}
-                        @if($row['reference'])<span style="color:#555;"> — {{ $row['reference'] }}</span>@endif
-                    </td>
+                    <td>{{ $row['name'] }}</td>
                     <td class="num">{{ number_format($row['amount'], 2) }}</td>
-                    <td>{{ $row['status'] }}</td>
+                    <td>{{ number_format($row['proposed'] ?? 0, 2) }}</td>
                     <td class="num">{{ number_format($row['balance'], 2) }}</td>
                 </tr>
             @empty

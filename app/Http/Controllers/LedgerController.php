@@ -78,12 +78,19 @@ class LedgerController extends Controller
             'name' => ['required', 'string', 'max:160'],
             'reference' => ['nullable', 'string', 'max:80'],
             'amount' => ['required', 'numeric', 'min:0'],
-            'balance' => ['required', 'numeric', 'min:0'],
-            'status' => ['required', 'in:'.implode(',', LedgerEntry::STATUSES)],
+            'proposed' => ['nullable', 'numeric', 'min:0'],
+            'balance' => ['nullable', 'numeric', 'min:0'],
+            'status' => ['nullable', 'in:'.implode(',', LedgerEntry::STATUSES)],
             'entry_date' => ['nullable', 'date'],
             'due_date' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
+
+        // A creditor's balance is whatever the proposal does not cover.
+        if (($data['type'] ?? null) === LedgerEntry::TYPE_CREDITOR) {
+            $data['proposed'] = round((float) ($data['proposed'] ?? 0), 2);
+            $data['balance'] = round(max(0, (float) $data['amount'] - $data['proposed']), 2);
+        }
 
         // The date is recorded automatically when the entry is captured.
         $data['entry_date'] = now()->toDateString();
@@ -99,8 +106,9 @@ class LedgerController extends Controller
 
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:0'],
-            'balance' => ['required', 'numeric', 'min:0'],
-            'status' => ['required', 'in:'.implode(',', LedgerEntry::STATUSES)],
+            'proposed' => ['nullable', 'numeric', 'min:0'],
+            'balance' => ['nullable', 'numeric', 'min:0'],
+            'status' => ['nullable', 'in:'.implode(',', LedgerEntry::STATUSES)],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 

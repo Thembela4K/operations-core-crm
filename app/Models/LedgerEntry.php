@@ -20,6 +20,7 @@ class LedgerEntry extends Model
         'name',
         'reference',
         'amount',
+        'proposed',
         'balance',
         'status',
         'entry_date',
@@ -32,6 +33,7 @@ class LedgerEntry extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'proposed' => 'decimal:2',
             'balance' => 'decimal:2',
             'entry_date' => 'date',
             'due_date' => 'date',

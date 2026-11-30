@@ -41,7 +41,7 @@
                     <tr>
                         <th>Name</th>
                         <th class="text-right w-40">Amount</th>
-                        <th class="w-40">Status</th>
+                        <th class="w-40">{{ $section["type"] === "creditor" ? "Proposed" : "Status" }}</th>
                         <th class="text-right w-40">Balance</th>
                     </tr>
                 </thead>
@@ -84,12 +84,18 @@
                     <div class="mt-2 grid gap-2 md:grid-cols-4">
                         <input class="input" name="name" placeholder="Name" required>
                         <input class="input" type="number" step="0.01" min="0" name="amount" placeholder="Amount" required>
+                        @if($section['type'] === 'creditor')
+                            <input class="input" type="number" step="0.01" min="0" name="proposed" placeholder="Proposed to pay" required>
+                        @else
                         <select class="input" name="status">
                             @foreach($statuses as $status)
                                 <option value="{{ $status }}">{{ $status }}</option>
                             @endforeach
                         </select>
-                        <input class="input" type="number" step="0.01" min="0" name="balance" placeholder="Balance" required>
+                        @if($section['type'] === 'debtor')
+                            <input class="input" type="number" step="0.01" min="0" name="balance" placeholder="Balance" required>
+                        @endif
+                        @endif
                     </div>
                     <div class="mt-2 flex justify-end">
                         <button class="btn-secondary" type="submit">Add {{ ucfirst($section['type']) }}</button>
