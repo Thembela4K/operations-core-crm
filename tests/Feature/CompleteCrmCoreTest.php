@@ -32,7 +32,7 @@ class CompleteCrmCoreTest extends TestCase
 
     public function test_task_assignment_creates_notification_and_can_be_completed(): void
     {
-        $department = $this->department('MIS Department');
+        $department = $this->department('IT Department');
         $creator = $this->user('Reception', 'reception@example.com', User::ROLE_RECEPTION);
         $assignee = $this->user('MIS User', 'mis@example.com', User::ROLE_DEPARTMENT_USER, $department, 'mis.user');
 

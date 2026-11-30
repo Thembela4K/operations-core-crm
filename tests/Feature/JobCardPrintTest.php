@@ -23,7 +23,7 @@ class JobCardPrintTest extends TestCase
     public function test_the_job_card_prints_the_company_layout(): void
     {
         $department = Department::query()->create([
-            'name' => 'MIS Department',
+            'name' => 'IT Department',
             'slug' => 'mis-department',
             'is_active' => true,
         ]);

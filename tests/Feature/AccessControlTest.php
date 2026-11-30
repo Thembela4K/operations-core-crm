@@ -21,7 +21,7 @@ class AccessControlTest extends TestCase
 
     public function test_department_user_reaches_operations_but_not_finance_or_admin(): void
     {
-        $user = $this->user(User::ROLE_DEPARTMENT_USER, 'MIS Department');
+        $user = $this->user(User::ROLE_DEPARTMENT_USER, 'IT Department');
 
         $this->assertMatrix($user, [
             '/' => 200,
@@ -80,7 +80,7 @@ class AccessControlTest extends TestCase
 
     public function test_the_front_desk_may_only_create_ordinary_staff(): void
     {
-        $department = $this->createDepartment('MIS Department');
+        $department = $this->createDepartment('IT Department');
         $frontDesk = $this->user(User::ROLE_RECEPTION, 'Admin (Reception)');
 
         // Ordinary staff: allowed.
@@ -143,7 +143,7 @@ class AccessControlTest extends TestCase
 
     public function test_a_director_can_create_and_delete_users(): void
     {
-        $department = $this->createDepartment('MIS Department');
+        $department = $this->createDepartment('IT Department');
         $director = $this->user(User::ROLE_DIRECTOR);
 
         $this->actingAs($director)->post('/users', [
@@ -187,7 +187,7 @@ class AccessControlTest extends TestCase
 
     public function test_business_admin_can_add_and_delete_users(): void
     {
-        $department = $this->createDepartment('MIS Department');
+        $department = $this->createDepartment('IT Department');
         $businessAdmin = $this->user(User::ROLE_BUSINESS_ADMIN);
 
         $this->actingAs($businessAdmin)->post('/users', [
@@ -241,7 +241,7 @@ class AccessControlTest extends TestCase
 
     public function test_department_user_cannot_mutate_finance_modules(): void
     {
-        $user = $this->user(User::ROLE_DEPARTMENT_USER, 'MIS Department');
+        $user = $this->user(User::ROLE_DEPARTMENT_USER, 'IT Department');
 
         $this->actingAs($user)->post('/invoices', [])->assertForbidden();
         $this->actingAs($user)->post('/expenses', [])->assertForbidden();
@@ -252,7 +252,7 @@ class AccessControlTest extends TestCase
     {
         $this->seedFinanceFixture();
 
-        $departmentUser = $this->user(User::ROLE_DEPARTMENT_USER, 'MIS Department');
+        $departmentUser = $this->user(User::ROLE_DEPARTMENT_USER, 'IT Department');
 
         $response = $this->actingAs($departmentUser)->get('/');
         $response->assertOk();
@@ -270,7 +270,7 @@ class AccessControlTest extends TestCase
 
     public function test_client_financials_are_masked_from_department_users(): void
     {
-        $department = $this->createDepartment('MIS Department');
+        $department = $this->createDepartment('IT Department');
         $client = \App\Models\Client::query()->create([
             'client_code' => 'CLT-TEST',
             'name' => 'Masked Client',
@@ -278,7 +278,7 @@ class AccessControlTest extends TestCase
             'vat_number' => 'VAT-123456',
         ]);
 
-        $departmentUser = $this->user(User::ROLE_DEPARTMENT_USER, 'MIS Department', $department);
+        $departmentUser = $this->user(User::ROLE_DEPARTMENT_USER, 'IT Department', $department);
 
         $this->actingAs($departmentUser)
             ->get(route('clients.show', $client))
