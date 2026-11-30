@@ -202,9 +202,12 @@ class UserController extends Controller
         }
 
         // The business admin and directors are peers and may manage each other's
-        // accounts; nobody below them may touch either.
-        if ($target !== null && ! $target->canManageUsers() && ! $actor->canManageUsers()) {
-            abort(403);
+        // accounts. The front desk onboards ordinary staff only, so it may never
+        // touch an administrator or a director.
+        if ($target !== null
+            && $actor->hasRole(User::ROLE_RECEPTION)
+            && ! $target->hasRole(User::ROLE_DEPARTMENT_USER, User::ROLE_RECEPTION)) {
+            abort(403, 'The front desk may only manage ordinary staff accounts.');
         }
     }
 

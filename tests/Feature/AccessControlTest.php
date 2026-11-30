@@ -74,10 +74,51 @@ class AccessControlTest extends TestCase
             '/documents' => 200,
             '/projects' => 200,
 
-            '/users' => 403,
+            // The front desk onboards staff accounts, but not the admin panel.
+            '/users' => 200,
+            '/users/create' => 200,
             '/departments' => 403,
             '/settings' => 403,
         ]);
+    }
+
+    public function test_the_front_desk_may_only_create_ordinary_staff(): void
+    {
+        $department = $this->createDepartment('MIS Department');
+        $frontDesk = $this->user(User::ROLE_RECEPTION, 'Admin (Reception)');
+
+        // Ordinary staff: allowed.
+        $this->actingAs($frontDesk)->post('/users', [
+            'name' => 'New Starter',
+            'email' => 'new.starter.frontdesk@example.com',
+            'role' => User::ROLE_DEPARTMENT_USER,
+            'department_id' => $department->id,
+            'password' => 'password123',
+            'activate_now' => '1',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('users', ['email' => 'new.starter.frontdesk@example.com']);
+
+        // Administrator or director: refused.
+        $this->actingAs($frontDesk)->post('/users', [
+            'name' => 'Sneaky Director',
+            'email' => 'sneaky.director@example.com',
+            'role' => User::ROLE_DIRECTOR,
+            'password' => 'password123',
+            'activate_now' => '1',
+        ])->assertForbidden();
+
+        $this->assertDatabaseMissing('users', ['email' => 'sneaky.director@example.com']);
+
+        // And they may not edit or delete an administrator.
+        $admin = $this->user(User::ROLE_BUSINESS_ADMIN);
+        $this->actingAs($frontDesk)->put('/users/'.$admin->id, [
+            'name' => 'Hijacked',
+            'email' => $admin->email,
+            'role' => User::ROLE_BUSINESS_ADMIN,
+        ])->assertForbidden();
+
+        $this->actingAs($frontDesk)->delete('/users/'.$admin->id)->assertForbidden();
     }
 
     public function test_director_gets_company_overview(): void

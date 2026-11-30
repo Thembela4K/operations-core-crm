@@ -139,7 +139,7 @@ Roles are defined in [app/Models/User.php](app/Models/User.php):
 
 - `business_admin`: the administrator role (formerly `super_admin`, merged in ADR-029). Full control of every module, staff accounts, departments and settings.
 - `director`: approval authority, company-wide dashboards/reports, and the **full admin panel** (staff accounts, departments, settings) — but not approving/releasing funds on someone's behalf beyond their own approval role.
-- `reception`: front-desk admin (label "Front Desk Admin"). Client/finance operation, invoices, payments, expenses, operations intake and assignment.
+- `reception`: front-desk admin (label "Front Desk Admin"). Owns the finance and accounting side in practice: clients, invoices, payments, expenses, suppliers, purchases, tenders and operations intake/assignment. Also maintains **ordinary staff accounts** through the users module — it may create and edit department users and other front-desk users, but never a director or an administrator, and it cannot open departments or settings.
 - `department_user`: department quotation drafts, job cards, assigned operations work, own/department records.
 
 Department users also carry a `level`: `Trainee`, `Intern`, `Officer` or `Head`. An **Officer** or **Head** may add trainees and interns to their own department through the "My Team" page, without full user-administration access; they can never create officers, heads, admins or users outside their department.

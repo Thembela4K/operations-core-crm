@@ -112,6 +112,7 @@ class User extends Authenticatable
         'users' => [
             self::ROLE_BUSINESS_ADMIN,
             self::ROLE_DIRECTOR,
+            self::ROLE_RECEPTION,
         ],
         'admin' => [
             self::ROLE_BUSINESS_ADMIN,
@@ -325,11 +326,14 @@ class User extends Authenticatable
     }
 
     /**
-     * The administrator role and the directors own staff accounts.
+     * The administrator roles and the front desk own staff accounts.
+     *
+     * The front desk onboards staff, but it may only create and edit ordinary
+     * accounts — never a director or another administrator.
      */
     public function canManageUsers(): bool
     {
-        return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR);
+        return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR, self::ROLE_RECEPTION);
     }
 
     /**
@@ -406,6 +410,14 @@ class User extends Authenticatable
      */
     public function assignableRoles(): array
     {
+        // The front desk onboards staff, but never at administrator level.
+        if ($this->hasRole(self::ROLE_RECEPTION)) {
+            return [
+                self::ROLE_DEPARTMENT_USER => self::ROLES[self::ROLE_DEPARTMENT_USER],
+                self::ROLE_RECEPTION => self::ROLES[self::ROLE_RECEPTION],
+            ];
+        }
+
         if ($this->canManageUsers()) {
             return self::ROLES;
         }
