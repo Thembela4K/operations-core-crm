@@ -23,8 +23,11 @@ class LedgerController extends Controller
 
     public function index(Request $request): View
     {
-        $debtors = $this->debtors();
-        $creditors = $this->creditors();
+        $from = $request->filled('from') ? $request->date('from') : null;
+        $to = $request->filled('to') ? $request->date('to') : null;
+
+        $debtors = $this->debtors($from, $to);
+        $creditors = $this->creditors($from, $to);
 
         return view('ledger.index', [
             'debtors' => $debtors,
@@ -35,6 +38,34 @@ class LedgerController extends Controller
             'creditorBalance' => round($creditors->sum('balance'), 2),
             'notes' => AppSetting::valueFor(self::NOTES_KEY, ''),
             'canEdit' => $request->user()->canManageLedger(),
+            'from' => $from,
+            'to' => $to,
+        ]);
+    }
+
+    /**
+     * A printable version of the same tables, with the company's letterhead.
+     */
+    public function print(Request $request): View
+    {
+        $from = $request->filled('from') ? $request->date('from') : null;
+        $to = $request->filled('to') ? $request->date('to') : null;
+
+        $debtors = $this->debtors($from, $to);
+        $creditors = $this->creditors($from, $to);
+
+        return view('ledger.print', [
+            'debtors' => $debtors,
+            'creditors' => $creditors,
+            'debtorTotal' => round($debtors->sum('amount'), 2),
+            'debtorBalance' => round($debtors->sum('balance'), 2),
+            'creditorTotal' => round($creditors->sum('amount'), 2),
+            'creditorBalance' => round($creditors->sum('balance'), 2),
+            'notes' => AppSetting::valueFor(self::NOTES_KEY, ''),
+            'from' => $from,
+            'to' => $to,
+            'logo' => public_path('images/app-logo.png'),
+            'footer' => config('company.footer'),
         ]);
     }
 
@@ -103,12 +134,14 @@ class LedgerController extends Controller
      *
      * @return Collection<int, array<string, mixed>>
      */
-    private function debtors(): Collection
+    private function debtors($from = null, $to = null): Collection
     {
         $derived = Invoice::query()
             ->with('client')
             ->whereNotIn('status', [Invoice::STATUS_CANCELLED])
             ->where('balance_due', '>', 0)
+            ->when($from, fn ($query) => $query->whereDate('due_date', '>=', $from))
+            ->when($to, fn ($query) => $query->whereDate('due_date', '<=', $to))
             ->orderBy('due_date')
             ->get()
             ->map(function (Invoice $invoice): array {
@@ -135,11 +168,13 @@ class LedgerController extends Controller
      *
      * @return Collection<int, array<string, mixed>>
      */
-    private function creditors(): Collection
+    private function creditors($from = null, $to = null): Collection
     {
         $purchases = PurchaseRecord::query()
             ->with('supplier')
             ->where('status', '!=', 'Paid')
+            ->when($from, fn ($query) => $query->whereDate('expected_date', '>=', $from))
+            ->when($to, fn ($query) => $query->whereDate('expected_date', '<=', $to))
             ->orderBy('expected_date')
             ->get()
             ->map(function (PurchaseRecord $purchase): array {
@@ -160,6 +195,8 @@ class LedgerController extends Controller
 
         $expenses = Expense::query()
             ->whereIn('status', ['Pending', 'Recorded'])
+            ->when($from, fn ($query) => $query->whereDate('expense_date', '>=', $from))
+            ->when($to, fn ($query) => $query->whereDate('expense_date', '<=', $to))
             ->orderBy('expense_date')
             ->get()
             ->map(fn (Expense $expense): array => [

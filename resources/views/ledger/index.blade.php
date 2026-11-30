@@ -10,7 +10,25 @@
 
     @php($statuses = \App\Models\LedgerEntry::STATUSES)
 
-    <div class="mt-6 grid gap-6 xl:grid-cols-2">
+    <form class="panel mt-6 flex flex-wrap items-end gap-3" method="GET">
+        <label class="w-44">
+            <span class="label">From</span>
+            <input class="input" type="date" name="from" value="{{ optional($from)->format('Y-m-d') }}">
+        </label>
+        <label class="w-44">
+            <span class="label">To</span>
+            <input class="input" type="date" name="to" value="{{ optional($to)->format('Y-m-d') }}">
+        </label>
+        <button class="btn-secondary" type="submit">Filter</button>
+        @if($from || $to)
+            <a class="btn-secondary" href="{{ route('ledger.index') }}">Clear</a>
+        @endif
+        <a class="btn-primary ml-auto" href="{{ route('ledger.print', array_filter(['from' => optional($from)->format('Y-m-d'), 'to' => optional($to)->format('Y-m-d')])) }}" target="_blank" rel="noopener">
+            Print
+        </a>
+    </form>
+
+    <div class="mt-6 space-y-6">
         <section class="panel overflow-x-auto">
             <div class="panel-heading">
                 <h2 class="section-title">Debtors</h2>
