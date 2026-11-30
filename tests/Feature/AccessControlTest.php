@@ -270,7 +270,7 @@ class AccessControlTest extends TestCase
         // Directors get the grouped executive summary rather than the working view.
         $directorResponse->assertSee('Director Overview');
         $directorResponse->assertSee('Waiting On You');
-        $directorResponse->assertSee('Money');
+        $directorResponse->assertSee('Income vs Expenses');
     }
 
     public function test_client_financials_are_masked_from_department_users(): void
