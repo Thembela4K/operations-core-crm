@@ -56,6 +56,97 @@
     </section>
 
     {{-- 2. Grouped summary: money, operations, team, service --}}
+    {{-- Analytical view: income streams, expense mix, monthly trend --}}
+    @if(! empty($analytics))
+        <form class="panel mt-6 flex flex-wrap items-end gap-3" method="GET">
+            <label class="w-44"><span class="label">From</span>
+                <input class="input" type="date" name="from" value="{{ $analyticsFrom->format('Y-m-d') }}">
+            </label>
+            <label class="w-44"><span class="label">To</span>
+                <input class="input" type="date" name="to" value="{{ $analyticsTo->format('Y-m-d') }}">
+            </label>
+            <button class="btn-secondary" type="submit">Apply</button>
+            <span class="ml-auto text-sm text-neutral-600">
+                Invoiced <strong>E{{ number_format($analytics['invoiced'], 2) }}</strong> ·
+                Collected <strong>E{{ number_format($analytics['collected'], 2) }}</strong> ·
+                Spent <strong>E{{ number_format($analytics['spent'], 2) }}</strong> ·
+                Pipeline <strong>E{{ number_format($analytics['pipeline'], 2) }}</strong>
+            </span>
+        </form>
+
+        @php
+            $palette = ['#087aa5', '#0f766e', '#f59e0b', '#dc2626', '#7c3aed', '#64748b', '#0ea5e9'];
+            $donut = function ($data) use ($palette) {
+                $total = max(0.01, collect($data)->sum());
+                $stops = [];
+                $at = 0;
+                foreach (collect($data)->values() as $i => $value) {
+                    $next = $at + ($value / $total) * 100;
+                    $stops[] = $palette[$i % count($palette)].' '.$at.'% '.$next.'%';
+                    $at = $next;
+                }
+                return 'conic-gradient('.implode(', ', $stops).')';
+            };
+            $trendMax = max(1, collect($analytics['trend'])->max(fn ($m) => max($m['income'], $m['expenses'], $m['collected'])));
+        @endphp
+
+        <div class="mt-6 grid gap-6 xl:grid-cols-3">
+            <section class="panel">
+                <h2 class="section-title">Income Streams</h2>
+                <div class="mt-4 flex items-center gap-5">
+                    <div class="relative h-36 w-36 shrink-0 rounded-full" style="background: {{ $donut($analytics['streams']) }}">
+                        <div class="absolute inset-[22%] rounded-full bg-white"></div>
+                    </div>
+                    <ul class="space-y-1 text-sm">
+                        @forelse($analytics['streams'] as $label => $value)
+                            <li><span class="inline-block h-2 w-2 rounded-full" style="background: {{ $palette[$loop->index % count($palette)] }}"></span>
+                                {{ $label }} — E{{ number_format($value, 2) }}</li>
+                        @empty
+                            <li class="text-neutral-500">No income in this period.</li>
+                        @endforelse
+                    </ul>
+                </div>
+            </section>
+
+            <section class="panel">
+                <h2 class="section-title">Expense Mix</h2>
+                <div class="mt-4 flex items-center gap-5">
+                    <div class="relative h-36 w-36 shrink-0 rounded-full" style="background: {{ $donut($analytics['expenseMix']) }}">
+                        <div class="absolute inset-[22%] rounded-full bg-white"></div>
+                    </div>
+                    <ul class="space-y-1 text-sm">
+                        @forelse($analytics['expenseMix']->take(6) as $label => $value)
+                            <li><span class="inline-block h-2 w-2 rounded-full" style="background: {{ $palette[$loop->index % count($palette)] }}"></span>
+                                {{ $label }} — E{{ number_format($value, 2) }}</li>
+                        @empty
+                            <li class="text-neutral-500">No expenses in this period.</li>
+                        @endforelse
+                    </ul>
+                </div>
+            </section>
+
+            <section class="panel">
+                <h2 class="section-title">Income vs Expenses</h2>
+                <div class="mt-6 flex h-40 items-end justify-between gap-3">
+                    @foreach($analytics['trend'] as $month)
+                        <div class="flex flex-1 flex-col items-center gap-1">
+                            <div class="flex h-32 w-full items-end justify-center gap-1">
+                                <div class="w-1/3 rounded-t bg-[#087aa5]" style="height: {{ max(2, ($month['income'] / $trendMax) * 100) }}%" title="Invoiced E{{ number_format($month['income'], 2) }}"></div>
+                                <div class="w-1/3 rounded-t bg-[#0f766e]" style="height: {{ max(2, ($month['collected'] / $trendMax) * 100) }}%" title="Collected E{{ number_format($month['collected'], 2) }}"></div>
+                                <div class="w-1/3 rounded-t bg-[#dc2626]" style="height: {{ max(2, ($month['expenses'] / $trendMax) * 100) }}%" title="Expenses E{{ number_format($month['expenses'], 2) }}"></div>
+                            </div>
+                            <span class="text-xs text-neutral-500">{{ $month['label'] }}</span>
+                        </div>
+                    @endforeach
+                </div>
+                <p class="mt-3 text-xs text-neutral-500">
+                    <span class="inline-block h-2 w-2 rounded-full bg-[#087aa5]"></span> Invoiced ·
+                    <span class="inline-block h-2 w-2 rounded-full bg-[#0f766e]"></span> Collected ·
+                    <span class="inline-block h-2 w-2 rounded-full bg-[#dc2626]"></span> Expenses
+                </p>
+            </section>
+        </div>
+    @endif
     <div class="mt-6 grid gap-6 xl:grid-cols-2">
         <section class="panel">
             <div class="panel-heading">

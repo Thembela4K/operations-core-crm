@@ -130,7 +130,22 @@ class DashboardController extends Controller
             $attendanceReminders->markPrompted($user);
         }
 
-        return view($this->dashboardViewFor($user), [
+        $dashboardView = $this->dashboardViewFor($user);
+
+        // Directors get the analytical view: a date window drives every chart.
+        $analyticsFrom = $request->filled('from')
+            ? \Illuminate\Support\Carbon::parse($request->string('from'))->startOfDay()
+            : now()->subMonths(5)->startOfMonth();
+        $analyticsTo = $request->filled('to')
+            ? \Illuminate\Support\Carbon::parse($request->string('to'))->endOfDay()
+            : now()->endOfMonth();
+
+        return view($dashboardView, [
+            'analytics' => $dashboardView === 'dashboard.executive'
+                ? app(\App\Services\ExecutiveAnalyticsService::class)->build($analyticsFrom, $analyticsTo)
+                : null,
+            'analyticsFrom' => $analyticsFrom,
+            'analyticsTo' => $analyticsTo,
             // Service desk summary.
             'openTicketCount' => \App\Models\Ticket::query()->whereIn('status', \App\Models\Ticket::OPEN_STATUSES)->count(),
             'ticketsAwaitingApproval' => \App\Models\Ticket::query()->where('status', \App\Models\Ticket::STATUS_AWAITING_APPROVAL)->count(),
