@@ -83,7 +83,7 @@ class RequisitionWorkflowTest extends TestCase
 
         $requisition->refresh();
         $this->assertSame(Requisition::STATUS_FUNDS_RELEASED, $requisition->status);
-        $this->assertSame($director->id, $requisition->released_by);
+        $this->assertSame($managingRelease->id, $requisition->released_by);
     }
 
     private function department(string $name): Department
