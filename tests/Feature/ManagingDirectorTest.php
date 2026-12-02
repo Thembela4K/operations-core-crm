@@ -69,6 +69,37 @@ class ManagingDirectorTest extends TestCase
         Carbon::setTestNow();
     }
 
+
+    public function test_the_managing_director_approves_a_requisition_a_director_initiated(): void
+    {
+        $director = $this->user('Director', 'director.init@example.com', User::ROLE_DIRECTOR);
+        $md = $this->user('Managing Director', 'md.approve@example.com', User::ROLE_MANAGING_DIRECTOR);
+
+        // The regular director raises and submits it.
+        $this->actingAs($director)->post(route('requisitions.store'), [
+            'title' => 'New laptops',
+            'addressed_to' => 'Directors',
+            'category' => 'Hardware',
+            'priority' => 'High',
+            'action' => 'submit',
+            'department_id' => $director->department_id,
+            'items' => [
+                ['description' => 'Laptop', 'payment_type' => 'Bank', 'quantity' => 1, 'estimated_unit_cost' => 15000],
+            ],
+        ])->assertRedirect();
+
+        $requisition = \App\Models\Requisition::query()->firstOrFail();
+        $this->assertSame(\App\Models\Requisition::STATUS_SUBMITTED, $requisition->status);
+
+        // The managing director approves it — the one write they may perform.
+        $this->actingAs($md)
+            ->post(route('requisitions.approve', $requisition), ['decision_notes' => 'Approved.'])
+            ->assertRedirect();
+
+        $this->assertSame(\App\Models\Requisition::STATUS_APPROVED, $requisition->fresh()->status);
+        $this->assertSame($md->id, $requisition->fresh()->approved_by);
+    }
+
     private function user(string $name, string $email, string $role): User
     {
         $department = Department::query()->firstOrCreate(

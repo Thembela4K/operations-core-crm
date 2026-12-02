@@ -21,6 +21,17 @@ class ReadOnlyRole
         'notifications.read-all',
     ];
 
+    /**
+     * Approving money is the Managing Director's job, so those write actions are
+     * allowed even though everything else stays read-only.
+     */
+    private const APPROVAL_ROUTES = [
+        'requisitions.approve',
+        'requisitions.reject',
+        'requisitions.release-funds',
+        'requisitions.in-review',
+    ];
+
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
@@ -33,7 +44,9 @@ class ReadOnlyRole
             return $next($request);
         }
 
-        if ($request->routeIs(self::ALLOWED) || $request->routeIs('notifications.*')) {
+        if ($request->routeIs(self::ALLOWED)
+            || $request->routeIs(self::APPROVAL_ROUTES)
+            || $request->routeIs('notifications.*')) {
             return $next($request);
         }
 
