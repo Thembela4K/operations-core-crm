@@ -20,7 +20,7 @@ class RequisitionWorkflowTest extends TestCase
 
         $department = $this->department('MIS Department');
         $departmentUser = $this->user('MIS User', 'mis@example.com', User::ROLE_DEPARTMENT_USER, $department);
-        $director = $this->user('Director', 'director@example.com', User::ROLE_DIRECTOR);
+        $director = $this->user('Director', 'director@example.com', User::ROLE_MANAGING_DIRECTOR);
         $reception = $this->user('Reception', 'reception@example.com', User::ROLE_RECEPTION);
 
         $this->actingAs($departmentUser)->post(route('requisitions.store'), [

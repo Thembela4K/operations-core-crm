@@ -119,7 +119,7 @@ class WeekPlanReportTest extends TestCase
             'name' => 'Director',
             'email' => 'director.perms@example.com',
             'password' => 'password',
-            'role' => User::ROLE_DIRECTOR,
+            'role' => User::ROLE_MANAGING_DIRECTOR,
             'is_active' => true,
         ]);
 

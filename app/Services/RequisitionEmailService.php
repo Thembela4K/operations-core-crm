@@ -47,7 +47,7 @@ class RequisitionEmailService
     {
         return User::query()
             ->where('is_active', true)
-            ->whereIn('role', [User::ROLE_BUSINESS_ADMIN, User::ROLE_DIRECTOR])
+            ->whereIn('role', [User::ROLE_BUSINESS_ADMIN, User::ROLE_DIRECTOR, User::ROLE_MANAGING_DIRECTOR])
             ->whereNotNull('email')
             ->pluck('email')
             ->filter()

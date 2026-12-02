@@ -26,7 +26,7 @@ class RequisitionDecisionEmailTest extends TestCase
 
         $department = $this->department();
         $requester = $this->user('Requester', 'requester@example.com', User::ROLE_DEPARTMENT_USER, $department);
-        $director = $this->user('Director', 'director@example.com', User::ROLE_DIRECTOR);
+        $director = $this->user('Director', 'director@example.com', User::ROLE_MANAGING_DIRECTOR);
         $admin = $this->user('Business Admin', 'business.admin@example.com', User::ROLE_BUSINESS_ADMIN);
 
         $requisition = $this->requisition($requester, $department);
@@ -46,7 +46,7 @@ class RequisitionDecisionEmailTest extends TestCase
 
         $department = $this->department();
         $requester = $this->user('Requester', 'requester2@example.com', User::ROLE_DEPARTMENT_USER, $department);
-        $director = $this->user('Director', 'director2@example.com', User::ROLE_DIRECTOR);
+        $director = $this->user('Director', 'director2@example.com', User::ROLE_MANAGING_DIRECTOR);
         $admin = $this->user('Business Admin', 'business.admin2@example.com', User::ROLE_BUSINESS_ADMIN);
 
         $requisition = $this->requisition($requester, $department);
