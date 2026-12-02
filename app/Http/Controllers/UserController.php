@@ -233,7 +233,7 @@ class UserController extends Controller
             'job_title' => ['nullable', 'string', 'max:120'],
             'role' => ['required', Rule::in(array_keys(User::ROLES))],
             'level' => ['nullable', Rule::in(User::LEVELS)],
-            'department_id' => ['nullable', Rule::requiredIf($request->input('role') === User::ROLE_DEPARTMENT_USER), 'exists:departments,id'],
+            'department_id' => ['required', 'exists:departments,id'],
             'is_active' => ['nullable', 'boolean'],
             'receives_submissions' => ['nullable', 'boolean'],
             'can_access_sppra' => ['nullable', 'boolean'],
@@ -254,7 +254,7 @@ class UserController extends Controller
             'job_title' => ['nullable', 'string', 'max:120'],
             'role' => ['required', Rule::in(array_keys(User::ROLES))],
             'level' => ['nullable', Rule::in(User::LEVELS)],
-            'department_id' => ['nullable', Rule::requiredIf($request->input('role') === User::ROLE_DEPARTMENT_USER), 'exists:departments,id'],
+            'department_id' => ['required', 'exists:departments,id'],
             'receives_submissions' => ['nullable', 'boolean'],
             'can_access_sppra' => ['nullable', 'boolean'],
         ]);

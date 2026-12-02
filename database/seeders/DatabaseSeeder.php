@@ -36,12 +36,11 @@ class DatabaseSeeder extends Seeder
         });
 
         if (env('ADMIN_EMAIL') && env('ADMIN_PASSWORD')) {
-            // Business admin is a role, not a department: the account sits above
-            // the department structure rather than inside one.
+            // Every account belongs to a department — the role is what differs.
             User::query()->updateOrCreate(
                 ['email' => env('ADMIN_EMAIL')],
                 [
-                    'department_id' => null,
+                    'department_id' => $departments['Admin (Reception)']->id,
                     'name' => env('ADMIN_NAME', 'System Administrator'),
                     'password' => env('ADMIN_PASSWORD'),
                     'role' => User::ROLE_BUSINESS_ADMIN,

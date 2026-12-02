@@ -100,6 +100,7 @@ class AccessControlTest extends TestCase
             'name' => 'Sneaky Director',
             'email' => 'sneaky.director@example.com',
             'role' => User::ROLE_DIRECTOR,
+            'department_id' => $department->id,
             'password' => 'password123',
             'activate_now' => '1',
         ])->assertForbidden();
@@ -206,6 +207,7 @@ class AccessControlTest extends TestCase
             'name' => 'Second Admin',
             'email' => 'second.admin@example.com',
             'role' => User::ROLE_BUSINESS_ADMIN,
+            'department_id' => $department->id,
             'password' => 'password123',
             'activate_now' => '1',
         ])->assertRedirect();
