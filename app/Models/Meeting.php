@@ -14,6 +14,7 @@ class Meeting extends Model
     protected $fillable = [
         'title',
         'agenda',
+        'stakeholders',
         'starts_at',
         'ends_at',
         'type',

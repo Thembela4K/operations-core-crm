@@ -42,8 +42,16 @@
         </div>
 
         <div>
-            <span class="label">Stakeholders</span>
-            <p class="page-subtitle">Tag the people who should attend — they will see the meeting on their dashboard.</p>
+            <label class="block">
+                <span class="label">Stakeholders</span>
+                <textarea class="input min-h-20" name="stakeholders" placeholder="Ministry of Labour, Datamatics, Vodacom, external consultant…">{{ old('stakeholders', $meeting->stakeholders) }}</textarea>
+            </label>
+            <p class="page-subtitle mt-1">Outside parties — companies, ministries, organisations, anyone not on the staff list.</p>
+        </div>
+
+        <div>
+            <span class="label">Employees to notify</span>
+            <p class="page-subtitle">Tag colleagues who should attend — the meeting appears on their dashboard.</p>
             <div class="mt-2 grid gap-2 md:grid-cols-3">
                 @foreach($staff as $person)
                     <label class="flex items-center gap-2 text-sm">

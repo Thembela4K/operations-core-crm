@@ -96,6 +96,7 @@ class MeetingController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:180'],
             'agenda' => ['nullable', 'string', 'max:3000'],
+            'stakeholders' => ['nullable', 'string', 'max:3000'],
             'starts_at' => ['required', 'date'],
             'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
             'type' => ['required', 'in:Physical,Virtual'],

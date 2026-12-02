@@ -49,7 +49,12 @@
                 <p class="mt-3 text-sm">Physical meeting<br>{{ $meeting->location ?: 'Location not recorded.' }}</p>
             @endif
 
-            <h2 class="section-title mt-6">Stakeholders</h2>
+            @if($meeting->stakeholders)
+                <h2 class="section-title mt-6">Stakeholders</h2>
+                <p class="mt-3 text-sm whitespace-pre-line">{{ $meeting->stakeholders }}</p>
+            @endif
+
+            <h2 class="section-title mt-6">Employees attending</h2>
             <ul class="mt-3 space-y-1 text-sm">
                 @forelse($meeting->attendees as $person)
                     <li>{{ $person->name }}@if($person->department) <span class="text-neutral-500">— {{ $person->department->name }}</span>@endif</li>
