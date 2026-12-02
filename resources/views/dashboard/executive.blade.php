@@ -26,26 +26,52 @@
     </div>
 
     {{-- 3. Today's meetings --}}
-    @if($todayMeetings->isNotEmpty())
+    @if($todayMeetings->isNotEmpty() || $upcomingHolidays->isNotEmpty())
         <section class="panel mt-6">
             <div class="panel-heading">
-                <h2 class="section-title">Meetings — Today &amp; Tomorrow</h2>
-                <span>{{ $todayMeetings->count() }} scheduled</span>
+                <h2 class="section-title">Upcoming Meetings and Public Holidays</h2>
+                <span>{{ $todayMeetings->count() }} meeting{{ $todayMeetings->count() === 1 ? '' : 's' }}</span>
             </div>
-            <ul class="mt-3 space-y-2">
-                @foreach($todayMeetings as $meeting)
-                    <li class="flex flex-wrap items-center justify-between gap-2 rounded border border-neutral-200 px-3 py-2 text-sm">
-                        <span>
-                            <strong>{{ $meeting->starts_at?->isToday() ? 'Today' : 'Tomorrow' }}</strong>
-                            {{ $meeting->starts_at?->format('H:i') }}
-                            @if($meeting->ends_at) &ndash; {{ $meeting->ends_at?->format('H:i') }} @endif
-                            {{ $meeting->title }}
-                            @if($meeting->location)<span class="text-neutral-500">| {{ $meeting->location }}</span>@elseif($meeting->meeting_link)<span class="text-neutral-500">| Online</span>@endif
-                        </span>
-                        <a class="link" href="{{ route('meetings.show', $meeting) }}">Open</a>
-                    </li>
-                @endforeach
-            </ul>
+
+            @if($todayMeetings->isNotEmpty())
+                <ul class="mt-3 space-y-2">
+                    @foreach($todayMeetings as $meeting)
+                        <li class="flex flex-wrap items-center justify-between gap-2 rounded border border-neutral-200 px-3 py-2 text-sm">
+                            <span>
+                                <strong>{{ $meeting->starts_at?->format('D d M, H:i') }}</strong>
+                                @if($meeting->ends_at) &ndash; {{ $meeting->ends_at->format('H:i') }} @endif
+                                {{ $meeting->title }}
+                                <span class="text-neutral-500">| {{ $meeting->type }}</span>
+                                @if($meeting->location)
+                                    <span class="text-neutral-500">| {{ $meeting->location }}</span>
+                                @elseif($meeting->meeting_link)
+                                    <span class="text-neutral-500">| Online</span>
+                                @endif
+                            </span>
+                            <a class="link" href="{{ route('meetings.show', $meeting) }}">Open</a>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+
+            @if($upcomingHolidays->isNotEmpty())
+                <div class="mt-4 border-t border-neutral-200 pt-3">
+                    <p class="text-xs uppercase tracking-wide text-neutral-500">Public holidays</p>
+                    <ul class="mt-2 space-y-1 text-sm">
+                        @foreach($upcomingHolidays as $holiday)
+                            <li class="flex flex-wrap items-center justify-between gap-2">
+                                <span>
+                                    <strong>{{ $holiday->holiday_date?->format('D d M Y') }}</strong>
+                                    {{ $holiday->name }}
+                                </span>
+                                <span class="text-xs text-neutral-500">
+                                    {{ $holiday->holiday_date?->isToday() ? 'Today' : 'in '.max(1, (int) now()->startOfDay()->diffInDays($holiday->holiday_date->copy()->startOfDay())).' days' }}
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
         </section>
     @endif
 

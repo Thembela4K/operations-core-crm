@@ -174,6 +174,13 @@ class DashboardController extends Controller
                 ->upcomingForDashboard()
                 ->with('creator')
                 ->get(),
+            // The next public holidays ride along in the same panel.
+            'upcomingHolidays' => \App\Models\PublicHoliday::query()
+                ->where('is_active', true)
+                ->whereDate('holiday_date', '>=', now()->toDateString())
+                ->orderBy('holiday_date')
+                ->limit(3)
+                ->get(),
             'showClients' => $showClients,
             'showFinance' => $showFinance,
             'showOperations' => $showOperations,

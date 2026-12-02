@@ -71,7 +71,7 @@ class ManagingDirectorTest extends TestCase
             ->assertSee('Standup today')
             ->assertSee('Planning tomorrow')
             ->assertDontSee('Old meeting')
-            ->assertSee('Tomorrow');
+            ->assertSee('Upcoming Meetings and Public Holidays');
 
         Carbon::setTestNow();
     }
