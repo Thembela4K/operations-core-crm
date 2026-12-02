@@ -25,6 +25,30 @@
         </div>
     </div>
 
+    {{-- 3. Today's meetings --}}
+    @if($todayMeetings->isNotEmpty())
+        <section class="panel mt-6">
+            <div class="panel-heading">
+                <h2 class="section-title">Meetings — Today &amp; Tomorrow</h2>
+                <span>{{ $todayMeetings->count() }} scheduled</span>
+            </div>
+            <ul class="mt-3 space-y-2">
+                @foreach($todayMeetings as $meeting)
+                    <li class="flex flex-wrap items-center justify-between gap-2 rounded border border-neutral-200 px-3 py-2 text-sm">
+                        <span>
+                            <strong>{{ $meeting->starts_at?->isToday() ? 'Today' : 'Tomorrow' }}</strong>
+                            {{ $meeting->starts_at?->format('H:i') }}
+                            @if($meeting->ends_at) &ndash; {{ $meeting->ends_at?->format('H:i') }} @endif
+                            {{ $meeting->title }}
+                            @if($meeting->location)<span class="text-neutral-500">| {{ $meeting->location }}</span>@elseif($meeting->meeting_link)<span class="text-neutral-500">| Online</span>@endif
+                        </span>
+                        <a class="link" href="{{ route('meetings.show', $meeting) }}">Open</a>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     {{-- 1. What needs a decision --}}
     <section class="panel mt-6">
         <div class="panel-heading">
@@ -215,29 +239,6 @@
         </section>
     </div>
 
-    {{-- 3. Today's meetings --}}
-    @if($todayMeetings->isNotEmpty())
-        <section class="panel mt-6">
-            <div class="panel-heading">
-                <h2 class="section-title">Meetings — Today &amp; Tomorrow</h2>
-                <span>{{ $todayMeetings->count() }} scheduled</span>
-            </div>
-            <ul class="mt-3 space-y-2">
-                @foreach($todayMeetings as $meeting)
-                    <li class="flex flex-wrap items-center justify-between gap-2 rounded border border-neutral-200 px-3 py-2 text-sm">
-                        <span>
-                            <strong>{{ $meeting->starts_at?->isToday() ? 'Today' : 'Tomorrow' }}</strong>
-                            {{ $meeting->starts_at?->format('H:i') }}
-                            @if($meeting->ends_at) &ndash; {{ $meeting->ends_at?->format('H:i') }} @endif
-                            {{ $meeting->title }}
-                            @if($meeting->location)<span class="text-neutral-500">| {{ $meeting->location }}</span>@elseif($meeting->meeting_link)<span class="text-neutral-500">| Online</span>@endif
-                        </span>
-                        <a class="link" href="{{ route('meetings.show', $meeting) }}">Open</a>
-                    </li>
-                @endforeach
-            </ul>
-        </section>
-    @endif
 
     {{-- 4. Deadlines and workload, summarised side by side --}}
     <div class="mt-6 grid gap-6 xl:grid-cols-2">

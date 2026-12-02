@@ -11,6 +11,23 @@
         $invoiceStatusTotal = max(1, $invoiceStatusCounts->sum());
     @endphp
 
+    @if(isset($todayMeetings) && $todayMeetings->isNotEmpty())
+        <section class="panel mt-6">
+            <div class="panel-heading">
+                <h2 class="section-title">Today's Meetings</h2>
+                <span>{{ $todayMeetings->count() }} scheduled</span>
+            </div>
+            <ul class="mt-3 space-y-2">
+                @foreach($todayMeetings as $meeting)
+                    <li class="flex flex-wrap items-center justify-between gap-2 rounded border border-neutral-200 px-3 py-2 text-sm">
+                        <span>
+                            <strong>{{ $meeting->starts_at?->format('H:i') }}</strong>
+                            @if($meeting->ends_at) &ndash; {{ $meeting->ends_at?->format('H:i') }} @endif
+                            {{ $meeting->title }}
+                            @if($meeting->location)
+                                <span class="text-neutral-500">| {{ $meeting->location }}</span>
+                            @endif
+
     <div class="dashboard-header">
         <div>
             <h1 class="page-title">Datamatics Eswatini Dashboard</h1>
@@ -193,22 +210,6 @@
         @endif
     </div>
 
-    @if(isset($todayMeetings) && $todayMeetings->isNotEmpty())
-        <section class="panel mt-6">
-            <div class="panel-heading">
-                <h2 class="section-title">Today's Meetings</h2>
-                <span>{{ $todayMeetings->count() }} scheduled</span>
-            </div>
-            <ul class="mt-3 space-y-2">
-                @foreach($todayMeetings as $meeting)
-                    <li class="flex flex-wrap items-center justify-between gap-2 rounded border border-neutral-200 px-3 py-2 text-sm">
-                        <span>
-                            <strong>{{ $meeting->starts_at?->format('H:i') }}</strong>
-                            @if($meeting->ends_at) &ndash; {{ $meeting->ends_at?->format('H:i') }} @endif
-                            {{ $meeting->title }}
-                            @if($meeting->location)
-                                <span class="text-neutral-500">| {{ $meeting->location }}</span>
-                            @endif
                         </span>
                         <a class="link" href="{{ route('meetings.show', $meeting) }}">Open</a>
                     </li>
