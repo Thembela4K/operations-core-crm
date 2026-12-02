@@ -70,12 +70,11 @@ class ManagingDirectorTest extends TestCase
     }
 
 
-    public function test_the_managing_director_approves_a_requisition_a_director_initiated(): void
+    public function test_a_director_approves_and_the_managing_director_releases(): void
     {
         $director = $this->user('Director', 'director.init@example.com', User::ROLE_DIRECTOR);
-        $md = $this->user('Managing Director', 'md.approve@example.com', User::ROLE_MANAGING_DIRECTOR);
+        $md = $this->user('Managing Director', 'md.release@example.com', User::ROLE_MANAGING_DIRECTOR);
 
-        // The regular director raises and submits it.
         $this->actingAs($director)->post(route('requisitions.store'), [
             'title' => 'New laptops',
             'addressed_to' => 'Directors',
@@ -89,15 +88,19 @@ class ManagingDirectorTest extends TestCase
         ])->assertRedirect();
 
         $requisition = \App\Models\Requisition::query()->firstOrFail();
-        $this->assertSame(\App\Models\Requisition::STATUS_SUBMITTED, $requisition->status);
 
-        // The managing director approves it — the one write they may perform.
-        $this->actingAs($md)
-            ->post(route('requisitions.approve', $requisition), ['decision_notes' => 'Approved.'])
-            ->assertRedirect();
+        // The managing director may not approve; the director does.
+        $this->actingAs($md)->post(route('requisitions.approve', $requisition))->assertForbidden();
 
+        $this->actingAs($director)->post(route('requisitions.approve', $requisition), ['decision_notes' => 'Approved.'])->assertRedirect();
         $this->assertSame(\App\Models\Requisition::STATUS_APPROVED, $requisition->fresh()->status);
-        $this->assertSame($md->id, $requisition->fresh()->approved_by);
+
+        // Releasing the funds belongs to the managing director.
+        $this->actingAs($director)->post(route('requisitions.release-funds', $requisition))->assertForbidden();
+        $this->actingAs($md)->post(route('requisitions.release-funds', $requisition), ['release_notes' => 'Released.'])->assertRedirect();
+
+        $this->assertSame(\App\Models\Requisition::STATUS_FUNDS_RELEASED, $requisition->fresh()->status);
+        $this->assertSame($md->id, $requisition->fresh()->released_by);
     }
 
     private function user(string $name, string $email, string $role): User

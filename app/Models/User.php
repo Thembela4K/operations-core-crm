@@ -324,9 +324,8 @@ class User extends Authenticatable
 
     public function canApproveRequisitions(): bool
     {
-        // Approving money belongs to the Managing Director alone; the regular
-        // director initiates and forwards.
-        return $this->isManagingDirector();
+        // Directors approve the spend; the Managing Director confirms the release.
+        return $this->role === self::ROLE_DIRECTOR;
     }
 
     /**
@@ -334,7 +333,8 @@ class User extends Authenticatable
      */
     public function canReleaseRequisitionFunds(): bool
     {
-        return $this->hasRole(self::ROLE_DIRECTOR);
+        // Confirming the release of funds is the Managing Director's step.
+        return $this->isManagingDirector();
     }
 
     /**

@@ -61,7 +61,7 @@ class CompleteCrmCoreTest extends TestCase
 
     public function test_approval_center_lists_pending_sales_quotations_and_requisitions(): void
     {
-        $director = $this->user('Director', 'director@example.com', User::ROLE_MANAGING_DIRECTOR);
+        $director = $this->user('Director', 'director@example.com', User::ROLE_DIRECTOR);
         $department = $this->department('GIS Department');
         $client = Client::query()->create(['client_code' => 'CLT-2026-0001', 'name' => 'Client', 'is_active' => true]);
         SalesQuotation::query()->create([

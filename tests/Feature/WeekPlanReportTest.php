@@ -113,19 +113,29 @@ class WeekPlanReportTest extends TestCase
         $this->assertFalse($admin->canReleaseRequisitionFunds());
     }
 
-    public function test_a_director_approves_and_releases_funds(): void
+    public function test_a_director_approves_and_the_managing_director_releases(): void
     {
         $director = User::query()->create([
             'name' => 'Director',
             'email' => 'director.perms@example.com',
             'password' => 'password',
+            'role' => User::ROLE_DIRECTOR,
+            'is_active' => true,
+        ]);
+
+        $md = User::query()->create([
+            'name' => 'Managing Director',
+            'email' => 'md.perms@example.com',
+            'password' => 'password',
             'role' => User::ROLE_MANAGING_DIRECTOR,
             'is_active' => true,
         ]);
 
-        $this->assertTrue($director->canApproveFinance());
         $this->assertTrue($director->canApproveRequisitions());
-        $this->assertTrue($director->canReleaseRequisitionFunds());
+        $this->assertFalse($director->canReleaseRequisitionFunds());
+
+        $this->assertFalse($md->canApproveRequisitions());
+        $this->assertTrue($md->canReleaseRequisitionFunds());
     }
 
     public function test_a_business_admin_cannot_approve_a_requisition_over_http(): void

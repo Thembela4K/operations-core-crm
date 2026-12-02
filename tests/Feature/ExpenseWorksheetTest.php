@@ -71,7 +71,7 @@ class ExpenseWorksheetTest extends TestCase
     public function test_released_requisition_funds_become_an_expense(): void
     {
         $department = $this->department('MIS Department');
-        $director = $this->user('Director', 'director.expense@example.com', User::ROLE_DIRECTOR);
+        $director = $this->user('Managing Director', 'md.expense@example.com', User::ROLE_MANAGING_DIRECTOR);
         $requester = $this->user('Requester', 'req.expense@example.com', User::ROLE_DEPARTMENT_USER, $department);
 
         $requisition = Requisition::query()->create([

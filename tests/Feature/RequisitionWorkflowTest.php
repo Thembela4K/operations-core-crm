@@ -20,7 +20,8 @@ class RequisitionWorkflowTest extends TestCase
 
         $department = $this->department('MIS Department');
         $departmentUser = $this->user('MIS User', 'mis@example.com', User::ROLE_DEPARTMENT_USER, $department);
-        $director = $this->user('Director', 'director@example.com', User::ROLE_MANAGING_DIRECTOR);
+        $director = $this->user('Director', 'director@example.com', User::ROLE_DIRECTOR);
+        $managingRelease = $this->user('Managing Director', 'md@example.com', User::ROLE_MANAGING_DIRECTOR);
         $reception = $this->user('Reception', 'reception@example.com', User::ROLE_RECEPTION);
 
         $this->actingAs($departmentUser)->post(route('requisitions.store'), [
@@ -76,7 +77,7 @@ class RequisitionWorkflowTest extends TestCase
             'release_notes' => 'Should be rejected.',
         ])->assertForbidden();
 
-        $this->actingAs($director)->post(route('requisitions.release-funds', $requisition), [
+        $this->actingAs($managingRelease)->post(route('requisitions.release-funds', $requisition), [
             'release_notes' => 'Cash prepared and bank transfer queued.',
         ])->assertRedirect();
 
