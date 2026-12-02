@@ -1,0 +1,88 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Assignment;
+use App\Models\Department;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+/**
+ * The managing director reads everything a director reads, and writes nothing.
+ */
+class ManagingDirectorTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_a_managing_director_can_read_the_same_screens_as_a_director(): void
+    {
+        $md = $this->user('Managing Director', 'md.read@example.com', User::ROLE_MANAGING_DIRECTOR);
+
+        foreach (['/', '/clients', '/invoices', '/expenses', '/requisitions', '/tender-proposals', '/reports', '/users', '/payroll', '/debtors-creditors', '/statements'] as $path) {
+            $this->actingAs($md)->get($path)->assertOk();
+        }
+    }
+
+    public function test_a_managing_director_cannot_write(): void
+    {
+        $md = $this->user('Managing Director', 'md.write@example.com', User::ROLE_MANAGING_DIRECTOR);
+
+        $this->actingAs($md)->post('/clients', ['name' => 'Should Not Exist'])->assertForbidden();
+        $this->actingAs($md)->post('/expenses', [])->assertForbidden();
+        $this->actingAs($md)->post('/requisitions', [])->assertForbidden();
+
+        $this->assertDatabaseMissing('clients', ['name' => 'Should Not Exist']);
+    }
+
+    public function test_the_dashboard_shows_meetings_for_today_and_tomorrow(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-02 09:00:00'));
+
+        $md = $this->user('Managing Director', 'md.meet@example.com', User::ROLE_MANAGING_DIRECTOR);
+        $department = $md->department;
+
+        foreach ([['Standup today', now()->setTime(10, 0)], ['Planning tomorrow', now()->addDay()->setTime(9, 0)], ['Old meeting', now()->subDays(3)]] as [$title, $at]) {
+            Assignment::query()->create([
+                'title' => $title,
+                'kind' => Assignment::KIND_MEETING,
+                'department_id' => $department->id,
+                'assigned_user_id' => $md->id,
+                'assignee_name' => $md->name,
+                'assignee_email' => $md->email,
+                'status' => 'Assigned',
+                'workflow_status' => 'Assigned',
+                'starts_at' => $at,
+                'created_by' => $md->id,
+            ]);
+        }
+
+        $this->actingAs($md)->get('/')
+            ->assertOk()
+            ->assertSee('Standup today')
+            ->assertSee('Planning tomorrow')
+            ->assertDontSee('Old meeting')
+            ->assertSee('Tomorrow');
+
+        Carbon::setTestNow();
+    }
+
+    private function user(string $name, string $email, string $role): User
+    {
+        $department = Department::query()->firstOrCreate(
+            ['slug' => Str::slug('Directors')],
+            ['name' => 'Directors', 'is_active' => true],
+        );
+
+        return User::query()->create([
+            'name' => $name,
+            'email' => $email,
+            'password' => 'password',
+            'role' => $role,
+            'department_id' => $department->id,
+            'is_active' => true,
+        ]);
+    }
+}

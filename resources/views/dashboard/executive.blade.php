@@ -219,14 +219,15 @@
     @if($todayMeetings->isNotEmpty())
         <section class="panel mt-6">
             <div class="panel-heading">
-                <h2 class="section-title">Today's Meetings</h2>
+                <h2 class="section-title">Meetings — Today &amp; Tomorrow</h2>
                 <span>{{ $todayMeetings->count() }} scheduled</span>
             </div>
             <ul class="mt-3 space-y-2">
                 @foreach($todayMeetings as $meeting)
                     <li class="flex flex-wrap items-center justify-between gap-2 rounded border border-neutral-200 px-3 py-2 text-sm">
                         <span>
-                            <strong>{{ $meeting->starts_at?->format('H:i') }}</strong>
+                            <strong>{{ $meeting->starts_at?->isToday() ? 'Today' : 'Tomorrow' }}</strong>
+                            {{ $meeting->starts_at?->format('H:i') }}
                             @if($meeting->ends_at) &ndash; {{ $meeting->ends_at?->format('H:i') }} @endif
                             {{ $meeting->label() }}
                             @if($meeting->location)<span class="text-neutral-500">| {{ $meeting->location }}</span>@endif

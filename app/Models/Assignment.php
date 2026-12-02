@@ -153,12 +153,16 @@ class Assignment extends Model
         });
     }
 
+    /**
+     * Meetings falling today or tomorrow: the diary the dashboard shows.
+     */
     public function scopeMeetingsToday(Builder $query): Builder
     {
         return $query->where('kind', self::KIND_MEETING)
             ->whereIn('workflow_status', self::OPEN_STATUSES)
             ->whereNotNull('starts_at')
-            ->whereDate('starts_at', now()->toDateString());
+            ->whereDate('starts_at', '>=', now()->toDateString())
+            ->whereDate('starts_at', '<=', now()->addDay()->toDateString());
     }
 
     public function scopeOverdue(Builder $query): Builder

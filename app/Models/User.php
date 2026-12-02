@@ -19,6 +19,11 @@ class User extends Authenticatable
 
     public const ROLE_DIRECTOR = 'director';
 
+    /**
+     * Reads everything a director can see, but writes nothing.
+     */
+    public const ROLE_MANAGING_DIRECTOR = 'managing_director';
+
     public const ROLE_RECEPTION = 'reception';
 
     public const ROLE_DEPARTMENT_USER = 'department_user';
@@ -57,6 +62,7 @@ class User extends Authenticatable
     public const ROLES = [
         self::ROLE_BUSINESS_ADMIN => 'Business Admin',
         self::ROLE_DIRECTOR => 'Director',
+        self::ROLE_MANAGING_DIRECTOR => 'Managing Director',
         self::ROLE_RECEPTION => 'Front Desk Admin',
         self::ROLE_DEPARTMENT_USER => 'Department User',
     ];
@@ -74,18 +80,21 @@ class User extends Authenticatable
         'clients' => [
             self::ROLE_BUSINESS_ADMIN,
             self::ROLE_DIRECTOR,
+            self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_RECEPTION,
             self::ROLE_DEPARTMENT_USER,
         ],
         'operations' => [
             self::ROLE_BUSINESS_ADMIN,
             self::ROLE_DIRECTOR,
+            self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_RECEPTION,
             self::ROLE_DEPARTMENT_USER,
         ],
         'documents' => [
             self::ROLE_BUSINESS_ADMIN,
             self::ROLE_DIRECTOR,
+            self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_RECEPTION,
             self::ROLE_DEPARTMENT_USER,
         ],
@@ -96,25 +105,30 @@ class User extends Authenticatable
         'finance' => [
             self::ROLE_BUSINESS_ADMIN,
             self::ROLE_DIRECTOR,
+            self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_RECEPTION,
         ],
         'approvals' => [
             self::ROLE_BUSINESS_ADMIN,
             self::ROLE_DIRECTOR,
+            self::ROLE_MANAGING_DIRECTOR,
         ],
         'reports' => [
             self::ROLE_BUSINESS_ADMIN,
             self::ROLE_DIRECTOR,
+            self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_RECEPTION,
         ],
         'users' => [
             self::ROLE_BUSINESS_ADMIN,
             self::ROLE_DIRECTOR,
+            self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_RECEPTION,
         ],
         'admin' => [
             self::ROLE_BUSINESS_ADMIN,
             self::ROLE_DIRECTOR,
+            self::ROLE_MANAGING_DIRECTOR,
         ],
     ];
 
@@ -222,7 +236,24 @@ class User extends Authenticatable
 
     public function hasRole(string ...$roles): bool
     {
-        return in_array($this->role, $roles, true);
+        if (in_array($this->role, $roles, true)) {
+            return true;
+        }
+
+        // The managing director sees everything a director sees; the read-only
+        // rule is enforced on write requests, not here.
+        return $this->role === self::ROLE_MANAGING_DIRECTOR
+            && in_array(self::ROLE_DIRECTOR, $roles, true);
+    }
+
+    public function isManagingDirector(): bool
+    {
+        return $this->role === self::ROLE_MANAGING_DIRECTOR;
+    }
+
+    public function isReadOnly(): bool
+    {
+        return $this->isManagingDirector();
     }
 
     public function canManage(): bool
