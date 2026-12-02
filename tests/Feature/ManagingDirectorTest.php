@@ -42,22 +42,29 @@ class ManagingDirectorTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-12-02 09:00:00'));
 
         $md = $this->user('Managing Director', 'md.meet@example.com', User::ROLE_MANAGING_DIRECTOR);
-        $department = $md->department;
 
-        foreach ([['Standup today', now()->setTime(10, 0)], ['Planning tomorrow', now()->addDay()->setTime(9, 0)], ['Old meeting', now()->subDays(3)]] as [$title, $at]) {
-            Assignment::query()->create([
-                'title' => $title,
-                'kind' => Assignment::KIND_MEETING,
-                'department_id' => $department->id,
-                'assigned_user_id' => $md->id,
-                'assignee_name' => $md->name,
-                'assignee_email' => $md->email,
-                'status' => 'Assigned',
-                'workflow_status' => 'Assigned',
-                'starts_at' => $at,
-                'created_by' => $md->id,
-            ]);
-        }
+        \App\Models\Meeting::query()->create([
+            'title' => 'Standup today',
+            'starts_at' => now()->setTime(10, 0),
+            'type' => 'Physical',
+            'location' => 'Boardroom',
+            'created_by' => $md->id,
+        ]);
+
+        \App\Models\Meeting::query()->create([
+            'title' => 'Planning tomorrow',
+            'starts_at' => now()->addDay()->setTime(9, 0),
+            'type' => 'Virtual',
+            'meeting_link' => 'https://meet.example/abc',
+            'created_by' => $md->id,
+        ]);
+
+        \App\Models\Meeting::query()->create([
+            'title' => 'Old meeting',
+            'starts_at' => now()->subDays(3),
+            'type' => 'Physical',
+            'created_by' => $md->id,
+        ]);
 
         $this->actingAs($md)->get('/')
             ->assertOk()
@@ -68,7 +75,6 @@ class ManagingDirectorTest extends TestCase
 
         Carbon::setTestNow();
     }
-
 
     public function test_a_director_approves_and_the_managing_director_releases(): void
     {

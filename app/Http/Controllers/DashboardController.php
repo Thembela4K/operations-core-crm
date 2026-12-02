@@ -169,11 +169,10 @@ class DashboardController extends Controller
             'openAssignments' => $assignments->whereIn('workflow_status', Assignment::OPEN_STATUSES)->count(),
             'overdueAssignments' => $assignments->filter(fn (Assignment $assignment): bool => $assignment->isOverdue())->count(),
             // Meetings scheduled for today: the reminder to walk into the room.
-            'todayMeetings' => \App\Models\Assignment::query()
+            'todayMeetings' => \App\Models\Meeting::query()
                 ->visibleTo($user)
-                ->meetingsToday()
-                ->with(['assignedUser'])
-                ->orderBy('starts_at')
+                ->upcomingForDashboard()
+                ->with('creator')
                 ->get(),
             'showClients' => $showClients,
             'showFinance' => $showFinance,

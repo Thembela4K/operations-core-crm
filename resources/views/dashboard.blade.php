@@ -205,12 +205,34 @@
                         <span>
                             <strong>{{ $meeting->starts_at?->format('H:i') }}</strong>
                             @if($meeting->ends_at) &ndash; {{ $meeting->ends_at?->format('H:i') }} @endif
-                            {{ $meeting->label() }}
+                            {{ $meeting->title }}
                             @if($meeting->location)
                                 <span class="text-neutral-500">| {{ $meeting->location }}</span>
                             @endif
                         </span>
-                        <a class="link" href="{{ route('assignments.show', $meeting) }}">Open</a>
+                        <a class="link" href="{{ route('meetings.show', $meeting) }}">Open</a>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
+
+    @if(isset($todayMeetings) && $todayMeetings->isNotEmpty())
+        <section class="panel mt-6">
+            <div class="panel-heading">
+                <h2 class="section-title">Meetings — Today &amp; Tomorrow</h2>
+                <span>{{ $todayMeetings->count() }} scheduled</span>
+            </div>
+            <ul class="mt-3 space-y-2">
+                @foreach($todayMeetings as $meeting)
+                    <li class="flex flex-wrap items-center justify-between gap-2 rounded border border-neutral-200 px-3 py-2 text-sm">
+                        <span>
+                            <strong>{{ $meeting->starts_at?->isToday() ? 'Today' : 'Tomorrow' }}</strong>
+                            {{ $meeting->starts_at?->format('H:i') }} — {{ $meeting->title }}
+                            <span class="text-neutral-500">| {{ $meeting->type }}</span>
+                        </span>
+                        <a class="link" href="{{ route('meetings.show', $meeting) }}">Open</a>
                     </li>
                 @endforeach
             </ul>
@@ -290,7 +312,7 @@
                     @php($route = match (true) {
                         $record instanceof \App\Models\TenderProposal => route('tender-proposals.show', $record),
                         $record instanceof \App\Models\Quotation => route('quotations.show', $record),
-                        default => route('assignments.show', $assignment),
+                        default => route('meetings.index'),
                     })
                     <a class="list-row" href="{{ $route }}">
                         <span>

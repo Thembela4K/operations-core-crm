@@ -28,7 +28,7 @@
                 $activeModule = 'finance';
             } elseif (request()->routeIs('tender-proposals.*') || request()->routeIs('quotations.*') || request()->routeIs('assignments.*') || request()->routeIs('submissions.*') || request()->routeIs('reminders.*') || request()->routeIs('requisitions.*')) {
                 $activeModule = 'operations';
-            } elseif (request()->routeIs('tasks.*') || request()->routeIs('week-reports.*')) {
+            } elseif (request()->routeIs('tasks.*') || request()->routeIs('week-reports.*') || request()->routeIs('meetings.*')) {
                 $activeModule = 'tasks';
             } elseif (request()->routeIs('projects.*')) {
                 $activeModule = 'projects';
@@ -213,7 +213,6 @@
                     ['label' => 'Delivery Notes', 'route' => route('delivery-notes.index'), 'active' => request()->routeIs('delivery-notes.*'), 'visible' => true, 'badge' => null, 'visible' => $user->canAccessSalesWork()],
                     ['label' => 'Tender Proposals', 'route' => $layoutNextUnreadTenderUrl ?? route('tender-proposals.index'), 'active' => request()->routeIs('tender-proposals.*'), 'visible' => true, 'badge' => $unreadTenderCount ?: null],
                     ['label' => 'Quotation Requests', 'route' => $layoutNextUnreadQuotationUrl ?? route('quotations.index'), 'active' => request()->routeIs('quotations.*'), 'visible' => true, 'badge' => $unreadQuotationCount ?: null],
-                    ['label' => 'Assignments', 'route' => route('assignments.index'), 'active' => request()->routeIs('assignments.*'), 'visible' => $user->canManage(), 'badge' => null],
                     ['label' => 'Submissions', 'route' => route('submissions.index'), 'active' => request()->routeIs('submissions.*'), 'visible' => true, 'badge' => null],
                     ['label' => 'Requisitions', 'route' => route('requisitions.index'), 'active' => request()->routeIs('requisitions.*'), 'visible' => true, 'badge' => null],
                     ['label' => 'Reminders', 'route' => route('reminders.index'), 'active' => request()->routeIs('reminders.*'), 'visible' => true, 'badge' => null],
@@ -221,6 +220,7 @@
                 'tasks' => [
                     ['label' => 'Week Plan', 'route' => route('tasks.index'), 'active' => request()->routeIs('tasks.index') || request()->routeIs('tasks.show'), 'visible' => true, 'badge' => null],
                     ['label' => 'New Entry', 'route' => route('tasks.create'), 'active' => request()->routeIs('tasks.create'), 'visible' => true, 'badge' => null],
+                    ['label' => 'Meetings', 'route' => route('meetings.index'), 'active' => request()->routeIs('meetings.*'), 'visible' => true, 'badge' => null],
                     ['label' => 'Weekly Report', 'route' => route('week-reports.index'), 'active' => request()->routeIs('week-reports.*'), 'visible' => true, 'badge' => null],
                     ['label' => 'Overview', 'route' => route('tasks.report'), 'active' => request()->routeIs('tasks.report'), 'visible' => true, 'badge' => null],
                 ],

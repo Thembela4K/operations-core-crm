@@ -229,10 +229,10 @@
                             <strong>{{ $meeting->starts_at?->isToday() ? 'Today' : 'Tomorrow' }}</strong>
                             {{ $meeting->starts_at?->format('H:i') }}
                             @if($meeting->ends_at) &ndash; {{ $meeting->ends_at?->format('H:i') }} @endif
-                            {{ $meeting->label() }}
-                            @if($meeting->location)<span class="text-neutral-500">| {{ $meeting->location }}</span>@endif
+                            {{ $meeting->title }}
+                            @if($meeting->location)<span class="text-neutral-500">| {{ $meeting->location }}</span>@elseif($meeting->meeting_link)<span class="text-neutral-500">| Online</span>@endif
                         </span>
-                        <a class="link" href="{{ route('assignments.show', $meeting) }}">Open</a>
+                        <a class="link" href="{{ route('meetings.show', $meeting) }}">Open</a>
                     </li>
                 @endforeach
             </ul>

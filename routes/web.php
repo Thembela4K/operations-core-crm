@@ -115,6 +115,17 @@ Route::middleware('auth')->group(function (): void {
 
     Route::resource('projects', ProjectController::class);
 
+    /*
+    | Meetings live in the Week Plan: anyone may call one and tag colleagues.
+    */
+    Route::get('meetings', [\App\Http\Controllers\MeetingController::class, 'index'])->name('meetings.index');
+    Route::get('meetings/create', [\App\Http\Controllers\MeetingController::class, 'create'])->name('meetings.create');
+    Route::post('meetings', [\App\Http\Controllers\MeetingController::class, 'store'])->name('meetings.store');
+    Route::get('meetings/{meeting}', [\App\Http\Controllers\MeetingController::class, 'show'])->name('meetings.show');
+    Route::get('meetings/{meeting}/edit', [\App\Http\Controllers\MeetingController::class, 'edit'])->name('meetings.edit');
+    Route::put('meetings/{meeting}', [\App\Http\Controllers\MeetingController::class, 'update'])->name('meetings.update');
+    Route::delete('meetings/{meeting}', [\App\Http\Controllers\MeetingController::class, 'destroy'])->name('meetings.destroy');
+
 
     Route::get('attendance/leave', [LeaveController::class, 'index'])->name('leave.index');
     Route::get('attendance/leave/create', [LeaveController::class, 'create'])->name('leave.create');
@@ -304,29 +315,11 @@ Route::middleware('auth')->group(function (): void {
         Route::post('quotations', [QuotationController::class, 'store'])->name('quotations.store');
         Route::delete('quotations/{quotation}', [QuotationController::class, 'destroy'])->name('quotations.destroy');
 
-        Route::get('assignments', [AssignmentController::class, 'index'])->name('assignments.index');
-        Route::get('assignments/create', [AssignmentController::class, 'create'])->name('assignments.create');
-        Route::post('assignments', [AssignmentController::class, 'store'])->name('assignments.store');
-        Route::get('assignments/{assignment}', [AssignmentController::class, 'show'])->name('assignments.show');
-        Route::post('assignments/{assignment}/transition', [AssignmentController::class, 'transition'])->name('assignments.transition');
-        Route::post('assignments/{assignment}/reassign', [AssignmentController::class, 'reassign'])->name('assignments.reassign');
 
         Route::post('reminders/send-due', [ReminderController::class, 'sendDue'])->name('reminders.send-due');
     });
 
-    /*
-    |--------------------------------------------------------------------------
-    | Assignments — every operations user works their own queue, including
-    | assigning work and meetings to themselves.
-    |--------------------------------------------------------------------------
-    */
     Route::middleware('module:operations')->group(function (): void {
-        Route::get('assignments', [AssignmentController::class, 'index'])->name('assignments.index');
-        Route::get('assignments/create', [AssignmentController::class, 'create'])->name('assignments.create');
-        Route::post('assignments', [AssignmentController::class, 'store'])->name('assignments.store');
-        Route::get('assignments/{assignment}', [AssignmentController::class, 'show'])->name('assignments.show');
-        Route::post('assignments/{assignment}/transition', [AssignmentController::class, 'transition'])->name('assignments.transition');
-        Route::post('assignments/{assignment}/reassign', [AssignmentController::class, 'reassign'])->name('assignments.reassign');
     });
 
     /*
