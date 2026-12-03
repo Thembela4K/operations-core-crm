@@ -96,6 +96,11 @@ class TenderProposal extends Model
         return $this->morphMany(Document::class, 'documentable');
     }
 
+    public function shares(): HasMany
+    {
+        return $this->hasMany(TenderShare::class)->latest('shared_at');
+    }
+
     public function emailLogs(): MorphMany
     {
         return $this->morphMany(EmailLog::class, 'emailable');

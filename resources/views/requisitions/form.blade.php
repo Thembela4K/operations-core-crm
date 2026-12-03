@@ -39,7 +39,25 @@
         </select>
     </label>
     <label>
-        <span class="label">Preferred Supplier</span>
+        <span class="label">Project</span>
+        <select class="input" name="project_id">
+            <option value="">Not linked to a project</option>
+            @foreach(($projects ?? collect()) as $project)
+                <option value="{{ $project->id }}" @selected((int) old('project_id', $requisition->project_id) === $project->id)>{{ $project->title }}</option>
+            @endforeach
+        </select>
+    </label>
+    <label>
+        <span class="label">Supplier name</span>
+        <input class="input" name="supplier_name" value="{{ old('supplier_name', $requisition->supplier_name) }}" placeholder="Yadah Technologies">
+    </label>
+    <label>
+        <span class="label">Supplier contact</span>
+        <input class="input" name="supplier_contact" value="{{ old('supplier_contact', $requisition->supplier_contact) }}" placeholder="Phone, email or contact person">
+    </label>
+    <label class="lg:col-span-3">
+        <span class="label">Supplier bank details</span>
+        <textarea class="input min-h-16" name="supplier_bank_details" placeholder="Bank, account name, account number, branch and code">{{ old('supplier_bank_details', $requisition->supplier_bank_details) }}</textarea>
     </label>
     <label>
         <span class="label">Needed By</span>

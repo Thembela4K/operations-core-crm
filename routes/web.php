@@ -116,6 +116,19 @@ Route::middleware('auth')->group(function (): void {
     Route::resource('projects', ProjectController::class);
 
     /*
+    | Year plans and the IT hardware register.
+    */
+    Route::get('year-plans', [\App\Http\Controllers\YearPlanController::class, 'index'])->name('year-plans.index');
+    Route::post('year-plans', [\App\Http\Controllers\YearPlanController::class, 'store'])->name('year-plans.store');
+    Route::put('year-plans/{yearPlan}', [\App\Http\Controllers\YearPlanController::class, 'update'])->name('year-plans.update');
+    Route::delete('year-plans/{yearPlan}', [\App\Http\Controllers\YearPlanController::class, 'destroy'])->name('year-plans.destroy');
+
+    Route::get('hardware', [\App\Http\Controllers\HardwareController::class, 'index'])->name('hardware.index');
+    Route::post('hardware', [\App\Http\Controllers\HardwareController::class, 'store'])->name('hardware.store');
+    Route::put('hardware/{hardware}', [\App\Http\Controllers\HardwareController::class, 'update'])->name('hardware.update');
+    Route::delete('hardware/{hardware}', [\App\Http\Controllers\HardwareController::class, 'destroy'])->name('hardware.destroy');
+
+    /*
     | Meetings live in the Week Plan: anyone may call one and tag colleagues.
     */
     Route::get('meetings', [\App\Http\Controllers\MeetingController::class, 'index'])->name('meetings.index');
@@ -310,6 +323,8 @@ Route::middleware('auth')->group(function (): void {
         Route::get('tender-proposals/create', [TenderProposalController::class, 'create'])->name('tender-proposals.create');
         Route::post('tender-proposals', [TenderProposalController::class, 'store'])->name('tender-proposals.store');
         Route::delete('tender-proposals/{tender_proposal}', [TenderProposalController::class, 'destroy'])->name('tender-proposals.destroy');
+        Route::post('tender-proposals/{tender_proposal}/assign', [TenderProposalController::class, 'assign'])->name('tender-proposals.assign');
+        Route::post('tender-proposals/{tender_proposal}/share', [TenderProposalController::class, 'share'])->name('tender-proposals.share');
 
         Route::get('quotations/create', [QuotationController::class, 'create'])->name('quotations.create');
         Route::post('quotations', [QuotationController::class, 'store'])->name('quotations.store');

@@ -51,6 +51,7 @@ class RequisitionController extends Controller
             'requisitions' => $requisitions,
             'statuses' => Requisition::STATUSES,
             'categories' => Requisition::CATEGORIES,
+            'projects' => \App\Models\Project::query()->orderBy('title')->get(),
             'priorities' => Requisition::PRIORITIES,
             'departments' => $this->departmentsFor($request),
         ]);
@@ -84,6 +85,7 @@ class RequisitionController extends Controller
             'sourceTicket' => $ticket,
             'statuses' => Requisition::STATUSES,
             'categories' => Requisition::CATEGORIES,
+            'projects' => \App\Models\Project::query()->orderBy('title')->get(),
             'priorities' => Requisition::PRIORITIES,
             'departments' => $this->departmentsFor($request),
         ]);
@@ -142,6 +144,7 @@ class RequisitionController extends Controller
             'requisition' => $requisition->load('items'),
             'statuses' => Requisition::STATUSES,
             'categories' => Requisition::CATEGORIES,
+            'projects' => \App\Models\Project::query()->orderBy('title')->get(),
             'priorities' => Requisition::PRIORITIES,
             'departments' => $this->departmentsFor($request),
         ]);
@@ -354,6 +357,10 @@ class RequisitionController extends Controller
             'department_id' => ['nullable', 'exists:departments,id'],
             'requisition_number' => ['nullable', 'string', 'max:40', Rule::unique('requisitions', 'requisition_number')->ignore($requisition)],
             'addressed_to' => ['required', 'string', 'max:120'],
+            'project_id' => ['nullable', 'exists:projects,id'],
+            'supplier_name' => ['nullable', 'string', 'max:180'],
+            'supplier_contact' => ['nullable', 'string', 'max:180'],
+            'supplier_bank_details' => ['nullable', 'string', 'max:500'],
             'title' => ['required', 'string', 'max:255'],
             'category' => ['required', Rule::in(Requisition::CATEGORIES)],
             'priority' => ['required', Rule::in(Requisition::PRIORITIES)],

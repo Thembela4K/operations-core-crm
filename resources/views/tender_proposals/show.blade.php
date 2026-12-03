@@ -138,6 +138,56 @@
             </div>
         </section>
 
+
+        <section class="panel">
+            <h2 class="section-title">Assign to a Department</h2>
+            @if(auth()->user()->isBusinessAdmin() || auth()->user()->isDirector())
+                <form method="POST" action="{{ route('tender-proposals.assign', $tenderProposal) }}" class="mt-4 space-y-2">
+                    @csrf
+                    <select class="input" name="department_id" required>
+                        @foreach(\App\Models\Department::query()->orderBy('name')->get() as $department)
+                            <option value="{{ $department->id }}">{{ $department->name }}</option>
+                        @endforeach
+                    </select>
+                    <select class="input" name="assigned_user_id">
+                        <option value="">Department queue (no single person)</option>
+                        @foreach(\App\Models\User::query()->where('is_active', true)->orderBy('name')->get() as $person)
+                            <option value="{{ $person->id }}">{{ $person->name }}</option>
+                        @endforeach
+                    </select>
+                    <input class="input" type="date" name="due_date">
+                    <textarea class="input min-h-16" name="instructions" placeholder="What they must produce"></textarea>
+                    <button class="btn-secondary w-full" type="submit">Assign Tender</button>
+                </form>
+            @else
+                <p class="mt-3 text-sm text-neutral-500">Only the Business Admin or a director may assign tenders.</p>
+            @endif
+        </section>
+
+        <section class="panel">
+            <h2 class="section-title">Share With</h2>
+            @if(auth()->user()->isBusinessAdmin() || auth()->user()->isDirector())
+                <form method="POST" action="{{ route('tender-proposals.share', $tenderProposal) }}" class="mt-4 space-y-2">
+                    @csrf
+                    <div class="max-h-40 overflow-y-auto rounded border border-neutral-200 p-2">
+                        @foreach(\App\Models\User::query()->where('is_active', true)->orderBy('name')->get() as $person)
+                            <label class="flex items-center gap-2 text-sm">
+                                <input type="checkbox" name="user_ids[]" value="{{ $person->id }}"> {{ $person->name }}
+                            </label>
+                        @endforeach
+                    </div>
+                    <button class="btn-secondary w-full" type="submit">Share Selected</button>
+                </form>
+            @endif
+            <ul class="mt-3 space-y-1 text-sm">
+                @forelse($tenderProposal->shares as $share)
+                    <li>{{ $share->user?->name }} <span class="text-xs text-neutral-500">| {{ $share->shared_at?->format('d M Y') }}</span></li>
+                @empty
+                    <li class="text-neutral-500">Not shared with anyone yet.</li>
+                @endforelse
+            </ul>
+        </section>
+
         <section class="panel">
             <h2 class="section-title">Submit Response</h2>
             @if($assignmentForUser)

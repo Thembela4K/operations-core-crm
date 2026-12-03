@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\YearPlan;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/**
+ * Year plans: the objectives, subscriptions, tenders and licences the company is
+ * tracking for a given year.
+ */
+class YearPlanController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $year = (int) ($request->input('year') ?: now()->year);
+
+        return view('year-plans.index', [
+            'year' => $year,
+            'plans' => YearPlan::query()
+                ->where('year', $year)
+                ->orderBy('category')
+                ->orderBy('target_date')
+                ->get(),
+            'categories' => YearPlan::CATEGORIES,
+            'statuses' => YearPlan::STATUSES,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validated($request);
+        YearPlan::query()->create($data + ['created_by' => $request->user()->id]);
+
+        return back()->with('success', 'Year plan item added.');
+    }
+
+    public function update(Request $request, YearPlan $yearPlan): RedirectResponse
+    {
+        $yearPlan->update($this->validated($request));
+
+        return back()->with('success', 'Year plan item updated.');
+    }
+
+    public function destroy(YearPlan $yearPlan): RedirectResponse
+    {
+        $yearPlan->delete();
+
+        return back()->with('success', 'Year plan item removed.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validated(Request $request): array
+    {
+        $data = $request->validate([
+            'year' => ['required', 'integer', 'min:2000', 'max:2100'],
+            'category' => ['required', 'in:'.implode(',', YearPlan::CATEGORIES)],
+            'title' => ['required', 'string', 'max:180'],
+            'details' => ['nullable', 'string', 'max:2000'],
+            'owner' => ['nullable', 'string', 'max:120'],
+            'status' => ['required', 'in:'.implode(',', YearPlan::STATUSES)],
+            'target_date' => ['nullable', 'date'],
+        ]);
+
+        $data['completed_at'] = $data['status'] === 'Done' ? now() : null;
+
+        return $data;
+    }
+}

@@ -6,6 +6,8 @@ use App\Models\Document;
 use App\Models\Department;
 use App\Models\Assignment;
 use App\Models\TenderProposal;
+use App\Models\TenderShare;
+use App\Models\User;
 use App\Services\Assistant\DocumentTextExtractor;
 use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
@@ -336,4 +338,77 @@ class TenderProposalController extends Controller
 
         return sprintf('TDR-%03d', $number);
     }
+
+    /**
+     * The business admin assigns a tender to a department (and optionally a person).
+     */
+    public function assign(Request $request, TenderProposal $tenderProposal, AuditLogService $audit): RedirectResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $data = $request->validate([
+            'department_id' => ['required', 'exists:departments,id'],
+            'assigned_user_id' => ['nullable', 'exists:users,id'],
+            'due_date' => ['nullable', 'date'],
+            'instructions' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $department = Department::query()->findOrFail($data['department_id']);
+        $user = isset($data['assigned_user_id']) ? User::query()->find($data['assigned_user_id']) : null;
+
+        $tenderProposal->assignments()->create([
+            'assignable_type' => TenderProposal::class,
+            'assignable_id' => $tenderProposal->id,
+            'department_id' => $department->id,
+            'assigned_user_id' => $user?->id,
+            'assignee_name' => $user?->name ?? $department->name,
+            'assignee_email' => $user?->email ?? ($department->email ?? ''),
+            'status' => 'Assigned',
+            'workflow_status' => 'Assigned',
+            'assigned_at' => now(),
+            'due_date' => $data['due_date'] ?? null,
+            'instructions' => $data['instructions'] ?? null,
+            'created_by' => $request->user()->id,
+        ]);
+
+        if ($tenderProposal->status === 'Draft') {
+            $tenderProposal->update(['status' => 'Assigned']);
+        }
+
+        $audit->record('tender_assigned', $tenderProposal, "Tender assigned to {$department->name}.");
+
+        return back()->with('success', 'Tender assigned.');
+    }
+
+    /**
+     * The business admin decides who the finished documents are shared with.
+     */
+    public function share(Request $request, TenderProposal $tenderProposal, AuditLogService $audit): RedirectResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $data = $request->validate([
+            'user_ids' => ['required', 'array', 'min:1'],
+            'user_ids.*' => ['integer', 'exists:users,id'],
+        ]);
+
+        foreach ($data['user_ids'] as $userId) {
+            TenderShare::query()->firstOrCreate(
+                ['tender_proposal_id' => $tenderProposal->id, 'user_id' => $userId],
+                ['shared_by' => $request->user()->id, 'shared_at' => now()],
+            );
+        }
+
+        $audit->record('tender_shared', $tenderProposal, 'Tender shared with '.count($data['user_ids']).' employee(s).');
+
+        return back()->with('success', 'Tender shared.');
+    }
+
+    private function authorizeAdmin(Request $request): void
+    {
+        if (! $request->user()->isBusinessAdmin() && ! $request->user()->isDirector()) {
+            abort(403);
+        }
+    }
+
 }

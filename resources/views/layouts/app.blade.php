@@ -28,13 +28,13 @@
                 $activeModule = 'finance';
             } elseif (request()->routeIs('tender-proposals.*') || request()->routeIs('quotations.*') || request()->routeIs('assignments.*') || request()->routeIs('submissions.*') || request()->routeIs('reminders.*') || request()->routeIs('requisitions.*')) {
                 $activeModule = 'operations';
-            } elseif (request()->routeIs('tasks.*') || request()->routeIs('week-reports.*') || request()->routeIs('meetings.*')) {
+            } elseif (request()->routeIs('tasks.*') || request()->routeIs('week-reports.*') || request()->routeIs('meetings.*') || request()->routeIs('year-plans.*')) {
                 $activeModule = 'tasks';
             } elseif (request()->routeIs('projects.*')) {
                 $activeModule = 'projects';
             } elseif (request()->routeIs('leave.*')) {
                 $activeModule = 'leave';
-            } elseif (request()->routeIs('suppliers.*') || request()->routeIs('purchases.*')) {
+            } elseif (request()->routeIs('suppliers.*') || request()->routeIs('purchases.*') || request()->routeIs('hardware.*')) {
                 $activeModule = 'suppliers';
             } elseif (request()->routeIs('documents.*')) {
                 $activeModule = 'documents';
@@ -220,6 +220,7 @@
                 'tasks' => [
                     ['label' => 'Week Plan', 'route' => route('tasks.index'), 'active' => request()->routeIs('tasks.index') || request()->routeIs('tasks.show'), 'visible' => true, 'badge' => null],
                     ['label' => 'New Entry', 'route' => route('tasks.create'), 'active' => request()->routeIs('tasks.create'), 'visible' => true, 'badge' => null],
+                    ['label' => 'Year Plan', 'route' => route('year-plans.index'), 'active' => request()->routeIs('year-plans.*'), 'visible' => true, 'badge' => null],
                     ['label' => 'Meetings', 'route' => route('meetings.index'), 'active' => request()->routeIs('meetings.*'), 'visible' => true, 'badge' => null],
                     ['label' => 'Weekly Report', 'route' => route('week-reports.index'), 'active' => request()->routeIs('week-reports.*'), 'visible' => true, 'badge' => null],
                     ['label' => 'Overview', 'route' => route('tasks.report'), 'active' => request()->routeIs('tasks.report'), 'visible' => true, 'badge' => null],
@@ -232,6 +233,7 @@
                     ['label' => 'Leave', 'route' => route('leave.index'), 'active' => request()->routeIs('leave.*'), 'visible' => true, 'badge' => null],
                 ],
                 'suppliers' => [
+                    ['label' => 'Equipment', 'route' => route('hardware.index'), 'active' => request()->routeIs('hardware.*'), 'visible' => $user->canViewSuppliers(), 'badge' => null],
                     ['label' => 'Supplier Register', 'route' => route('suppliers.index'), 'active' => request()->routeIs('suppliers.*'), 'visible' => true, 'badge' => null],
                     ['label' => 'Purchases', 'route' => route('purchases.index'), 'active' => request()->routeIs('purchases.*'), 'visible' => true, 'badge' => null],
                 ],
