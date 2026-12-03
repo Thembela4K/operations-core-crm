@@ -127,8 +127,12 @@ class TenderProposal extends Model
             return $query;
         }
 
-        return $query->whereHas('assignments', function (Builder $assignmentQuery) use ($user): void {
-            $assignmentQuery->where('department_id', $user->department_id);
+        return $query->where(function (Builder $inner) use ($user): void {
+            $inner->whereHas('assignments', function (Builder $assignmentQuery) use ($user): void {
+                $assignmentQuery->where('department_id', $user->department_id);
+            })->orWhereHas('shares', function (Builder $shareQuery) use ($user): void {
+                $shareQuery->where('user_id', $user->id);
+            });
         });
     }
 }

@@ -325,6 +325,7 @@ Route::middleware('auth')->group(function (): void {
         Route::delete('tender-proposals/{tender_proposal}', [TenderProposalController::class, 'destroy'])->name('tender-proposals.destroy');
         Route::post('tender-proposals/{tender_proposal}/assign', [TenderProposalController::class, 'assign'])->name('tender-proposals.assign');
         Route::post('tender-proposals/{tender_proposal}/share', [TenderProposalController::class, 'share'])->name('tender-proposals.share');
+        Route::post('tender-proposals/{tender_proposal}/status', [TenderProposalController::class, 'moveStatus'])->name('tender-proposals.status');
 
         Route::get('quotations/create', [QuotationController::class, 'create'])->name('quotations.create');
         Route::post('quotations', [QuotationController::class, 'store'])->name('quotations.store');

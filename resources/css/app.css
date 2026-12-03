@@ -1436,3 +1436,98 @@
         font-size: 1.2rem;
     }
 }
+
+/* ------------------------------------------------------------------
+   Light / dark mode
+   The app is built with utility classes, so the dark theme re-points the
+   shared surface tokens and overrides the handful of utilities that carry
+   colour. Toggled from the header; remembered in localStorage.
+   ------------------------------------------------------------------ */
+[data-theme='dark'] {
+    color-scheme: dark;
+    --brand-line: #22304a;
+    --brand-line-soft: #182338;
+    --brand-ink: #e6ecf5;
+}
+
+[data-theme='dark'] body,
+[data-theme='dark'] .app-content,
+[data-theme='dark'] main {
+    background: #0a1220;
+    color: #dbe5f3;
+}
+
+[data-theme='dark'] .global-header,
+[data-theme='dark'] .app-sidebar,
+[data-theme='dark'] .module-strip {
+    background: #0d1727;
+    border-color: #1e2b42;
+}
+
+[data-theme='dark'] .panel {
+    background: #101a2c;
+    border-color: #22304a;
+}
+
+[data-theme='dark'] .data-table th {
+    background: #152238;
+    color: #9fb0c9;
+    border-color: #22304a;
+}
+
+[data-theme='dark'] .data-table td {
+    border-color: #1e2b42;
+    color: #dbe5f3;
+}
+
+[data-theme='dark'] .data-table tbody tr:hover {
+    background: #16233a;
+}
+
+[data-theme='dark'] .input,
+[data-theme='dark'] select.input,
+[data-theme='dark'] textarea.input {
+    background: #0e1828;
+    border-color: #26364f;
+    color: #e6ecf5;
+}
+
+[data-theme='dark'] .page-title,
+[data-theme='dark'] .section-title,
+[data-theme='dark'] .dashboard-header h1 {
+    color: #f1f5fb;
+}
+
+[data-theme='dark'] .page-subtitle,
+[data-theme='dark'] .empty,
+[data-theme='dark'] .cat-clock__date {
+    color: #93a3ba;
+}
+
+[data-theme='dark'] .btn-secondary {
+    background: #182640;
+    border-color: #2a3c58;
+    color: #dbe5f3;
+}
+
+[data-theme='dark'] .link {
+    color: #5fc4e8;
+}
+
+[data-theme='dark'] .bg-white {
+    background-color: #101a2c;
+}
+
+[data-theme='dark'] .border-neutral-200,
+[data-theme='dark'] .border-zinc-200,
+[data-theme='dark'] .border-neutral-300 {
+    border-color: #22304a;
+}
+
+[data-theme='dark'] .text-neutral-500,
+[data-theme='dark'] .text-neutral-600,
+[data-theme='dark'] .text-neutral-700,
+[data-theme='dark'] .text-zinc-500,
+[data-theme='dark'] .text-zinc-600 {
+    color: #93a3ba;
+}

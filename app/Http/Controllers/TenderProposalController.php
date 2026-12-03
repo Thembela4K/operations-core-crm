@@ -288,7 +288,10 @@ class TenderProposalController extends Controller
             return;
         }
 
-        if (! $tenderProposal->assignments()->where('department_id', $request->user()->department_id)->exists()) {
+        $assigned = $tenderProposal->assignments()->where('department_id', $request->user()->department_id)->exists();
+        $shared = $tenderProposal->shares()->where('user_id', $request->user()->id)->exists();
+
+        if (! $assigned && ! $shared) {
             abort(403);
         }
     }
@@ -409,6 +412,25 @@ class TenderProposalController extends Controller
         if (! $request->user()->isBusinessAdmin() && ! $request->user()->isDirector()) {
             abort(403);
         }
+    }
+
+
+    /**
+     * The business admin moves the tender along freely — no approve/fail gate.
+     */
+    public function moveStatus(Request $request, TenderProposal $tenderProposal, AuditLogService $audit): RedirectResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $data = $request->validate([
+            'status' => ['required', 'in:'.implode(',', TenderProposal::STATUSES)],
+        ]);
+
+        $tenderProposal->update(['status' => $data['status']]);
+
+        $audit->record('tender_status', $tenderProposal, "Tender moved to {$data['status']}.");
+
+        return back()->with('success', 'Tender status updated.');
     }
 
 }

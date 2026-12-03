@@ -139,6 +139,25 @@
         </section>
 
 
+
+        <section class="panel">
+            <h2 class="section-title">Move Tender</h2>
+            @if(auth()->user()->isBusinessAdmin() || auth()->user()->isDirector())
+                <form method="POST" action="{{ route('tender-proposals.status', $tenderProposal) }}" class="mt-4 space-y-2">
+                    @csrf
+                    <select class="input" name="status">
+                        @foreach(\App\Models\TenderProposal::STATUSES as $status)
+                            <option value="{{ $status }}" @selected($tenderProposal->status === $status)>{{ $status }}</option>
+                        @endforeach
+                    </select>
+                    <button class="btn-secondary w-full" type="submit">Update Status</button>
+                </form>
+                <p class="mt-2 text-xs text-neutral-500">Move it freely at any point; the attached documents travel with it.</p>
+            @else
+                <p class="mt-3 text-sm text-neutral-500">Only the Business Admin or a director may move a tender.</p>
+            @endif
+        </section>
+
         <section class="panel">
             <h2 class="section-title">Assign to a Department</h2>
             @if(auth()->user()->isBusinessAdmin() || auth()->user()->isDirector())
