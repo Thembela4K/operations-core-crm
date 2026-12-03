@@ -1,46 +1,49 @@
-@extends('layouts.app')
+@extends('layouts.auth')
 
 @section('content')
-    <div class="login-shell">
-        <section class="login-card">
-            <div class="login-brand-panel">
-                <div class="login-logo-frame">
+    <div class="auth-shell">
+        <section class="auth-brand">
+            <div class="auth-brand-top">
+                <div class="auth-logo">
                     @if(file_exists(public_path('images/app-logo.png')))
-                        <img src="{{ asset('images/app-logo.png') }}" alt="Company logo">
-                    @else
-                        <span>{{ config('company.email_signature.company', 'Your Company') }}</span>
+                        <img src="{{ asset('images/app-logo.png') }}" alt="Datamatics Eswatini">
                     @endif
                 </div>
-
-                <div class="login-brand-copy">
-                    <span>Internal Workspace</span>
-                    <h1>Datamatics Eswatini</h1>
-                </div>
-
-                <div class="login-access-note">
-                    <strong>Authorized Access</strong>
-                    <span>Use your assigned staff account.</span>
-                </div>
+                <span class="auth-kicker">Business Operations Portal</span>
+                <h1>Everything the business runs on, in one place.</h1>
+                <p class="auth-lede">
+                    Clients, tenders, requisitions, payroll and projects — tracked, approved and
+                    reported from a single workspace.
+                </p>
             </div>
 
-            <div class="login-form-panel">
-                <div class="login-mobile-brand">
-                    @if(file_exists(public_path('images/app-logo.png')))
-                        <img src="{{ asset('images/app-logo.png') }}" alt="Company logo">
-                    @endif
-                </div>
+            <ul class="auth-points">
+                <li>Sales, tenders and project delivery</li>
+                <li>Requisitions, expenses and payroll</li>
+                <li>IT service desk and company equipment</li>
+            </ul>
 
-                <div class="login-form-heading">
-                    <span>Secure Sign In</span>
+            <div class="auth-brand-foot">
+                <span>Datamatics Eswatini</span>
+                <span>Internal use only</span>
+            </div>
+        </section>
+
+        <section class="auth-form-side">
+            <div class="auth-form-inner">
+                <div class="auth-form-heading">
+                    <span>Secure sign in</span>
                     <h2>Welcome back</h2>
+                    <p>Sign in with your staff account to continue.</p>
                 </div>
 
-                <form method="POST" action="{{ route('login.store') }}" class="login-form">
+                <form method="POST" action="{{ route('login.store') }}" class="auth-form">
                     @csrf
                     <label class="block">
                         <span class="label">Username or email</span>
                         <input class="input h-11" name="login" value="{{ old('login') }}" autocomplete="username" required autofocus>
                     </label>
+
                     <label class="block">
                         <span class="label">Password</span>
                         <span class="password-input-wrap">
@@ -59,13 +62,23 @@
                             </button>
                         </span>
                     </label>
-                    <label class="flex items-center gap-2 text-sm text-neutral-600">
-                        <input type="checkbox" name="remember" value="1" class="rounded border-neutral-300 text-[#087aa5] focus:ring-[#087aa5]">
-                        Remember me
-                    </label>
+
+                    <div class="auth-form-row">
+                        <label class="auth-remember">
+                            <input type="checkbox" name="remember" value="1">
+                            Remember me
+                        </label>
+                        <a class="auth-link" href="{{ route('password.request') }}">Forgot password?</a>
+                    </div>
+
                     <button class="btn-primary h-11 w-full" type="submit">Sign in</button>
-                    <a class="block text-center text-sm font-semibold text-[#087aa5]" href="{{ route('password.request') }}">Forgot password?</a>
+
+                    @if($errors->any())
+                        <p class="auth-error">{{ $errors->first() }}</p>
+                    @endif
                 </form>
+
+                <p class="auth-foot-note">Access is restricted to authorised staff of Datamatics Eswatini.</p>
             </div>
         </section>
     </div>
