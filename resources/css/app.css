@@ -1630,3 +1630,44 @@
 [data-theme='dark'] .cat-clock__time {
     color: #f2f6fc;
 }
+
+/* Dark mode — third pass: white cards and stray white surfaces anywhere. */
+[data-theme='dark'] .app-main,
+[data-theme='dark'] .app-frame,
+[data-theme='dark'] .app-shell,
+[data-theme='dark'] .dashboard-body {
+    background: #0b1526;
+}
+
+[data-theme='dark'] .metric,
+[data-theme='dark'] .metric-card,
+[data-theme='dark'] .stat-card,
+[data-theme='dark'] .card {
+    background: #122036;
+    border-color: #24344f;
+    box-shadow: none;
+}
+
+[data-theme='dark'] .metric strong,
+[data-theme='dark'] .metric-card strong,
+[data-theme='dark'] .stat-card strong,
+[data-theme='dark'] .text-neutral-950 {
+    color: #f2f6fc;
+}
+
+[data-theme='dark'] .metric-line {
+    background: #24344f;
+}
+
+/* Catch any leftover white/very light utility background. */
+[data-theme='dark'] [class*='bg-white']:not(.btn-primary):not(.nav-badge) {
+    background-color: #122036;
+}
+
+[data-theme='dark'] [class*='bg-neutral-50'],
+[data-theme='dark'] [class*='bg-neutral-100'],
+[data-theme='dark'] [class*='bg-zinc-50'],
+[data-theme='dark'] [class*='bg-zinc-100'],
+[data-theme='dark'] [class*='bg-slate-50'] {
+    background-color: #16233a;
+}
