@@ -139,6 +139,7 @@ Roles are defined in [app/Models/User.php](app/Models/User.php):
 
 - `business_admin`: the administrator role (formerly `super_admin`, merged in ADR-029). Full control of every module, staff accounts, departments and settings.
 - `director`: approval authority, company-wide dashboards/reports, and the **full admin panel** (staff accounts, departments, settings) — but not approving/releasing funds on someone's behalf beyond their own approval role.
+- `managing_director`: executive role with access to the admin panel and other modules through `User::MODULE_ACCESS`. Individual workflows apply their own role checks.
 - `reception`: front-desk admin (label "Front Desk Admin"). Owns the finance and accounting side in practice: clients, invoices, payments, expenses, suppliers, purchases, tenders and operations intake/assignment. Also maintains **ordinary staff accounts** through the users module — it may create and edit department users and other front-desk users, but never a director or an administrator, and it cannot open departments or settings.
 - `department_user`: department quotation drafts, job cards, assigned operations work, own/department records.
 
@@ -263,13 +264,11 @@ Manual Hostinger pattern:
 3. Edit `public_html/index.php` so `require __DIR__.'/../laravel-folder/bootstrap/app.php'` points to the real app folder.
 4. Put private `.env` inside the Laravel app folder, not in Git.
 5. Configure Hostinger MySQL/MariaDB values.
-6. Run or import migrations/seeded database.
+6. Follow the [first deployment or upgrade instructions](README.md#hostinger-manual-upload) for application keys and database migrations.
 7. Ensure `storage` and `bootstrap/cache` are writable.
 8. Run where SSH is available:
 
 ```bash
-php artisan key:generate
-php artisan migrate --seed
 php artisan storage:link
 php artisan config:cache
 php artisan route:cache
@@ -310,7 +309,7 @@ The user may export the local database via phpMyAdmin and import it to Hostinger
 - Do not expose public registration.
 - Do not remove the local Mailpit mirror without replacing the demo email strategy.
 - Do not change VAT away from 15% unless the business rule changes.
-- Full accounting is now in scope per ADR-027: chart of accounts, double-entry ledger, VAT return, bank reconciliation, trial balance and financial statements. Payroll, inventory/stock, fixed assets and multi-currency remain out of scope until separately decided.
+- Full accounting is in scope per ADR-027: chart of accounts, double-entry ledger, VAT return, bank reconciliation, trial balance and financial statements. The app also implements monthly payroll drafts, finalisation, and printing. Inventory/stock, fixed assets and multi-currency remain out of scope until separately decided.
 - Do not make departments send emails to clients from CRM; current rule is departments download documents and send through their own email.
 - Do not let reception send client quotations; departments own client quotation sending outside CRM.
 - Do not make departments create invoices; departments create job cards, reception creates invoices.

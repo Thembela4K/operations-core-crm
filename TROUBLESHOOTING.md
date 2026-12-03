@@ -201,13 +201,13 @@ Laravel complains about missing application key or encrypted data/session issues
 
 ### Fix
 
-Generate locally or on server:
+For a new installation with an empty `APP_KEY`, generate the key:
 
 ```powershell
 php artisan key:generate
 ```
 
-If using a copied production `.env`, keep the generated `APP_KEY` private.
+For an existing installation, restore its original `APP_KEY` from the deployment secrets or a secure backup, then run `php artisan config:clear`.
 
 ## Database Import / Migration Problems
 
