@@ -1531,3 +1531,102 @@
 [data-theme='dark'] .text-zinc-600 {
     color: #93a3ba;
 }
+
+/* Dark mode — second pass: the sticky module header, navigation and contrast. */
+[data-theme='dark'] .module-header {
+    background: #0c1626;
+    border-color: #1e2b42;
+}
+
+[data-theme='dark'] .module-heading strong,
+[data-theme='dark'] .module-heading span {
+    color: #e8eef8;
+}
+
+[data-theme='dark'] .module-heading span {
+    color: #4fb6dc;
+}
+
+[data-theme='dark'] .module-subnav {
+    border-color: #1e2b42;
+}
+
+[data-theme='dark'] .subnav-link {
+    color: #a9b8ce;
+}
+
+[data-theme='dark'] .subnav-link:hover {
+    color: #ffffff;
+    border-color: #33486b;
+}
+
+[data-theme='dark'] .subnav-link-active {
+    color: #ffffff;
+    border-color: #4fb6dc;
+}
+
+[data-theme='dark'] .app-sidebar {
+    background: #0a1422;
+    border-color: #1e2b42;
+}
+
+[data-theme='dark'] .sidebar-nav-title,
+[data-theme='dark'] .sidebar-section-label,
+[data-theme='dark'] .sidebar-footer-label {
+    color: #8fa2ba;
+}
+
+[data-theme='dark'] .module-label {
+    color: #cbd8ea;
+}
+
+[data-theme='dark'] .sidebar-nav a,
+[data-theme='dark'] .sidebar-nav .nav-item {
+    color: #cbd8ea;
+}
+
+[data-theme='dark'] .sidebar-footer {
+    border-color: #1e2b42;
+}
+
+[data-theme='dark'] .app-content {
+    background: #0b1526;
+}
+
+[data-theme='dark'] .panel {
+    background: #122036;
+    border-color: #24344f;
+    box-shadow: none;
+}
+
+[data-theme='dark'] .panel-heading {
+    border-color: #24344f;
+}
+
+[data-theme='dark'] .data-table {
+    color: #dbe5f3;
+}
+
+[data-theme='dark'] .data-table thead th {
+    background: #17263d;
+    color: #a9b8ce;
+}
+
+[data-theme='dark'] .section-title,
+[data-theme='dark'] .page-title,
+[data-theme='dark'] h1,
+[data-theme='dark'] h2,
+[data-theme='dark'] h3 {
+    color: #f2f6fc;
+}
+
+[data-theme='dark'] .text-neutral-900,
+[data-theme='dark'] .text-neutral-800,
+[data-theme='dark'] .text-zinc-900,
+[data-theme='dark'] .text-zinc-800 {
+    color: #e8eef8;
+}
+
+[data-theme='dark'] .cat-clock__time {
+    color: #f2f6fc;
+}
