@@ -95,7 +95,7 @@ class PartialDeliveryAcceptanceTest extends TestCase
             [
                 'name' => 'Delivery Admin',
                 'password' => 'password',
-                'role' => User::ROLE_BUSINESS_ADMIN,
+                'role' => User::ROLE_RECEPTION,
                 'is_active' => true,
             ],
         );

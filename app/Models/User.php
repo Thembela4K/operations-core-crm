@@ -103,7 +103,6 @@ class User extends Authenticatable
             self::ROLE_DEPARTMENT_USER,
         ],
         'finance' => [
-            self::ROLE_BUSINESS_ADMIN,
             self::ROLE_DIRECTOR,
             self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_RECEPTION,
@@ -295,7 +294,9 @@ class User extends Authenticatable
 
     public function canManageFinance(): bool
     {
-        return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_RECEPTION);
+        // Finance belongs to the front desk and the directors; the business
+        // admin runs operations, not the books.
+        return $this->hasRole(self::ROLE_RECEPTION);
     }
 
     public function canDraftFinance(): bool
@@ -597,7 +598,7 @@ class User extends Authenticatable
      */
     public function canManagePayroll(): bool
     {
-        return $this->hasRole(self::ROLE_DIRECTOR, self::ROLE_BUSINESS_ADMIN);
+        return $this->hasRole(self::ROLE_DIRECTOR);
     }
 
     /**
@@ -605,7 +606,7 @@ class User extends Authenticatable
      */
     public function canManageLedger(): bool
     {
-        return $this->hasRole(self::ROLE_DIRECTOR, self::ROLE_BUSINESS_ADMIN);
+        return $this->hasRole(self::ROLE_DIRECTOR);
     }
 
     public function canApproveLeave(): bool

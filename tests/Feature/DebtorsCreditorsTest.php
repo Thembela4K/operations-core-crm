@@ -19,7 +19,7 @@ class DebtorsCreditorsTest extends TestCase
 
     public function test_debtors_show_amount_status_and_balance(): void
     {
-        $user = $this->user('Admin', 'admin.ledger@example.com', User::ROLE_BUSINESS_ADMIN);
+        $user = $this->user('Admin', 'admin.ledger@example.com', User::ROLE_RECEPTION);
         $client = Client::query()->create(['client_code' => 'CLT-OWE', 'name' => 'Owing Client']);
 
         $this->invoice($client, 'INV-1', 1000, 250, '2099-01-01');   // part paid, not yet due
@@ -37,7 +37,7 @@ class DebtorsCreditorsTest extends TestCase
 
     public function test_a_fully_paid_invoice_is_not_a_debtor(): void
     {
-        $user = $this->user('Admin', 'admin.ledger2@example.com', User::ROLE_BUSINESS_ADMIN);
+        $user = $this->user('Admin', 'admin.ledger2@example.com', User::ROLE_RECEPTION);
         $client = Client::query()->create(['client_code' => 'CLT-PAID', 'name' => 'Paid Client']);
 
         $this->invoice($client, 'INV-3', 1000, 0, '2026-11-01');

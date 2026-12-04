@@ -163,15 +163,16 @@ class AccessControlTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $target->id]);
     }
 
-    public function test_business_admin_reaches_every_module(): void
+    public function test_business_admin_reaches_every_module_except_finance(): void
     {
         $user = $this->user(User::ROLE_BUSINESS_ADMIN);
 
         $this->assertMatrix($user, [
             '/' => 200,
             '/clients' => 200,
-            '/invoices' => 200,
-            '/expenses' => 200,
+            '/invoices' => 403,
+            '/expenses' => 403,
+            '/payroll' => 403,
             '/suppliers' => 200,
             '/approvals' => 200,
             '/reports' => 200,
@@ -221,15 +222,15 @@ class AccessControlTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $target->id]);
     }
 
-    public function test_super_admin_reaches_everything(): void
+    public function test_super_admin_reaches_everything_except_finance(): void
     {
         $user = $this->user(User::ROLE_BUSINESS_ADMIN, 'Admin (Reception)');
 
         $this->assertMatrix($user, [
             '/' => 200,
             '/clients' => 200,
-            '/invoices' => 200,
-            '/expenses' => 200,
+            '/invoices' => 403,
+            '/expenses' => 403,
             '/suppliers' => 200,
             '/purchases' => 200,
             '/approvals' => 200,

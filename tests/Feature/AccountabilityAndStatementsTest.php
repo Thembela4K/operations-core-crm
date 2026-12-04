@@ -23,7 +23,7 @@ class AccountabilityAndStatementsTest extends TestCase
     public function test_the_accountability_dashboard_groups_overdue_work_by_owner(): void
     {
         $department = $this->department();
-        $manager = $this->user('Manager', 'manager.acc@example.com', User::ROLE_BUSINESS_ADMIN, $department);
+        $manager = $this->user('Manager', 'manager.acc@example.com', User::ROLE_RECEPTION, $department);
         $officer = $this->user('Officer', 'officer.acc@example.com', User::ROLE_DEPARTMENT_USER, $department);
 
         CrmTask::query()->create([
@@ -48,7 +48,7 @@ class AccountabilityAndStatementsTest extends TestCase
     public function test_a_client_statement_lists_outstanding_invoices(): void
     {
         $department = $this->department();
-        $user = $this->user('Admin', 'admin.statement@example.com', User::ROLE_BUSINESS_ADMIN, $department);
+        $user = $this->user('Admin', 'admin.statement@example.com', User::ROLE_RECEPTION, $department);
         $client = Client::query()->create([
             'client_code' => 'CLT-ST',
             'name' => 'Ministry of Labour',
@@ -84,7 +84,7 @@ class AccountabilityAndStatementsTest extends TestCase
         Mail::fake();
 
         $department = $this->department();
-        $user = $this->user('Admin', 'admin.remind@example.com', User::ROLE_BUSINESS_ADMIN, $department);
+        $user = $this->user('Admin', 'admin.remind@example.com', User::ROLE_RECEPTION, $department);
         $client = Client::query()->create([
             'client_code' => 'CLT-RM',
             'name' => 'Reminder Client',
@@ -118,7 +118,7 @@ class AccountabilityAndStatementsTest extends TestCase
         Mail::fake();
 
         $department = $this->department();
-        $user = $this->user('Admin', 'admin.remind2@example.com', User::ROLE_BUSINESS_ADMIN, $department);
+        $user = $this->user('Admin', 'admin.remind2@example.com', User::ROLE_RECEPTION, $department);
         $client = Client::query()->create([
             'client_code' => 'CLT-OK',
             'name' => 'Settled Client',

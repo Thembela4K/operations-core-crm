@@ -21,7 +21,7 @@ class ExpenseWorksheetTest extends TestCase
 
     public function test_a_worksheet_line_multiplies_by_its_duration(): void
     {
-        $admin = $this->user('Admin', 'admin.expense@example.com', User::ROLE_BUSINESS_ADMIN);
+        $admin = $this->user('Admin', 'admin.expense@example.com', User::ROLE_RECEPTION);
 
         $this->actingAs($admin)->post(route('expenses.store'), [
             'category' => 'Labour',
