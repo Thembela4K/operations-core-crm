@@ -86,15 +86,30 @@ class TenderProposalController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validateTenderProposal($request);
-        $data += $this->defaultTenderProposalValues($request);
+
+        // Blank inputs arrive as null; fill them from the defaults rather than
+        // writing nulls into columns such as owner.
+        foreach ($this->defaultTenderProposalValues($request) as $key => $value) {
+            if (blank($data[$key] ?? null)) {
+                $data[$key] = $value;
+            }
+        }
+
+        $assignment = $this->validateAssignment($request);
         $data['created_by'] = $request->user()->id;
 
         $tenderProposal = TenderProposal::query()->create($data);
         $this->syncImportantDates($request, $tenderProposal);
         $this->storeTenderDocument($request, $tenderProposal);
 
+        if (filled($assignment['department_id'] ?? null)) {
+            $this->assignTender($request, $tenderProposal, $assignment);
+        }
+
         return redirect()->route('tender-proposals.show', $tenderProposal)
-            ->with('success', 'Tender proposal created.');
+            ->with('success', filled($assignment['department_id'] ?? null)
+                ? 'Tender created and assigned.'
+                : 'Tender proposal created.');
     }
 
     public function show(Request $request, TenderProposal $tenderProposal): View
@@ -356,6 +371,18 @@ class TenderProposalController extends Controller
             'instructions' => ['nullable', 'string', 'max:2000'],
         ]);
 
+        $this->assignTender($request, $tenderProposal, $data);
+
+        $audit->record('tender_assigned', $tenderProposal, 'Tender assigned.');
+
+        return back()->with('success', 'Tender assigned.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function assignTender(Request $request, TenderProposal $tenderProposal, array $data): void
+    {
         $department = Department::query()->findOrFail($data['department_id']);
         $user = isset($data['assigned_user_id']) ? User::query()->find($data['assigned_user_id']) : null;
 
@@ -377,10 +404,6 @@ class TenderProposalController extends Controller
         if ($tenderProposal->status === 'Draft') {
             $tenderProposal->update(['status' => 'Assigned']);
         }
-
-        $audit->record('tender_assigned', $tenderProposal, "Tender assigned to {$department->name}.");
-
-        return back()->with('success', 'Tender assigned.');
     }
 
     /**
@@ -431,6 +454,20 @@ class TenderProposalController extends Controller
         $audit->record('tender_status', $tenderProposal, "Tender moved to {$data['status']}.");
 
         return back()->with('success', 'Tender status updated.');
+    }
+
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateAssignment(Request $request): array
+    {
+        return $request->validate([
+            'department_id' => ['nullable', 'exists:departments,id'],
+            'assigned_user_id' => ['nullable', 'exists:users,id'],
+            'due_date' => ['nullable', 'date'],
+            'instructions' => ['nullable', 'string', 'max:2000'],
+        ]);
     }
 
 }
