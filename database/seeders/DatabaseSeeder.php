@@ -36,13 +36,14 @@ class DatabaseSeeder extends Seeder
         });
 
         if (env('ADMIN_EMAIL') && env('ADMIN_PASSWORD')) {
+            // Every account belongs to a department — the role is what differs.
             User::query()->updateOrCreate(
                 ['email' => env('ADMIN_EMAIL')],
                 [
                     'department_id' => $departments['Admin (Reception)']->id,
                     'name' => env('ADMIN_NAME', 'System Administrator'),
                     'password' => env('ADMIN_PASSWORD'),
-                    'role' => User::ROLE_SUPER_ADMIN,
+                    'role' => User::ROLE_BUSINESS_ADMIN,
                     'is_active' => true,
                 ],
             );
@@ -85,5 +86,8 @@ class DatabaseSeeder extends Seeder
                 'notes' => 'Replace this sample quotation with your organization data.',
             ],
         );
+
+        $this->call(ChartOfAccountsSeeder::class);
+        $this->call(TicketCategorySeeder::class);
     }
 }

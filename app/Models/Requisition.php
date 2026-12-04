@@ -48,7 +48,12 @@ class Requisition extends Model
     public const PRIORITIES = ['Low', 'Medium', 'High', 'Critical'];
 
     protected $fillable = [
+        'source_ticket_id',
         'department_id',
+        'project_id',
+        'supplier_name',
+        'supplier_contact',
+        'supplier_bank_details',
         'supplier_id',
         'requested_by',
         'approved_by',
@@ -89,6 +94,11 @@ class Requisition extends Model
             'rejected_at' => 'datetime',
             'funds_released_at' => 'datetime',
         ];
+    }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
     }
 
     public function department(): BelongsTo

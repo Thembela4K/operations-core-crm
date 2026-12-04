@@ -49,9 +49,44 @@
             <dl class="mt-4 grid gap-4 md:grid-cols-3">
                 <div><dt class="label">Tender Due Date</dt><dd>{{ $tenderProposal->closing_date->toDateString() }}</dd></div>
                 <div><dt class="label">Status</dt><dd>{{ $tenderProposal->status }}</dd></div>
+                <div><dt class="label">Priority / Risk</dt><dd>{{ $tenderProposal->priority }} / {{ $tenderProposal->risk }}</dd></div>
+                <div><dt class="label">Budget</dt><dd>{{ number_format((float) $tenderProposal->budget, 2) }}</dd></div>
+                <div><dt class="label">Owner</dt><dd>{{ $tenderProposal->owner ?: 'Not set' }}</dd></div>
                 <div><dt class="label">Documents</dt><dd>{{ $tenderProposal->documents->count() }}</dd></div>
+                <div class="md:col-span-3">
+                    <dt class="label">Progress</dt>
+                    <dd>
+                        <div class="progress-row">
+                            <div class="progress-meta"><span>{{ $tenderProposal->progress_percent }}% complete</span></div>
+                            <div class="progress-track"><i style="width: {{ $tenderProposal->progress_percent }}%; background: #087aa5"></i></div>
+                        </div>
+                    </dd>
+                </div>
                 <div class="md:col-span-3"><dt class="label">Brief Description</dt><dd class="whitespace-pre-line">{{ $tenderProposal->brief ?: 'No brief recorded.' }}</dd></div>
             </dl>
+
+            <form class="mt-6 grid gap-3 rounded-md border border-zinc-200 bg-zinc-50 p-4 md:grid-cols-[150px_1fr_auto]" method="POST" action="{{ route('tender-proposals.progress', $tenderProposal) }}">
+                @csrf
+                <label>
+                    <span class="label">Update Progress (%)</span>
+                    <input class="input" type="number" name="progress_percent" min="0" max="100" value="{{ $tenderProposal->progress_percent }}">
+                </label>
+                @if(auth()->user()->canManage())
+                    <label>
+                        <span class="label">Status</span>
+                        <select class="input" name="status">
+                            @foreach(\App\Models\TenderProposal::STATUSES as $status)
+                                <option value="{{ $status }}" @selected($tenderProposal->status === $status)>{{ $status }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                @else
+                    <div></div>
+                @endif
+                <div class="flex items-end">
+                    <button class="btn-secondary" type="submit">Save</button>
+                </div>
+            </form>
         </section>
 
         <section class="panel">
@@ -101,6 +136,75 @@
                     <p class="empty">No assignments yet.</p>
                 @endforelse
             </div>
+        </section>
+
+
+
+        <section class="panel">
+            <h2 class="section-title">Move Tender</h2>
+            @if(auth()->user()->isBusinessAdmin() || auth()->user()->isDirector())
+                <form method="POST" action="{{ route('tender-proposals.status', $tenderProposal) }}" class="mt-4 space-y-2">
+                    @csrf
+                    <select class="input" name="status">
+                        @foreach(\App\Models\TenderProposal::STATUSES as $status)
+                            <option value="{{ $status }}" @selected($tenderProposal->status === $status)>{{ $status }}</option>
+                        @endforeach
+                    </select>
+                    <button class="btn-secondary w-full" type="submit">Update Status</button>
+                </form>
+                <p class="mt-2 text-xs text-neutral-500">Move it freely at any point; the attached documents travel with it.</p>
+            @else
+                <p class="mt-3 text-sm text-neutral-500">Only the Business Admin or a director may move a tender.</p>
+            @endif
+        </section>
+
+        <section class="panel">
+            <h2 class="section-title">Assign to a Department</h2>
+            @if(auth()->user()->isBusinessAdmin() || auth()->user()->isDirector())
+                <form method="POST" action="{{ route('tender-proposals.assign', $tenderProposal) }}" class="mt-4 space-y-2">
+                    @csrf
+                    <select class="input" name="department_id" required>
+                        @foreach(\App\Models\Department::query()->orderBy('name')->get() as $department)
+                            <option value="{{ $department->id }}">{{ $department->name }}</option>
+                        @endforeach
+                    </select>
+                    <select class="input" name="assigned_user_id">
+                        <option value="">Department queue (no single person)</option>
+                        @foreach(\App\Models\User::query()->where('is_active', true)->orderBy('name')->get() as $person)
+                            <option value="{{ $person->id }}">{{ $person->name }}</option>
+                        @endforeach
+                    </select>
+                    <input class="input" type="date" name="due_date">
+                    <textarea class="input min-h-16" name="instructions" placeholder="What they must produce"></textarea>
+                    <button class="btn-secondary w-full" type="submit">Assign Tender</button>
+                </form>
+            @else
+                <p class="mt-3 text-sm text-neutral-500">Only the Business Admin or a director may assign tenders.</p>
+            @endif
+        </section>
+
+        <section class="panel">
+            <h2 class="section-title">Share With</h2>
+            @if(auth()->user()->isBusinessAdmin() || auth()->user()->isDirector())
+                <form method="POST" action="{{ route('tender-proposals.share', $tenderProposal) }}" class="mt-4 space-y-2">
+                    @csrf
+                    <div class="max-h-40 overflow-y-auto rounded border border-neutral-200 p-2">
+                        @foreach(\App\Models\User::query()->where('is_active', true)->orderBy('name')->get() as $person)
+                            <label class="flex items-center gap-2 text-sm">
+                                <input type="checkbox" name="user_ids[]" value="{{ $person->id }}"> {{ $person->name }}
+                            </label>
+                        @endforeach
+                    </div>
+                    <button class="btn-secondary w-full" type="submit">Share Selected</button>
+                </form>
+            @endif
+            <ul class="mt-3 space-y-1 text-sm">
+                @forelse($tenderProposal->shares as $share)
+                    <li>{{ $share->user?->name }} <span class="text-xs text-neutral-500">| {{ $share->shared_at?->format('d M Y') }}</span></li>
+                @empty
+                    <li class="text-neutral-500">Not shared with anyone yet.</li>
+                @endforelse
+            </ul>
         </section>
 
         <section class="panel">

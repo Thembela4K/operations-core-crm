@@ -6,7 +6,10 @@ use App\Models\Document;
 use App\Models\Department;
 use App\Models\Assignment;
 use App\Models\TenderProposal;
+use App\Models\TenderShare;
+use App\Models\User;
 use App\Services\Assistant\DocumentTextExtractor;
+use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -83,16 +86,30 @@ class TenderProposalController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validateTenderProposal($request);
-        $data += $this->defaultTenderProposalValues($request);
+
+        // Blank inputs arrive as null; fill them from the defaults rather than
+        // writing nulls into columns such as owner.
+        foreach ($this->defaultTenderProposalValues($request) as $key => $value) {
+            if (blank($data[$key] ?? null)) {
+                $data[$key] = $value;
+            }
+        }
+
+        $assignment = $this->validateAssignment($request);
         $data['created_by'] = $request->user()->id;
 
         $tenderProposal = TenderProposal::query()->create($data);
         $this->syncImportantDates($request, $tenderProposal);
         $this->storeTenderDocument($request, $tenderProposal);
 
-        return redirect()->route('assignments.index', [
-            'target' => "tender_proposal:{$tenderProposal->id}",
-        ])->with('success', 'Tender proposal created. Assign it to the responsible department.');
+        if (filled($assignment['department_id'] ?? null)) {
+            $this->assignTender($request, $tenderProposal, $assignment);
+        }
+
+        return redirect()->route('tender-proposals.show', $tenderProposal)
+            ->with('success', filled($assignment['department_id'] ?? null)
+                ? 'Tender created and assigned.'
+                : 'Tender proposal created.');
     }
 
     public function show(Request $request, TenderProposal $tenderProposal): View
@@ -146,6 +163,41 @@ class TenderProposalController extends Controller
             ->with('success', 'Tender proposal updated.');
     }
 
+    /**
+     * Lets the people actually doing the work keep progress current.
+     * Any user who can view the tender may update progress; only management
+     * (super admin / reception) may change the status.
+     */
+    public function updateProgress(Request $request, TenderProposal $tenderProposal, AuditLogService $audit): RedirectResponse
+    {
+        $this->authorizeTenderProposalAccess($request, $tenderProposal);
+
+        $data = $request->validate([
+            'progress_percent' => ['required', 'integer', 'min:0', 'max:100'],
+            'status' => ['nullable', Rule::in(TenderProposal::STATUSES)],
+        ]);
+
+        $updates = ['progress_percent' => (int) $data['progress_percent']];
+
+        if (filled($data['status'] ?? null)) {
+            if (! $request->user()->canManage()) {
+                abort(403);
+            }
+
+            $updates['status'] = $data['status'];
+        }
+
+        $tenderProposal->update($updates);
+
+        $audit->record(
+            'tender_progress_updated',
+            $tenderProposal,
+            "Tender progress set to {$updates['progress_percent']}% for {$tenderProposal->title}.",
+        );
+
+        return back()->with('success', 'Tender progress updated.');
+    }
+
     public function destroy(Request $request, TenderProposal $tenderProposal): RedirectResponse
     {
         if (! $request->user()->canManage()) {
@@ -170,8 +222,19 @@ class TenderProposalController extends Controller
         return $request->validate([
             'tender_reference' => ['required', 'string', 'max:40', Rule::unique('tender_proposals', 'tender_reference')->ignore($tenderProposal)],
             'title' => ['required', 'string', 'max:255'],
+            'procurement_type' => ['nullable', Rule::in(TenderProposal::PROCUREMENT_TYPES)],
+            'notice_source' => ['nullable', Rule::in(TenderProposal::NOTICE_SOURCES)],
             'closing_date' => ['required', 'date'],
             'brief' => ['nullable', 'string'],
+            'status' => ['nullable', Rule::in(TenderProposal::STATUSES)],
+            'priority' => ['nullable', Rule::in(TenderProposal::PRIORITIES)],
+            'risk' => ['nullable', Rule::in(TenderProposal::RISKS)],
+            'rating' => ['nullable', 'numeric', 'min:0', 'max:5'],
+            'progress_percent' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'budget' => ['nullable', 'numeric', 'min:0'],
+            'owner' => ['nullable', 'string', 'max:255'],
+            'owner_email' => ['nullable', 'email', 'max:255'],
+            'received_date' => ['nullable', 'date'],
         ]);
     }
 
@@ -240,7 +303,10 @@ class TenderProposalController extends Controller
             return;
         }
 
-        if (! $tenderProposal->assignments()->where('department_id', $request->user()->department_id)->exists()) {
+        $assigned = $tenderProposal->assignments()->where('department_id', $request->user()->department_id)->exists();
+        $shared = $tenderProposal->shares()->where('user_id', $request->user()->id)->exists();
+
+        if (! $assigned && ! $shared) {
             abort(403);
         }
     }
@@ -290,4 +356,118 @@ class TenderProposalController extends Controller
 
         return sprintf('TDR-%03d', $number);
     }
+
+    /**
+     * The business admin assigns a tender to a department (and optionally a person).
+     */
+    public function assign(Request $request, TenderProposal $tenderProposal, AuditLogService $audit): RedirectResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $data = $request->validate([
+            'department_id' => ['required', 'exists:departments,id'],
+            'assigned_user_id' => ['nullable', 'exists:users,id'],
+            'due_date' => ['nullable', 'date'],
+            'instructions' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $this->assignTender($request, $tenderProposal, $data);
+
+        $audit->record('tender_assigned', $tenderProposal, 'Tender assigned.');
+
+        return back()->with('success', 'Tender assigned.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function assignTender(Request $request, TenderProposal $tenderProposal, array $data): void
+    {
+        $department = Department::query()->findOrFail($data['department_id']);
+        $user = isset($data['assigned_user_id']) ? User::query()->find($data['assigned_user_id']) : null;
+
+        $tenderProposal->assignments()->create([
+            'assignable_type' => TenderProposal::class,
+            'assignable_id' => $tenderProposal->id,
+            'department_id' => $department->id,
+            'assigned_user_id' => $user?->id,
+            'assignee_name' => $user?->name ?? $department->name,
+            'assignee_email' => $user?->email ?? ($department->email ?? ''),
+            'status' => 'Assigned',
+            'workflow_status' => 'Assigned',
+            'assigned_at' => now(),
+            'due_date' => $data['due_date'] ?? null,
+            'instructions' => $data['instructions'] ?? null,
+            'created_by' => $request->user()->id,
+        ]);
+
+        if ($tenderProposal->status === 'Draft') {
+            $tenderProposal->update(['status' => 'Assigned']);
+        }
+    }
+
+    /**
+     * The business admin decides who the finished documents are shared with.
+     */
+    public function share(Request $request, TenderProposal $tenderProposal, AuditLogService $audit): RedirectResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $data = $request->validate([
+            'user_ids' => ['required', 'array', 'min:1'],
+            'user_ids.*' => ['integer', 'exists:users,id'],
+        ]);
+
+        foreach ($data['user_ids'] as $userId) {
+            TenderShare::query()->firstOrCreate(
+                ['tender_proposal_id' => $tenderProposal->id, 'user_id' => $userId],
+                ['shared_by' => $request->user()->id, 'shared_at' => now()],
+            );
+        }
+
+        $audit->record('tender_shared', $tenderProposal, 'Tender shared with '.count($data['user_ids']).' employee(s).');
+
+        return back()->with('success', 'Tender shared.');
+    }
+
+    private function authorizeAdmin(Request $request): void
+    {
+        if (! $request->user()->isBusinessAdmin() && ! $request->user()->isDirector()) {
+            abort(403);
+        }
+    }
+
+
+    /**
+     * The business admin moves the tender along freely — no approve/fail gate.
+     */
+    public function moveStatus(Request $request, TenderProposal $tenderProposal, AuditLogService $audit): RedirectResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $data = $request->validate([
+            'status' => ['required', 'in:'.implode(',', TenderProposal::STATUSES)],
+        ]);
+
+        $tenderProposal->update(['status' => $data['status']]);
+
+        $audit->record('tender_status', $tenderProposal, "Tender moved to {$data['status']}.");
+
+        return back()->with('success', 'Tender status updated.');
+    }
+
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateAssignment(Request $request): array
+    {
+        return $request->validate([
+            'department_id' => ['nullable', 'exists:departments,id'],
+            'assigned_user_id' => ['nullable', 'exists:users,id'],
+            'due_date' => ['nullable', 'date'],
+            'instructions' => ['nullable', 'string', 'max:2000'],
+        ]);
+    }
+
 }

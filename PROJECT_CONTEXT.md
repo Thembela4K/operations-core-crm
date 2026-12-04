@@ -24,13 +24,15 @@ Departments discussed in the project include IT, MIS, GIS, Admin/Reception, and 
 
 Defined in [app/Models/User.php](app/Models/User.php):
 
-- `super_admin`: full system control, users, departments, settings, all modules.
-- `director`: approve/reject finance/requisition workflows and view company-wide dashboards/reports.
+- `business_admin`: administers users, departments, settings, and business modules. Individual approval workflows apply their own role checks.
+- `director`: handles director approvals, manages staff accounts, departments and settings, and views company-wide dashboards and reports.
+- `managing_director`: has executive module access, including the admin panel. Individual workflows apply their own role checks.
 - `reception`: client setup, invoicing, payments, expenses, operations intake/assignment, funds release where allowed.
 - `department_user`: department sales quotation drafts, job cards, assigned tender/quotation request work, own/department tasks.
-- `business_analyst`: read-only cross-company operational/reporting visibility.
 
 There is no `manager` role. Earlier plans removed it to match the business structure.
+
+Module access is centralised in `User::MODULE_ACCESS` and enforced by the `module:` middleware. The finance module and approvals inbox are restricted to the roles listed there. Record visibility and permissions for individual actions are enforced separately.
 
 ## Main Modules
 
@@ -101,7 +103,7 @@ CRM-aware chat assistant in the header. It can answer from allowed CRM records a
 ## Business Rules
 
 - VAT is always 15% in V1.
-- This is not full accounting: no chart of accounts, journals, ledgers, payroll, formal tax filing, or trial balance.
+- Accounting includes a chart of accounts, double-entry journals, VAT reporting, bank reconciliation, trial balance, and financial statements. Payroll supports monthly drafts, finalisation, and printing.
 - Sales quotations and quotation requests are different:
   - Sales quotations are client-facing finance documents created by departments/reception within the Finance module.
   - Quotation requests are incoming work/request assignments under Operations.
@@ -203,7 +205,7 @@ Recent completed work preserved in this repo includes:
 - Hostinger deployment target is Custom PHP/HTML website.
 - Users should be invited rather than self-registering.
 - Business operations should be easy to filter and track.
-- The app should replace some QuickBooks-style operational work, but not become full accounting.
+- The app replaces QuickBooks Desktop: operational work plus full accounting (chart of accounts, double-entry ledger, VAT return, bank reconciliation, financial statements) per ADR-027. Payroll, inventory and multi-currency remain out of scope.
 
 ## Unconfirmed / Needs Verification
 

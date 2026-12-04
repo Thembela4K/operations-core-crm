@@ -14,6 +14,7 @@ class SupplierController extends Controller
 {
     public function index(Request $request): View
     {
+        $this->guard();
         $suppliers = Supplier::query()
             ->visibleTo($request->user())
             ->withCount(['expenses', 'requisitions', 'purchases'])
@@ -35,6 +36,7 @@ class SupplierController extends Controller
 
     public function create(FinanceNumberService $numbers): View
     {
+        $this->guard();
         $this->authorizeManage();
 
         return view('suppliers.create', [
@@ -44,10 +46,11 @@ class SupplierController extends Controller
 
     public function store(Request $request, FinanceNumberService $numbers, AuditLogService $audit): RedirectResponse
     {
+        $this->guard();
         $this->authorizeManage();
 
         $data = $this->validated($request);
-        $data['supplier_code'] = $data['supplier_code'] ?: $numbers->supplierCode();
+        $data['supplier_code'] = ($data['supplier_code'] ?? null) ?: $numbers->supplierCode();
         $data['created_by'] = $request->user()->id;
         $supplier = Supplier::query()->create($data);
         $audit->record('created', $supplier, "Supplier {$supplier->supplier_code} created.");
@@ -57,6 +60,7 @@ class SupplierController extends Controller
 
     public function show(Supplier $supplier): View
     {
+        $this->guard();
         return view('suppliers.show', [
             'supplier' => $supplier->load(['expenses.department', 'requisitions.department', 'purchases.department']),
         ]);
@@ -64,6 +68,7 @@ class SupplierController extends Controller
 
     public function edit(Supplier $supplier): View
     {
+        $this->guard();
         $this->authorizeManage();
 
         return view('suppliers.edit', compact('supplier'));
@@ -71,6 +76,7 @@ class SupplierController extends Controller
 
     public function update(Request $request, Supplier $supplier, AuditLogService $audit): RedirectResponse
     {
+        $this->guard();
         $this->authorizeManage();
 
         $before = $supplier->only(['name', 'email', 'phone', 'is_active']);
@@ -82,6 +88,7 @@ class SupplierController extends Controller
 
     public function destroy(Supplier $supplier, AuditLogService $audit): RedirectResponse
     {
+        $this->guard();
         $this->authorizeManage();
         $audit->record('deleted', $supplier, "Supplier {$supplier->supplier_code} deleted.");
         $supplier->delete();
@@ -109,6 +116,16 @@ class SupplierController extends Controller
     private function authorizeManage(): void
     {
         if (! request()->user()->canManageFinance()) {
+            abort(403);
+        }
+    }
+
+    /**
+     * Only the IT department and the business admin may see suppliers.
+     */
+    private function guard(): void
+    {
+        if (! request()->user()->canViewSuppliers()) {
             abort(403);
         }
     }

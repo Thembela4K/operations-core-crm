@@ -26,11 +26,36 @@ class TenderProposal extends Model
 
     public const PRIORITIES = ['Low', 'Medium', 'High', 'Critical'];
 
+    /**
+     * What kind of procurement notice this actually is. ESPPRA is a source, not
+     * a classification (report 3.2).
+     */
+    public const PROCUREMENT_TYPES = [
+        'Open Tender',
+        'Restricted Tender',
+        'Request for Quotation',
+        'Request for Proposal',
+        'Expression of Interest',
+        'Direct Procurement',
+    ];
+
+    /** Where the notice was found. */
+    public const NOTICE_SOURCES = [
+        'ESPPRA',
+        'Newspaper',
+        'Client Invitation',
+        'Referral',
+        'Website',
+        'Other',
+    ];
+
     public const RISKS = ['Low', 'Medium', 'High'];
 
     protected $fillable = [
         'tender_reference',
         'title',
+        'procurement_type',
+        'notice_source',
         'owner',
         'owner_email',
         'status',
@@ -71,6 +96,11 @@ class TenderProposal extends Model
         return $this->morphMany(Document::class, 'documentable');
     }
 
+    public function shares(): HasMany
+    {
+        return $this->hasMany(TenderShare::class)->latest('shared_at');
+    }
+
     public function emailLogs(): MorphMany
     {
         return $this->morphMany(EmailLog::class, 'emailable');
@@ -97,8 +127,12 @@ class TenderProposal extends Model
             return $query;
         }
 
-        return $query->whereHas('assignments', function (Builder $assignmentQuery) use ($user): void {
-            $assignmentQuery->where('department_id', $user->department_id);
+        return $query->where(function (Builder $inner) use ($user): void {
+            $inner->whereHas('assignments', function (Builder $assignmentQuery) use ($user): void {
+                $assignmentQuery->where('department_id', $user->department_id);
+            })->orWhereHas('shares', function (Builder $shareQuery) use ($user): void {
+                $shareQuery->where('user_id', $user->id);
+            });
         });
     }
 }

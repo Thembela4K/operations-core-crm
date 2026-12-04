@@ -21,6 +21,7 @@ class RequisitionWorkflowTest extends TestCase
         $department = $this->department('MIS Department');
         $departmentUser = $this->user('MIS User', 'mis@example.com', User::ROLE_DEPARTMENT_USER, $department);
         $director = $this->user('Director', 'director@example.com', User::ROLE_DIRECTOR);
+        $managingRelease = $this->user('Managing Director', 'md@example.com', User::ROLE_MANAGING_DIRECTOR);
         $reception = $this->user('Reception', 'reception@example.com', User::ROLE_RECEPTION);
 
         $this->actingAs($departmentUser)->post(route('requisitions.store'), [
@@ -71,13 +72,18 @@ class RequisitionWorkflowTest extends TestCase
         $this->assertSame(Requisition::STATUS_APPROVED, $requisition->status);
         $this->assertSame($director->id, $requisition->approved_by);
 
+        // The front desk may administer the paperwork but no longer releases funds.
         $this->actingAs($reception)->post(route('requisitions.release-funds', $requisition), [
+            'release_notes' => 'Should be rejected.',
+        ])->assertForbidden();
+
+        $this->actingAs($managingRelease)->post(route('requisitions.release-funds', $requisition), [
             'release_notes' => 'Cash prepared and bank transfer queued.',
         ])->assertRedirect();
 
         $requisition->refresh();
         $this->assertSame(Requisition::STATUS_FUNDS_RELEASED, $requisition->status);
-        $this->assertSame($reception->id, $requisition->released_by);
+        $this->assertSame($managingRelease->id, $requisition->released_by);
     }
 
     private function department(string $name): Department

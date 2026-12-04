@@ -14,7 +14,11 @@ A Laravel + MySQL/MariaDB business operations portal for managing clients, sales
 
 - Clients: client register, billing details, VAT/tax number, notes, and primary contacts.
 - Finance: item catalog, sales quotations, director approval, invoices, manual payments, expenses, print-ready documents, and email notifications.
+- Accounting: chart of accounts, journal entries, VAT reporting, bank reconciliation, trial balance, and financial statements.
+- Payroll: monthly payroll drafts, finalisation, and printable runs for directors and business administrators.
 - Operations: tender proposals, quotation requests, requisitions for funds approval, department assignments, documents, submissions, reminders, and SPPRA shortcut setting.
+- Leave: leave applications, annual working-day balance (12 days per calendar year), approval workflow, public holiday calendar, and the printable DATF025 leave application form.
+- Projects: employee-owned projects in the company weekly Report &amp; Plan format (Activity, Status, %, Comment, Date, By Whom, Time Frame); management sees every employee's projects grouped by employee.
 - Reports: finance totals, outstanding balances, sales quotation pipeline, expenses, department workload, and operations summaries.
 - Admin: users, departments, staff members, and private settings.
 
@@ -22,11 +26,11 @@ VAT is fixed at 15% in V1. This is stored as an internal setting/default for mai
 
 ## Roles
 
-- `super_admin`: full system control.
-- `director`: approve/reject sales quotations and view company-wide dashboards/reports.
-- `reception`: create clients, issue invoices, record payments/expenses, and manage operations intake/assignments.
+- `business_admin`: administers staff accounts, departments, settings, and business modules. Individual approval workflows apply their own role checks.
+- `director`: manages staff accounts, departments, and settings, handles director approvals, and views company-wide reports.
+- `managing_director`: has executive module access. Individual workflows apply their own role checks.
+- `reception`: creates clients, issues invoices, records payments and expenses, manages operations intake and assignments, and maintains ordinary staff accounts.
 - `department_user`: create department sales quotation drafts and work on assigned operations records.
-- `business_analyst`: read-only company and operations reporting visibility.
 
 There is no `manager` role in the CRM permission model.
 
@@ -128,7 +132,7 @@ AI_REMOTE_ENABLED=true
 AI_HTTP_VERIFY=true
 NVIDIA_API_BASE_URL=https://integrate.api.nvidia.com/v1
 NVIDIA_API_KEY=
-NVIDIA_AI_MODEL=nvidia/llama-3.3-nemotron-super-49b-v1
+NVIDIA_AI_MODEL=nvidia/nemotron-3.5-bolt-e4b
 AI_TEMPERATURE=0.2
 AI_TOP_P=0.7
 AI_MAX_TOKENS=1024
@@ -159,13 +163,33 @@ The app schedules `reminders:send-due` daily at 08:00.
 3. Upload the Laravel project files to Hostinger outside `public_html`.
 4. Copy Laravel's `public` folder contents into `public_html`.
 5. Update `public_html/index.php` to point to the Laravel folder.
-6. Create a Hostinger MySQL/MariaDB database.
-7. Configure production `.env` privately on Hostinger.
-8. Run migrations and cache commands through SSH/terminal where available:
+6. Configure the production database and `.env` privately on Hostinger.
+
+### First deployment to an empty database
+
+If `APP_KEY` is empty and this is a new installation, generate its application key. Then install the schema:
 
 ```bash
-php artisan key:generate
-php artisan migrate --seed
+php artisan key:generate --force
+php artisan migrate --force
+```
+
+The default seeder creates sample records and can overwrite the password of the account matching `ADMIN_EMAIL`. Reserve `php artisan db:seed` for environments where those effects are intended.
+
+### Upgrade or restore an existing installation
+
+Back up the database and preserve the existing `APP_KEY`. After uploading the release, clear cached configuration and apply pending migrations:
+
+```bash
+php artisan config:clear
+php artisan migrate --force
+```
+
+### Finish the deployment
+
+Create the storage link on first install and rebuild caches after every release:
+
+```bash
 php artisan storage:link
 php artisan config:cache
 php artisan route:cache

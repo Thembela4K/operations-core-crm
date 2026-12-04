@@ -1,0 +1,47 @@
+@extends('layouts.app')
+
+@section('content')
+    <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+            <h1 class="page-title">Payroll</h1>
+            <p class="page-subtitle">Monthly payroll with ENPF and Eswatini PAYE calculated per employee.</p>
+        </div>
+        <a class="btn-primary" href="{{ route('payroll.create') }}">New Payroll Run</a>
+    </div>
+
+    <section class="panel mt-6 overflow-x-auto">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Reference</th>
+                    <th>Month</th>
+                    <th>People</th>
+                    <th class="text-right">Gross</th>
+                    <th class="text-right">PAYE</th>
+                    <th class="text-right">Net</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($runs as $run)
+                    <tr>
+                        <td><a class="link" href="{{ route('payroll.show', $run) }}">{{ $run->reference }}</a></td>
+                        <td>{{ $run->monthLabel() }}</td>
+                        <td>{{ $run->lines_count }}</td>
+                        <td class="text-right">E{{ number_format((float) $run->gross_total, 2) }}</td>
+                        <td class="text-right">E{{ number_format((float) $run->paye_total, 2) }}</td>
+                        <td class="text-right">E{{ number_format((float) $run->net_total, 2) }}</td>
+                        <td>{{ $run->status }}</td>
+                        <td class="text-right">
+                            <a class="link" href="{{ route('payroll.print', $run) }}" target="_blank" rel="noopener">Print</a>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="8"><p class="empty">No payroll runs yet.</p></td></tr>
+                @endforelse
+            </tbody>
+        </table>
+        <div class="p-4">{{ $runs->links() }}</div>
+    </section>
+@endsection

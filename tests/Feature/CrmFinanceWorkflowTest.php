@@ -19,7 +19,7 @@ class CrmFinanceWorkflowTest extends TestCase
 
     public function test_department_can_draft_sales_quotation_and_director_approves_with_fixed_vat(): void
     {
-        $department = $this->department('MIS Department');
+        $department = $this->department('IT Department');
         $departmentUser = $this->user('MIS User', 'mis@example.com', User::ROLE_DEPARTMENT_USER, $department);
         $director = $this->user('Director', 'director@example.com', User::ROLE_DIRECTOR);
         $client = Client::query()->create([

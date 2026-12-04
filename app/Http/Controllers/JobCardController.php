@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Department;
 use App\Models\Invoice;
 use App\Models\JobCard;
+use App\Models\SalesOrder;
 use App\Models\SalesQuotation;
 use App\Models\User;
 use App\Services\AuditLogService;
@@ -48,6 +49,30 @@ class JobCardController extends Controller
     public function create(Request $request, FinanceNumberService $numbers): View|RedirectResponse
     {
         $quotation = null;
+        $salesOrder = null;
+
+        // A job card can be started from a Sales Order (report 2.4/2.5). The
+        // order supplies the quotation, client and scope, and an order may
+        // legitimately produce several job cards.
+        if ($request->filled('sales_order_id')) {
+            $salesOrder = SalesOrder::query()
+                ->visibleTo($request->user())
+                ->findOrFail($request->integer('sales_order_id'));
+
+            if (! $salesOrder->canAcceptJobCards()) {
+                return redirect()
+                    ->route('sales-orders.show', $salesOrder)
+                    ->with('warning', 'This sales order is closed and cannot take new job cards.');
+            }
+
+            if ($salesOrder->sales_quotation_id === null) {
+                return redirect()
+                    ->route('sales-orders.show', $salesOrder)
+                    ->with('warning', 'Link this sales order to an accepted quotation before creating job cards.');
+            }
+
+            $request->merge(['sales_quotation_id' => $salesOrder->sales_quotation_id]);
+        }
 
         if ($request->filled('sales_quotation_id')) {
             $quotation = SalesQuotation::query()
@@ -63,29 +88,35 @@ class JobCardController extends Controller
                     ->with('warning', 'Mark the quotation as client accepted before creating a job card.');
             }
 
-            $existingJobCard = $quotation->jobCards()
-                ->whereNotIn('status', [JobCard::STATUS_CANCELLED])
-                ->first();
+            // Orders may be fulfilled by several job cards; a single quotation
+            // outside an order still gets the one-active-job-card guard.
+            if ($salesOrder === null) {
+                $existingJobCard = $quotation->jobCards()
+                    ->whereNotIn('status', [JobCard::STATUS_CANCELLED])
+                    ->first();
 
-            if ($existingJobCard) {
-                return redirect()
-                    ->route('job-cards.show', $existingJobCard)
-                    ->with('warning', 'This quotation already has an active job card.');
+                if ($existingJobCard) {
+                    return redirect()
+                        ->route('job-cards.show', $existingJobCard)
+                        ->with('warning', 'This quotation already has an active job card.');
+                }
             }
         }
 
         return view('job_cards.create', [
             'jobCard' => new JobCard([
                 'job_card_number' => $numbers->jobCardNumber(),
+                'sales_order_id' => $salesOrder?->id,
                 'sales_quotation_id' => $quotation?->id,
                 'client_id' => $quotation?->client_id,
                 'department_id' => $quotation?->department_id ?: $request->user()->department_id,
-                'title' => $quotation?->title,
+                'title' => $salesOrder?->title ?? $quotation?->title,
                 'status' => JobCard::STATUS_DRAFT,
                 'start_date' => now()->toDateString(),
                 'due_date' => now()->addDays(7)->toDateString(),
             ]),
             'quotation' => $quotation,
+            'salesOrder' => $salesOrder,
             'quotations' => $this->availableQuotations($request),
             'staff' => $this->staffFor($request, $quotation?->department_id),
         ]);
@@ -106,17 +137,34 @@ class JobCardController extends Controller
                 ->with('warning', 'Mark the quotation as client accepted before creating a job card.');
         }
 
-        $existingJobCard = $quotation->jobCards()
-            ->whereNotIn('status', [JobCard::STATUS_CANCELLED])
-            ->first();
+        // A sales order may be fulfilled by several job cards.
+        $salesOrder = null;
 
-        if ($existingJobCard) {
-            return redirect()
-                ->route('job-cards.show', $existingJobCard)
-                ->with('warning', 'This quotation already has an active job card.');
+        if (! empty($data['sales_order_id'])) {
+            $salesOrder = SalesOrder::query()
+                ->visibleTo($request->user())
+                ->findOrFail((int) $data['sales_order_id']);
+
+            if (! $salesOrder->canAcceptJobCards()) {
+                return redirect()
+                    ->route('sales-orders.show', $salesOrder)
+                    ->with('warning', 'This sales order is closed and cannot take new job cards.');
+            }
         }
 
-        $data['job_card_number'] = $data['job_card_number'] ?: $numbers->jobCardNumber();
+        if ($salesOrder === null) {
+            $existingJobCard = $quotation->jobCards()
+                ->whereNotIn('status', [JobCard::STATUS_CANCELLED])
+                ->first();
+
+            if ($existingJobCard) {
+                return redirect()
+                    ->route('job-cards.show', $existingJobCard)
+                    ->with('warning', 'This quotation already has an active job card.');
+            }
+        }
+
+        $data['job_card_number'] = ($data['job_card_number'] ?? null) ?: $numbers->jobCardNumber();
         $data['client_id'] = $quotation->client_id;
         $data['department_id'] = $quotation->department_id;
         $data['created_by'] = $request->user()->id;
@@ -145,6 +193,74 @@ class JobCardController extends Controller
                 'deliveryNotes.issuer',
             ]),
             'vatRate' => app(FinanceCalculatorService::class)->vatRatePercent(),
+        ]);
+    }
+
+    /**
+     * The printable job card, laid out like the company's existing document:
+     * customer and bank details, diagnosis, parts used, work done, totals,
+     * signatures and the administrative footer.
+     */
+    public function print(Request $request, JobCard $jobCard): View
+    {
+        $this->authorizeView($request, $jobCard);
+
+        $jobCard->load(['salesQuotation.items', 'client.contacts', 'client', 'department', 'creator', 'assignee', 'invoice']);
+
+        $quotation = $jobCard->salesQuotation;
+        $invoice = $jobCard->invoice;
+
+        // Work done comes from the quotation lines, at net value: the print shows
+        // Unit Price and Total before VAT, with VAT added underneath.
+        $lines = $quotation?->items?->map(fn ($item): array => [
+            'description' => $item->description,
+            'quantity' => (float) $item->quantity,
+            'unit_price' => (float) $item->unit_price,
+            'line_total' => (float) ($item->line_subtotal ?? $item->line_total),
+        ])->values()->all() ?? [];
+
+        if ($lines === []) {
+            $lines = [[
+                'description' => $jobCard->title,
+                'quantity' => 1,
+                'unit_price' => (float) ($quotation?->subtotal ?? 0),
+                'line_total' => (float) ($quotation?->subtotal ?? 0),
+            ]];
+        }
+
+        $linesTotal = round(array_sum(array_column($lines, 'line_total')), 2);
+
+        // The quotation is authoritative when it exists; otherwise compute.
+        $subtotal = $quotation && $quotation->subtotal !== null
+            ? round((float) $quotation->subtotal, 2)
+            : $linesTotal;
+
+        $vatPercent = app(FinanceCalculatorService::class)->vatRatePercent();
+
+        $vat = $quotation && $quotation->vat_total !== null
+            ? round((float) $quotation->vat_total, 2)
+            : round($subtotal * $vatPercent / 100, 2);
+
+        $total = $quotation && $quotation->total !== null
+            ? round((float) $quotation->total, 2)
+            : round($subtotal + $vat, 2);
+
+        return view('job_cards.print', [
+            'jobCard' => $jobCard,
+            'client' => $jobCard->client,
+            'contact' => $jobCard->client?->contacts?->first(),
+            'bank' => config('company.bank'),
+            'footer' => config('company.footer'),
+            'partsDefault' => config('company.job_card_parts_default'),
+            'lines' => $lines,
+            'subtotal' => $subtotal,
+            'vat' => $vat,
+            'total' => round($subtotal + $vat, 2),
+            'vatRate' => $vatPercent,
+            'invoice' => $invoice,
+            'quotation' => $quotation,
+            'preparedBy' => $jobCard->creator?->name ?? $request->user()->name,
+            'technician' => $jobCard->assignee?->name ?? $jobCard->creator?->name,
         ]);
     }
 
@@ -234,7 +350,7 @@ class JobCardController extends Controller
         $notifications->notifyUsers(
             User::query()
                 ->where('is_active', true)
-                ->whereIn('role', [User::ROLE_SUPER_ADMIN, User::ROLE_RECEPTION])
+                ->whereIn('role', [User::ROLE_BUSINESS_ADMIN, User::ROLE_RECEPTION])
                 ->get(),
             'job_card_ready_for_invoice',
             "Job card {$jobCard->job_card_number} is ready for invoice",
@@ -313,6 +429,7 @@ class JobCardController extends Controller
     {
         return $request->validate([
             'sales_quotation_id' => [$jobCard ? 'nullable' : 'required', 'exists:sales_quotations,id'],
+            'sales_order_id' => ['nullable', 'exists:sales_orders,id'],
             'job_card_number' => ['nullable', 'string', 'max:40', \Illuminate\Validation\Rule::unique('job_cards', 'job_card_number')->ignore($jobCard)],
             'assigned_to' => ['nullable', 'exists:users,id'],
             'title' => ['required', 'string', 'max:255'],
