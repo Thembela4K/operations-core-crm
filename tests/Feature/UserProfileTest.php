@@ -63,7 +63,7 @@ class UserProfileTest extends TestCase
         $this->actingAs($admin)->get(route('user-information.show', $employee))
             ->assertOk()
             ->assertSee('Employee')
-            ->assertSee('only they can change it')
+            ->assertSee('Contact Details')
             ->assertDontSee('Save Information');
 
         // There is no endpoint for editing someone else's record.
