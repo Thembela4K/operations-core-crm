@@ -610,6 +610,16 @@ class User extends Authenticatable
 
     public function canApproveLeave(): bool
     {
+        // Approving leave is a director decision; the business admin does not approve.
+        return $this->role === self::ROLE_DIRECTOR;
+    }
+
+    /**
+     * Keeping the public holiday calendar up to date is administrative, not an
+     * approval, so the business admin still maintains it.
+     */
+    public function canManageHolidays(): bool
+    {
         return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR);
     }
 

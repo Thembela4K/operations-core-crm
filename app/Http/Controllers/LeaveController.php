@@ -59,7 +59,7 @@ class LeaveController extends Controller
                 : collect(),
             'departments' => Department::query()->where('is_active', true)->orderBy('name')->get(),
             'holidays' => PublicHoliday::query()->orderBy('holiday_date')->get(),
-            'canManageHolidays' => $user->canApproveLeave(),
+            'canManageHolidays' => $user->canManageHolidays(),
             'canViewAll' => $user->canViewAllLeave(),
         ]);
     }
@@ -214,7 +214,7 @@ class LeaveController extends Controller
 
     public function storeHoliday(Request $request, AuditLogService $audit): RedirectResponse
     {
-        abort_unless($request->user()->canApproveLeave(), 403);
+        abort_unless($request->user()->canManageHolidays(), 403);
 
         $data = $request->validate([
             'holiday_date' => ['required', 'date', 'unique:public_holidays,holiday_date'],
