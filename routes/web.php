@@ -77,6 +77,10 @@ Route::middleware('auth')->group(function (): void {
     | User Information — everyone maintains their own personal details; the
     | business admin and directors can see and maintain everyone's.
     */
+    // Your own account page: no module gate, because everyone owns one.
+    Route::get('users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
+    Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
+
     Route::get('profile/information', [UserProfileController::class, 'own'])->name('profile.information');
     Route::put('profile/information', [UserProfileController::class, 'updateOwn'])->name('profile.information.update');
     Route::get('user-information', [UserProfileController::class, 'index'])->name('user-information.index');
@@ -352,7 +356,7 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('module:users')->group(function (): void {
         Route::post('users/{user}/resend-invitation', [UserController::class, 'resendInvitation'])->name('users.resend-invitation');
         Route::delete('users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
-        Route::resource('users', UserController::class)->except(['destroy']);
+        Route::resource('users', UserController::class)->except(['destroy', 'edit', 'update']);
     });
 
     /*

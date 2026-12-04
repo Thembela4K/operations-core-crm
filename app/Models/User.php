@@ -418,6 +418,20 @@ class User extends Authenticatable
         return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR);
     }
 
+    /**
+     * A person's account details are theirs alone: nobody edits another
+     * account. Administrators may still add and remove accounts.
+     */
+    public function canEditUser(User $target): bool
+    {
+        return $this->id === $target->id;
+    }
+
+    public function canEditUsers(): bool
+    {
+        return false;
+    }
+
     public function canDeleteUsers(): bool
     {
         return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR);

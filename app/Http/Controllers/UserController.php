@@ -117,14 +117,23 @@ class UserController extends Controller
         return redirect($landing)->with($invitation->status === UserInvitation::STATUS_EMAIL_FAILED ? 'warning' : 'success', $message);
     }
 
-    public function show(User $user): RedirectResponse
+    public function show(Request $request, User $user): RedirectResponse
     {
+        if (! $request->user()->canEditUser($user)) {
+            return redirect()->route('user-information.show', $user)->with('warning', 'Account details can only be changed by the account holder.');
+        }
+
         return redirect()->route('users.edit', $user);
     }
 
     public function edit(Request $request, User $user): View
     {
-        $this->guardManagedUser($request, $user);
+        // Everyone may open their own account; nobody else's.
+        if (! $request->user()->is($user)) {
+            $this->guardManagedUser($request, $user);
+        }
+
+        $this->guardEditableUser($request, $user);
 
         return view('admin.users.edit', [
             'user' => $user,
@@ -136,7 +145,11 @@ class UserController extends Controller
 
     public function update(Request $request, User $user): RedirectResponse
     {
-        $this->guardManagedUser($request, $user);
+        if (! $request->user()->is($user)) {
+            $this->guardManagedUser($request, $user);
+        }
+
+        $this->guardEditableUser($request, $user);
 
         $data = $this->validated($request, $user);
         $this->guardAssignableRole($request, (string) $data['role']);
@@ -268,4 +281,16 @@ class UserController extends Controller
             ->title()
             ->toString();
     }
+
+    /**
+     * Directors and managing directors may read, add and delete accounts, but
+     * changing an account is reserved for the staff administrators.
+     */
+    private function guardEditableUser(Request $request, User $target): void
+    {
+        if (! $request->user()->canEditUser($target)) {
+            abort(403, 'Account details can only be changed by the account holder.');
+        }
+    }
+
 }

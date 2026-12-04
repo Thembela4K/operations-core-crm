@@ -39,7 +39,10 @@
                                         <button class="link" type="submit">Resend</button>
                                     </form>
                                 @endif
-                                <a class="link" href="{{ route('users.edit', $user) }}">Edit</a>
+                                <a class="link" href="{{ route('user-information.show', $user) }}">View</a>
+                                @if(auth()->user()->canEditUser($user))
+                                    <a class="link" href="{{ route('users.edit', $user) }}">Edit my details</a>
+                                @endif
                             </div>
                         </td>
                     </tr>
