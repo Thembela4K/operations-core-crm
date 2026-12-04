@@ -25,12 +25,7 @@
     </div>
 </div>
 
-@if($readOnly)
-    <div class="mt-6 rounded-md border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-950">
-        This information is maintained by {{ $subject->name }}. You can view it, but only they can change it.
-    </div>
-@endif
-
+@if($isSelf)
 <form class="mt-6 space-y-6" method="POST" action="{{ route('profile.information.update') }}">
     @csrf
     @method('PUT')
@@ -94,13 +89,7 @@
         <section class="panel">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="section-title">Banking Information</h2>
-                <span class="text-xs text-neutral-500">
-                    @if($isSelf)
-                        Visible to you, the Business Admin and Directors.
-                    @else
-                        Maintained by {{ $subject->name }}.
-                    @endif
-                </span>
+                <span class="text-xs text-neutral-500">Visible to you, the Business Admin and Directors.</span>
             </div>
             <div class="mt-4 grid gap-4 md:grid-cols-3">
                 <label><span class="label">Bank</span><input class="input" name="bank_name" value="{{ old('bank_name', $profile->bank_name) }}"></label>
@@ -140,4 +129,70 @@
         @endunless
     </div>
 </form>
+
+@else
+    @php
+        $rows = [
+            'Contact Details' => [
+                'Phone' => $profile->phone,
+                'Alternate Phone' => $profile->alternate_phone,
+                'Personal Email' => $profile->personal_email,
+            ],
+            'Personal Details' => [
+                'National ID / Passport' => $profile->national_id,
+                'Date of Birth' => $profile->date_of_birth?->format('d M Y'),
+                'Gender' => $profile->gender,
+                'Nationality' => $profile->nationality,
+                'Marital Status' => $profile->marital_status,
+            ],
+            'Addresses' => [
+                'Residential Address' => $profile->residential_address,
+                'Postal Address' => $profile->postal_address,
+                'City / Town' => $profile->city,
+                'Region' => $profile->region,
+            ],
+            'Emergency Contact' => [
+                'Name' => $profile->emergency_contact_name,
+                'Phone' => $profile->emergency_contact_phone,
+                'Relationship' => $profile->emergency_contact_relationship,
+            ],
+            'Banking Information' => [
+                'Bank' => $profile->bank_name,
+                'Account Name' => $profile->bank_account_name,
+                'Account Number' => $profile->bank_account_number,
+                'Branch' => $profile->bank_branch,
+                'Branch Code' => $profile->bank_branch_code,
+                'Account Type' => $profile->bank_account_type,
+            ],
+        ];
+    @endphp
+
+    <div class="mt-6 space-y-6">
+        @foreach($rows as $section => $fields)
+            <section class="panel">
+                <h2 class="section-title">{{ $section }}</h2>
+                <dl class="mt-4 grid gap-x-6 gap-y-4 md:grid-cols-3">
+                    @foreach($fields as $field => $value)
+                        <div>
+                            <dt class="label">{{ $field }}</dt>
+                            <dd class="text-sm text-neutral-900">{{ filled($value) ? $value : '—' }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+            </section>
+        @endforeach
+
+        @if(filled($profile->notes))
+            <section class="panel">
+                <h2 class="section-title">Notes</h2>
+                <p class="mt-4 whitespace-pre-line text-sm text-neutral-800">{{ $profile->notes }}</p>
+            </section>
+        @endif
+
+        <div class="flex justify-end">
+            <a class="btn-secondary" href="{{ route('user-information.index') }}">Back to all staff</a>
+        </div>
+    </div>
+@endif
 @endsection
+
