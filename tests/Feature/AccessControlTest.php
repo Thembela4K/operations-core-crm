@@ -232,7 +232,7 @@ class AccessControlTest extends TestCase
             '/invoices' => 403,
             '/expenses' => 403,
             '/suppliers' => 200,
-            '/purchases' => 200,
+            '/purchases' => 403,
             '/approvals' => 200,
             '/reports' => 200,
             '/documents' => 200,
