@@ -6,14 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Datamatics Eswatini</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <script>
-        (function () {
-            var stored = localStorage.getItem('crm.theme');
-            if (stored) {
-                document.documentElement.setAttribute('data-theme', stored);
-            }
-        })();
-    </script>
+    @include('layouts.theme')
 </head>
 <body class="app-shell antialiased">
     @if(auth()->check())
@@ -303,7 +296,7 @@
                         @endif
                     </a>
 
-                    <button class="global-icon-button" type="button" data-theme-toggle aria-label="Switch light or dark mode" title="Light / dark mode">
+                    <button class="global-icon-button" type="button" data-theme-toggle aria-label="Dark mode" aria-pressed="false" title="Switch to dark mode">
                         <svg viewBox="0 0 24 24" aria-hidden="true" data-theme-icon-dark>
                             <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
                         </svg>
@@ -477,31 +470,6 @@
             nav.addEventListener('scroll', function () {
                 window.sessionStorage.setItem(KEY, nav.scrollTop);
             }, { passive: true });
-        })();
-    </script>
-    <script>
-        (function () {
-            var button = document.querySelector('[data-theme-toggle]');
-            if (!button) return;
-
-            var dark = document.querySelector('[data-theme-icon-dark]');
-            var light = document.querySelector('[data-theme-icon-light]');
-
-            function paint() {
-                var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-                dark.style.display = isDark ? 'none' : '';
-                light.style.display = isDark ? '' : 'none';
-            }
-
-            button.addEventListener('click', function () {
-                var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-                var next = isDark ? 'light' : 'dark';
-                document.documentElement.setAttribute('data-theme', next);
-                localStorage.setItem('crm.theme', next);
-                paint();
-            });
-
-            paint();
         })();
     </script>
 </body>
