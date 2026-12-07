@@ -535,7 +535,7 @@ const setupInvoiceCustomerDialog = (invoice, customer) => {
             if (!response.ok || !data.id) {
                 const invalid = Object.entries(data.errors ?? {})[0];
                 displayError(invalid?.[1]?.[0] || (response.status === 419
-                    ? 'Your session has expired. Copy your invoice details before signing in again.'
+                    ? 'Your session has expired. Copy your draft details before signing in again.'
                     : 'Could not add the customer. Please try again.'));
                 form.elements.namedItem(invalid?.[0] || 'name')?.focus();
                 return;
@@ -573,14 +573,14 @@ const setupInvoiceEditor = (form) => {
 
     const updateDueDate = () => {
         due.min = invoiceDate.value;
-        const days = terms.selectedOptions[0]?.dataset.days;
+        const days = terms?.selectedOptions[0]?.dataset.days;
         if (days === undefined || !invoiceDate.value) return;
         const date = new Date(invoiceDate.value + 'T00:00:00Z');
         date.setUTCDate(date.getUTCDate() + Number(days));
         due.value = date.toISOString().slice(0, 10);
     };
     due.min = invoiceDate.value;
-    terms.addEventListener('change', updateDueDate);
+    terms?.addEventListener('change', updateDueDate);
     invoiceDate.addEventListener('change', updateDueDate);
     setupInvoiceCustomerDialog(form, customer);
 };

@@ -1,10 +1,10 @@
 @php
-    $lineItems = old('items') ?: [['description' => '', 'quantity' => 1, 'unit_price' => 0, 'discount_amount' => 0, 'taxable' => true]];
+    $lineItems = old('items', $editorItems ?? []) ?: [['description' => '', 'quantity' => 1, 'unit_price' => 0, 'discount_amount' => 0, 'taxable' => true]];
 @endphp
 
 <section class="invoice-editor__items" aria-labelledby="invoice-products" data-line-items data-invoice-lines data-vat-rate="{{ $vatRate }}">
     <h2 id="invoice-products">Products and services</h2>
-    <div class="invoice-editor__table" tabindex="0" role="region" aria-label="Invoice line items">
+    <div class="invoice-editor__table" tabindex="0" role="region" aria-label="{{ $editorLineLabel ?? 'Invoice line items' }}">
         <table>
             <thead><tr>
                 <th scope="col"><span class="sr-only">Reorder</span></th>
@@ -54,6 +54,9 @@
 
     <div class="invoice-editor__summary">
         <div class="invoice-editor__messages">
+            @if(isset($editorMessages))
+                @include($editorMessages)
+            @else
             <label>
                 <span class="label">Customer Message</span>
                 <textarea class="input" rows="2" name="customer_message" placeholder="Message shown on the invoice">{{ old('customer_message') }}</textarea>
@@ -62,6 +65,7 @@
                 <span class="label">Internal memo</span>
                 <textarea class="input" rows="2" name="notes" placeholder="Visible to staff only">{{ old('notes') }}</textarea>
             </label>
+            @endif
         </div>
         <dl class="invoice-editor__totals">
             <div><dt>Subtotal</dt><dd data-lines-subtotal>0.00</dd></div>

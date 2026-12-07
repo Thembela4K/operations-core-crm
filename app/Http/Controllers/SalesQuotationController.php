@@ -123,6 +123,7 @@ class SalesQuotationController extends Controller
         $this->authorizeEdit($request, $salesQuotation);
 
         $data = $this->validated($request, $salesQuotation);
+        $data['quotation_number'] = $data['quotation_number'] ?? $salesQuotation->quotation_number;
         $data['department_id'] = $request->user()->canManageFinance()
             ? (array_key_exists('department_id', $data) ? $data['department_id'] : $salesQuotation->department_id)
             : $salesQuotation->department_id;
