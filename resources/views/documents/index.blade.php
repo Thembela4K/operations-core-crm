@@ -70,7 +70,16 @@
                     @forelse($documents as $document)
                         <tr>
                             <td>
-                                <strong>{{ $document->title ?: $document->original_name }}</strong><br>
+                                @if($document->isPreviewable())
+                                    <a class="link" href="{{ route('documents.preview', $document) }}" target="_blank" rel="noopener">
+                                        <strong>{{ $document->title ?: $document->original_name }}</strong>
+                                    </a>
+                                @else
+                                    <a class="link" href="{{ route('documents.download', $document) }}">
+                                        <strong>{{ $document->title ?: $document->original_name }}</strong>
+                                    </a>
+                                @endif
+                                <br>
                                 <span class="text-xs text-neutral-500">{{ $document->tags ?: $document->original_name }}</span>
                             </td>
                             <td>{{ $categories[$document->category] ?? $document->category }}</td>
@@ -83,6 +92,9 @@
                             @endif
                             <td class="text-right">
                                 <div class="flex flex-wrap justify-end gap-2">
+                                    @if($document->isPreviewable())
+                                        <a class="link" href="{{ route('documents.preview', $document) }}" target="_blank" rel="noopener">View</a>
+                                    @endif
                                     <a class="link" href="{{ route('documents.download', $document) }}">Download</a>
                                     @if($tab === 'company' && $canManageCompany)
                                         <form method="POST" action="{{ route('documents.destroy', $document) }}" onsubmit="return confirm('Delete this company document?')">
