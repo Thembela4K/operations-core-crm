@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -110,24 +111,29 @@ class PayrollController extends Controller
     public function update(Request $request, PayrollRun $payroll, PayrollService $service, AuditLogService $audit): RedirectResponse
     {
         $this->authorizeManage($request);
-
-        if (! $payroll->isDraft()) {
-            abort(403, 'Finalised payroll cannot be edited.');
-        }
-
         $data = $this->validated($request);
 
-        DB::transaction(function () use ($payroll, $data, $service): void {
-            $payroll->update([
+        DB::transaction(function () use ($payroll, $data, $service, $audit): void {
+            $locked = PayrollRun::query()->lockForUpdate()->findOrFail($payroll->id);
+            abort_unless($locked->isDraft(), 403, 'Finalised payroll cannot be edited.');
+
+            foreach ($locked->lines as $line) {
+                if ($line->user_id && $line->manual_deductions === null && (float) $line->other_deductions > 0) {
+                    $row = $data['employees'][$line->user_id] ?? [];
+                    if ((float) ($row['gross'] ?? 0) > 0 && ! isset($row['other_deductions'])) {
+                        throw ValidationException::withMessages(['employees.'.$line->user_id.'.other_deductions' => 'Confirm the one-off amount for this older line (enter 0 if none).']);
+                    }
+                }
+            }
+
+            $locked->update([
                 'period_month' => Carbon::parse($data['period_month'].'-01')->toDateString(),
                 'notes' => $data['notes'] ?? null,
             ]);
-
-            $payroll->lines()->delete();
-            $this->syncLines($payroll, $data, $service);
-        });
-
-        $audit->record('payroll_updated', $payroll, "Payroll {$payroll->reference} updated.");
+            $locked->lines()->delete();
+            $this->syncLines($locked, $data, $service);
+            $audit->record('payroll_updated', $locked, "Payroll {$locked->reference} updated.");
+        }, 3);
 
         return redirect()->route('payroll.show', $payroll)->with('success', 'Payroll updated.');
     }
@@ -136,18 +142,28 @@ class PayrollController extends Controller
     {
         $this->authorizeManage($request);
 
-        if (! $payroll->isDraft()) {
-            return back()->with('warning', 'That payroll is already finalised.');
-        }
+        $warning = DB::transaction(function () use ($payroll, $audit): ?string {
+            $locked = PayrollRun::query()->lockForUpdate()->findOrFail($payroll->id);
+            if (! $locked->isDraft()) {
+                return 'That payroll is already finalised.';
+            }
+            if (! $locked->lines()->exists()) {
+                return 'Add at least one payroll line before finalising.';
+            }
+            if ($locked->lines()->where('is_external', false)->whereNull('manual_deductions')->where('other_deductions', '>', 0)->exists()) {
+                return 'Review the one-off deductions in this older draft before finalising it.';
+            }
 
-        $payroll->update([
-            'status' => PayrollRun::STATUS_FINALISED,
-            'finalised_at' => now(),
-        ]);
+            $locked->update([
+                'status' => PayrollRun::STATUS_FINALISED,
+                'finalised_at' => now(),
+            ]);
+            $audit->record('payroll_finalised', $locked, "Payroll {$locked->reference} finalised.");
 
-        $audit->record('payroll_finalised', $payroll, "Payroll {$payroll->reference} finalised.");
+            return null;
+        }, 3);
 
-        return back()->with('success', 'Payroll finalised.');
+        return $warning ? back()->with('warning', $warning) : back()->with('success', 'Payroll finalised.');
     }
 
     public function print(Request $request, PayrollRun $payroll): View
@@ -167,6 +183,8 @@ class PayrollController extends Controller
     {
         $position = 1;
         $rows = [];
+        $month = $run->period_month->format('Y-m');
+        $settings = $payroll->settingsFor($month);
 
         // Company employees: only those with an amount entered.
         foreach ($data['employees'] ?? [] as $userId => $row) {
@@ -202,7 +220,7 @@ class PayrollController extends Controller
             $payee = ! empty($row['payee_id']) ? ExternalPayee::query()->find($row['payee_id']) : null;
 
             $name = $payee?->name ?? trim((string) ($row['name'] ?? ''));
-            $position = $payee?->position ?? ($row['position'] ?? 'External');
+            $jobTitle = $payee?->position ?? ($row['position'] ?? 'External');
 
             if ($name === '' || $gross <= 0) {
                 continue;
@@ -211,14 +229,14 @@ class PayrollController extends Controller
             if ($payee === null) {
                 ExternalPayee::query()->firstOrCreate(
                     ['name' => $name],
-                    ['position' => $position, 'is_active' => true],
+                    ['position' => $jobTitle, 'is_active' => true],
                 );
             }
 
             $rows[] = [
                 'user_id' => null,
                 'employee_name' => $name,
-                'job_title' => $position,
+                'job_title' => $jobTitle,
                 'is_external' => true,
                 'gross' => $gross,
                 'other_deductions' => round((float) ($row['other_deductions'] ?? 0), 2),
@@ -227,10 +245,15 @@ class PayrollController extends Controller
         }
 
         foreach ($rows as $row) {
-            $extra = $payroll->deductionFor($row['user_id'] ? \App\Models\User::find($row['user_id']) : null, $row['gross']);
-            $row['other_deductions'] = round($row['other_deductions'] + $extra, 2);
+            $automatic = $payroll->deductionBreakdown($row['user_id'] ? User::find($row['user_id']) : null, $row['gross']);
+            $row['manual_deductions'] = $row['other_deductions'];
+            $row['automatic_deductions'] = $automatic;
+            $row['other_deductions'] = round($row['manual_deductions'] + array_sum(array_column($automatic, 'amount')), 2);
 
-            $result = $payroll->compute($row['gross'], $row['other_deductions']);
+            $result = $payroll->compute($row['gross'], $row['other_deductions'], $month, $row['is_external'], $settings);
+            if ($result['net'] < 0) {
+                throw ValidationException::withMessages(['deductions' => 'Deductions exceed gross pay for '.$row['employee_name'].'. Check recurring and one-off deductions.']);
+            }
 
             $run->lines()->create($row + [
                 'enpf' => $result['enpf'],
@@ -251,7 +274,7 @@ class PayrollController extends Controller
     private function validated(Request $request): array
     {
         return $request->validate([
-            'period_month' => ['required', 'date'],
+            'period_month' => ['required', 'date_format:Y-m'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'employees' => ['nullable', 'array'],
             'employees.*.gross' => ['nullable', 'numeric', 'min:0'],

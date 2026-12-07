@@ -19,10 +19,14 @@ class PayrollLine extends Model
         'taxable',
         'paye',
         'other_deductions',
+        'manual_deductions',
+        'automatic_deductions',
         'net',
         'notes',
         'position',
-    ];    protected function casts(): array
+    ];
+
+    protected function casts(): array
     {
         return [
             'is_external' => 'boolean',
@@ -32,6 +36,8 @@ class PayrollLine extends Model
             'taxable' => 'decimal:2',
             'paye' => 'decimal:2',
             'other_deductions' => 'decimal:2',
+            'manual_deductions' => 'decimal:2',
+            'automatic_deductions' => 'array',
             'net' => 'decimal:2',
         ];
     }

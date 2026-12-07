@@ -105,9 +105,7 @@
     </div>
 
     <p style="font-size: 8.5px; margin-top: 8px; line-height: 1.45;">
-        PAYE is calculated on the Eswatini Revenue Service annual bands — 20% to E100,000, 25% to E150,000,
-        30% to E200,000 and 33% above — less the E8,200 annual rebate. The employee ENPF contribution is 5%
-        of gross, capped at E215 per month, and is deducted before tax.
+        Figures shown were saved for this payroll month. The employer ENPF share does not reduce take-home pay.
     </p>
 
     <table class="signatures">

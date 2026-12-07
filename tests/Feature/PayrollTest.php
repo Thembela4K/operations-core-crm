@@ -25,7 +25,7 @@ class PayrollTest extends TestCase
 
         // E10,000/month: ENPF capped at 215, taxable 9,785, annual 117,420.
         // Tax = 20,000 + 25% of 17,420 = 24,355; less 8,200 rebate = 16,155; /12.
-        $result = $payroll->compute(10000);
+        $result = $payroll->compute(10000, month: '2026-12');
 
         $this->assertSame(215.00, $result['enpf']);
         $this->assertSame(9785.00, $result['taxable']);
@@ -47,7 +47,7 @@ class PayrollTest extends TestCase
         // E30,000/month: ENPF 215, taxable 29,785, annual 357,420.
         // Tax = 20,000 + 12,500 + 15,000 + 33% of 157,420 (51,948.60) = 99,448.60
         // less 8,200 = 91,248.60, /12 = 7,604.05.
-        $result = app(PayrollService::class)->compute(30000);
+        $result = app(PayrollService::class)->compute(30000, month: '2026-12');
 
         $this->assertSame(7604.05, $result['paye']);
     }
@@ -122,9 +122,9 @@ class PayrollTest extends TestCase
         $payroll = app(PayrollService::class);
 
         // 5% + 5% on earnings capped at E4,300 a month.
-        $this->assertSame(215.00, $payroll->compute(10000)['employer_enpf']);
+        $this->assertSame(215.00, $payroll->compute(10000, month: '2026-12')['employer_enpf']);
         $this->assertSame(150.00, $payroll->compute(3000)['employer_enpf']);
-        $this->assertSame(215.00, $payroll->compute(4300)['employer_enpf']);
+        $this->assertSame(215.00, $payroll->compute(4300, month: '2026-12')['employer_enpf']);
     }
 
     public function test_external_people_are_saved_and_offered_next_time(): void

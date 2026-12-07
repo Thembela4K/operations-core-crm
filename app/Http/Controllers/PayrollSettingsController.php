@@ -9,24 +9,22 @@ use App\Models\User;
 use App\Services\PayrollService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
-/**
- * Deductibles: the rates the director sets — PAYE bands, the rebate, ENPF, and
- * any other deduction with its percentage or amount and who it applies to.
- */
 class PayrollSettingsController extends Controller
 {
     public function index(Request $request, PayrollService $payroll): View
     {
         $this->authorizePayroll($request);
+        $data = $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
+        $month = $data['month'] ?? now()->format('Y-m');
 
         return view('payroll.deductibles', [
-            'bands' => $payroll->bands(),
-            'rebate' => $payroll->rebate(),
-            'enpfRate' => $payroll->enpfRate(),
-            'enpfEmployerRate' => $payroll->enpfEmployerRate(),
-            'enpfCap' => $payroll->enpfEarningsCap(),
+            'month' => $month,
+            'settings' => $payroll->settingsFor($month),
+            'scopes' => PayrollService::SCOPES,
             'rules' => DeductionRule::query()->with(['department', 'user'])->orderBy('name')->get(),
             'departments' => Department::query()->orderBy('name')->get(),
             'staff' => User::query()->where('is_active', true)->orderBy('name')->get(),
@@ -35,69 +33,86 @@ class PayrollSettingsController extends Controller
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, PayrollService $payroll): RedirectResponse
     {
         $this->authorizePayroll($request);
 
+        if (is_array($request->input('bands'))) {
+            $request->merge(['bands' => array_values(array_filter($request->input('bands'), static fn ($band) =>
+                ! is_array($band) || filled($band['up_to'] ?? null) || filled($band['rate'] ?? null)
+            ))]);
+        }
+
         $data = $request->validate([
-            'bands' => ['required', 'array', 'min:1'],
-            'bands.*.up_to' => ['nullable', 'numeric', 'min:0'],
+            'effective_month' => ['nullable', 'date_format:Y-m'],
+            'bands' => ['required', 'array', 'min:1', 'max:12'],
+            'bands.*' => ['required', 'array:up_to,rate'],
+            'bands.*.up_to' => ['nullable', 'numeric', 'gt:0', 'max:9999999999'],
             'bands.*.rate' => ['required', 'numeric', 'min:0', 'max:100'],
-            'rebate' => ['required', 'numeric', 'min:0'],
+            'rebate' => ['required', 'numeric', 'min:0', 'max:9999999999'],
             'enpf_rate' => ['required', 'numeric', 'min:0', 'max:100'],
             'enpf_employer_rate' => ['required', 'numeric', 'min:0', 'max:100'],
-            'enpf_earnings_cap' => ['required', 'numeric', 'min:0'],
+            'enpf_earnings_cap' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
+            'paye_scope' => ['nullable', Rule::in(array_keys(PayrollService::SCOPES))],
+            'enpf_scope' => ['nullable', Rule::in(array_keys(PayrollService::SCOPES))],
         ]);
 
-        $bands = collect($data['bands'])
-            ->filter(fn (array $band): bool => filled($band['rate'] ?? null))
-            ->map(fn (array $band): array => [
-                'up_to' => filled($band['up_to'] ?? null) ? (float) $band['up_to'] : null,
-                'rate' => (float) $band['rate'] / 100,
-            ])
-            ->values()
-            ->all();
+        $bands = [];
+        $lower = 0;
+        $last = count($data['bands']) - 1;
+        foreach ($data['bands'] as $index => $band) {
+            $upper = isset($band['up_to']) ? (float) $band['up_to'] : null;
+            if (($index === $last && $upper !== null) || ($index !== $last && ($upper === null || $upper <= $lower))) {
+                throw ValidationException::withMessages(['bands' => 'Enter band limits in increasing order, and leave only the top band open-ended.']);
+            }
+            $bands[] = ['up_to' => $upper, 'rate' => (float) $band['rate'] / 100];
+            $lower = $upper;
+        }
 
-        PayrollSetting::put('paye_bands', $bands);
-        PayrollSetting::put('rebate', (float) $data['rebate']);
-        PayrollSetting::put('enpf_rate', (float) $data['enpf_rate'] / 100);
-        PayrollSetting::put('enpf_employer_rate', (float) $data['enpf_employer_rate'] / 100);
-        PayrollSetting::put('enpf_earnings_cap', (float) $data['enpf_earnings_cap']);
+        $month = $data['effective_month'] ?? now()->format('Y-m');
+        $previous = $payroll->settingsFor($month);
+        $profiles = (array) PayrollSetting::get('statutory_profiles');
+        $profiles[$month] = [
+            'bands' => $bands,
+            'rebate' => (float) $data['rebate'],
+            'enpf_rate' => (float) $data['enpf_rate'] / 100,
+            'enpf_employer_rate' => (float) $data['enpf_employer_rate'] / 100,
+            'enpf_custom_cap' => isset($data['enpf_earnings_cap']) ? (float) $data['enpf_earnings_cap'] : null,
+            'paye_scope' => $data['paye_scope'] ?? $previous['paye_scope'],
+            'enpf_scope' => $data['enpf_scope'] ?? $previous['enpf_scope'],
+        ];
+        PayrollSetting::put('statutory_profiles', $profiles);
 
-        return back()->with('success', 'Deductible rates updated.');
+        return redirect()->route('payroll.deductibles', ['month' => $month])
+            ->with('success', 'Rates saved from '.$month.'. Finalised payrolls were not changed.');
     }
 
     public function storeRule(Request $request): RedirectResponse
     {
         $this->authorizePayroll($request);
-
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'basis' => ['required', 'in:'.implode(',', array_keys(DeductionRule::BASES))],
-            'value' => ['required', 'numeric', 'min:0'],
-            'applies_to' => ['required', 'in:'.implode(',', array_keys(DeductionRule::TARGETS))],
-            'department_id' => ['nullable', 'exists:departments,id'],
-            'user_id' => ['nullable', 'exists:users,id'],
-            'is_active' => ['nullable', 'boolean'],
+            'basis' => ['required', Rule::in(array_keys(DeductionRule::BASES))],
+            'value' => ['required', 'numeric', 'gt:0', $request->input('basis') === 'percent_gross' ? 'max:100' : 'max:99999999'],
+            'applies_to' => ['required', Rule::in(array_keys(DeductionRule::TARGETS))],
+            'department_id' => ['exclude_unless:applies_to,department', 'required', 'exists:departments,id'],
+            'user_id' => ['exclude_unless:applies_to,employee', 'required', Rule::exists('users', 'id')->where('is_active', true)],
         ]);
+        DeductionRule::query()->create($data + ['is_active' => true]);
 
-        DeductionRule::query()->create($data + ['is_active' => $request->boolean('is_active', true)]);
-
-        return back()->with('success', 'Deduction added.');
+        return back()->with('success', 'Recurring deduction added. It will apply when the next draft is saved.');
     }
 
     public function destroyRule(Request $request, DeductionRule $rule): RedirectResponse
     {
         $this->authorizePayroll($request);
-        $rule->delete();
+        $rule->update(['is_active' => false]);
 
-        return back()->with('success', 'Deduction removed.');
+        return back()->with('success', 'Deduction stopped. Saved payrolls were not changed.');
     }
 
     private function authorizePayroll(Request $request): void
     {
-        if (! $request->user()->canManagePayroll()) {
-            abort(403);
-        }
+        abort_unless($request->user()->canManagePayroll(), 403);
     }
 }

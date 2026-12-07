@@ -30,7 +30,7 @@
                     <th>Employee</th>
                     <th>Position</th>
                     <th class="text-right">Gross</th>
-                    <th class="text-right">ENPF (5%)</th>
+                    <th class="text-right">Employee ENPF</th>
                     <th class="text-right">Employer ENPF</th>
                     <th class="text-right">Taxable</th>
                     <th class="text-right">PAYE</th>
@@ -54,7 +54,15 @@
                         <td class="text-right">E{{ number_format((float) $line->employer_enpf, 2) }}</td>
                         <td class="text-right">E{{ number_format((float) $line->taxable, 2) }}</td>
                         <td class="text-right">E{{ number_format((float) $line->paye, 2) }}</td>
-                        <td class="text-right">E{{ number_format((float) $line->other_deductions, 2) }}</td>
+                        <td class="text-right">
+                            E{{ number_format((float) $line->other_deductions, 2) }}
+                            @foreach($line->automatic_deductions ?? [] as $deduction)
+                                <span class="block text-xs text-neutral-600">{{ $deduction['name'] }}: E{{ number_format($deduction['amount'], 2) }}</span>
+                            @endforeach
+                            @if((float) $line->manual_deductions > 0)
+                                <span class="block text-xs text-neutral-600">One-off: E{{ number_format((float) $line->manual_deductions, 2) }}</span>
+                            @endif
+                        </td>
                         <td class="text-right"><strong>E{{ number_format((float) $line->net, 2) }}</strong></td>
                     </tr>
                 @endforeach
@@ -82,7 +90,6 @@
     @endif
 
     <p class="mt-4 text-xs text-neutral-500">
-        PAYE follows the ERS 2025/26 bands: 20% to E100,000 · 25% to E150,000 · 30% to E200,000 · 33% above,
-        with the E8,200 annual rebate and ENPF deducted before tax.
+        Figures shown were saved for this payroll month. The employer ENPF share does not reduce take-home pay.
     </p>
 @endsection

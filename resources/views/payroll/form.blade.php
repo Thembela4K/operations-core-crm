@@ -11,14 +11,22 @@
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1 class="page-title">{{ $run->exists ? 'Edit Payroll' : 'New Payroll Run' }}</h1>
-            <p class="page-subtitle">{{ $run->reference ?? '' }} — ENPF 5% (capped E215/month) and PAYE on the ERS bands.</p>
+            <p class="page-subtitle">{{ $run->reference ?? '' }} — PAYE, ENPF and recurring deductions follow the rules for the payroll month.</p>
         </div>
-        <a class="btn-secondary" href="{{ route('payroll.index') }}">Back to payroll</a>
+        <div class="flex flex-wrap gap-2">
+            <a class="btn-secondary" href="{{ route('payroll.deductibles', ['month' => $run->period_month?->format('Y-m')]) }}">Deduction rules</a>
+            <a class="btn-secondary" href="{{ route('payroll.index') }}">Back to payroll</a>
+        </div>
     </div>
 
     <form class="panel mt-6 space-y-6" method="POST"
           action="{{ $run->exists ? route('payroll.update', $run) : route('payroll.store') }}">
         @csrf
+        @if($errors->any())
+            <ul role="alert" class="list-disc pl-5 text-sm text-rose-700">
+                @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+            </ul>
+        @endif
         @if($run->exists)
             @method('PUT')
         @endif
@@ -37,7 +45,7 @@
 
         <div>
             <h2 class="section-title">Company Employees</h2>
-            <p class="page-subtitle">Enter the gross amount for whoever is being paid this month. Leave blank to exclude.</p>
+            <p class="page-subtitle">Enter the gross amount for whoever is being paid this month. Leave gross blank to exclude someone. Only enter one-off deductions here; recurring deductions are added automatically.</p>
 
             <div class="mt-4 overflow-x-auto">
                 <table class="data-table">
@@ -45,7 +53,7 @@
                         <tr>
                             <th>Employee</th>
                             <th class="w-36">Gross (E)</th>
-                            <th class="w-36">Other deductions</th>
+                            <th class="w-36">One-off deduction (E)</th>
                             <th>Notes</th>
                         </tr>
                     </thead>
@@ -65,7 +73,13 @@
                                            value="{{ old("employees.{$user->id}.gross", $line->gross ?? '') }}"></td>
                                 <td><input class="input" type="number" step="0.01" min="0"
                                            name="employees[{{ $user->id }}][other_deductions]"
-                                           value="{{ old("employees.{$user->id}.other_deductions", $line->other_deductions ?? '') }}"></td>
+                                           value="{{ old("employees.{$user->id}.other_deductions", $line->manual_deductions ?? '') }}">
+                                    @if($line && $line->manual_deductions === null && (float) $line->other_deductions > 0)
+                                        <span class="block text-xs text-rose-700">Older draft: confirm the one-off amount, or enter 0 if none. Previously saved total: E{{ number_format((float) $line->other_deductions, 2) }}.</span>
+                                    @elseif(!empty($line?->automatic_deductions))
+                                        <span class="block text-xs text-neutral-600">Recurring on last save: E{{ number_format(array_sum(array_column($line->automatic_deductions, 'amount')), 2) }}</span>
+                                    @endif
+                                </td>
                                 <td><input class="input" name="employees[{{ $user->id }}][notes]"
                                            value="{{ old("employees.{$user->id}.notes", $line->notes ?? '') }}"></td>
                             </tr>
@@ -93,7 +107,7 @@
                         <input class="input" name="external[{{ $i }}][name]" placeholder="Full name" value="{{ old("external.{$i}.name", $ext->employee_name ?? '') }}">
                         <input class="input" name="external[{{ $i }}][position]" placeholder="Position / role" value="{{ old("external.{$i}.position", $ext->job_title ?? 'External') }}">
                         <input class="input" type="number" step="0.01" min="0" data-gross name="external[{{ $i }}][gross]" placeholder="Gross" value="{{ old("external.{$i}.gross", $ext->gross ?? '') }}">
-                        <input class="input" type="number" step="0.01" min="0" name="external[{{ $i }}][other_deductions]" placeholder="Deductions" value="{{ old("external.{$i}.other_deductions", $ext->other_deductions ?? '') }}">
+                        <input class="input" type="number" step="0.01" min="0" name="external[{{ $i }}][other_deductions]" placeholder="One-off deduction (E)" value="{{ old("external.{$i}.other_deductions", $ext->manual_deductions ?? $ext->other_deductions ?? '') }}">
                         <input class="input" name="external[{{ $i }}][notes]" placeholder="Notes" value="{{ old("external.{$i}.notes", $ext->notes ?? '') }}">
                     </div>
                 @endfor
@@ -102,7 +116,7 @@
 
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 pt-4">
             <p class="text-sm text-neutral-700">Gross total entered: <strong>E<span data-gross-total>0.00</span></strong>
-                <span class="text-xs text-neutral-500">(PAYE and net are calculated when you save)</span></p>
+                <span class="text-xs text-neutral-500">(Deductions and take-home pay are calculated when you save)</span></p>
             <div class="flex gap-3">
                 <a class="btn-secondary" href="{{ route('payroll.index') }}">Cancel</a>
                 <button class="btn-primary" type="submit">{{ $run->exists ? 'Save Changes' : 'Draft Payroll' }}</button>

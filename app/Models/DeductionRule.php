@@ -10,7 +10,7 @@ class DeductionRule extends Model
 {
     public const BASES = ['percent_gross' => 'Percentage of gross', 'fixed' => 'Fixed amount'];
 
-    public const TARGETS = ['all' => 'Everyone', 'department' => 'One department', 'employee' => 'One employee'];
+    public const TARGETS = ['all' => 'All employees', 'department' => 'One department', 'employee' => 'One employee'];
 
     protected $fillable = ['name', 'basis', 'value', 'applies_to', 'department_id', 'user_id', 'is_active'];
 
