@@ -1,17 +1,107 @@
 @extends('layouts.app')
 
 @section('content')
-    <h1 class="page-title">New Invoice</h1>
-    <p class="page-subtitle">Create an invoice without a quotation or job card.</p>
-    @unless(auth()->user()->canManageFinance())
-        <p class="mt-2 text-sm text-neutral-500">Save a draft here. Front desk issues it and records payments.</p>
-    @endunless
-    <form class="panel mt-6" method="POST" action="{{ route('invoices.store') }}">
+    @php
+        $canIssue = auth()->user()->canManageFinance();
+        $termsValue = old('terms', 'Net 30');
+        $clientId = (int) old('client_id', $invoice->client_id);
+        $selectedClient = $clients->firstWhere('id', $clientId);
+        $extra = old('po_number') || old('ship_to') || old('ship_date') || old('ship_via') || old('invoice_number')
+            || $errors->hasAny(['po_number', 'ship_to', 'ship_date', 'ship_via', 'invoice_number', 'department_id']);
+    @endphp
+    <form class="invoice-editor" method="POST" action="{{ route('invoices.store') }}" data-invoice-editor>
         @csrf
-        @include('invoices.form')
-        <div class="mt-6 flex justify-end gap-3">
+        <input type="hidden" name="status" value="{{ \App\Models\Invoice::STATUS_DRAFT }}">
+        <header class="invoice-editor__header">
+            <div>
+                <a class="invoice-editor__back" href="{{ route('invoices.index') }}">← Invoices</a>
+                <h1>New Invoice</h1>
+            </div>
+            <div class="invoice-editor__balance">
+                <span>Balance due · SZL</span>
+                <strong data-invoice-balance>0.00</strong>
+            </div>
+        </header>
+
+        <section class="invoice-editor__customer" aria-label="Customer and invoice dates">
+            <div>
+                <label>
+                    <span class="label">Customer</span>
+                    <select class="input" name="client_id" required data-invoice-customer>
+                        <option value="">Select a customer</option>
+                        @foreach($clients as $client)
+                            <option value="{{ $client->id }}" data-address="{{ $client->address }}" @selected($clientId === $client->id)>{{ $client->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <span class="label mt-4">Bill To</span>
+                <div class="invoice-editor__bill" data-invoice-bill>{{ $selectedClient ? trim($selectedClient->name."\n".$selectedClient->address) : 'Select a customer to show their billing address.' }}</div>
+            </div>
+            <div class="invoice-editor__dates">
+                <label>
+                    <span class="label">Terms</span>
+                    <select class="input" name="terms" data-invoice-terms>
+                        <option value="">Custom</option>
+                        @foreach($paymentTerms as $label => $days)
+                            <option value="{{ $label }}" data-days="{{ $days }}" @selected($termsValue === $label)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label>
+                    <span class="label">Invoice date</span>
+                    <input class="input" type="date" name="issue_date" value="{{ old('issue_date', $invoice->issue_date?->toDateString()) }}" required data-invoice-date>
+                </label>
+                <label>
+                    <span class="label">Due date</span>
+                    <input class="input" type="date" name="due_date" value="{{ old('due_date', $invoice->due_date?->toDateString()) }}" required data-invoice-due>
+                </label>
+            </div>
+            <details class="invoice-editor__details" @if($extra) open @endif>
+                <summary>More invoice details</summary>
+                <div class="invoice-editor__extras">
+                    <label>
+                        <span class="label">Invoice #</span>
+                        <input class="input" name="invoice_number" maxlength="40" value="{{ old('invoice_number') }}" placeholder="Auto-generated">
+                    </label>
+                    <label>
+                        <span class="label">P.O. No.</span>
+                        <input class="input" name="po_number" maxlength="60" value="{{ old('po_number') }}">
+                    </label>
+                    <label>
+                        <span class="label">Department</span>
+                        <select class="input" name="department_id" @disabled(auth()->user()->isItOfficer())>
+                            <option value="">Unassigned</option>
+                            @foreach($departments as $department)
+                                <option value="{{ $department->id }}" @selected((int) old('department_id', $invoice->department_id) === $department->id)>{{ $department->name }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <label>
+                        <span class="label">Ship date</span>
+                        <input class="input" type="date" name="ship_date" value="{{ old('ship_date') }}">
+                    </label>
+                    <label>
+                        <span class="label">Ship via</span>
+                        <input class="input" name="ship_via" maxlength="60" value="{{ old('ship_via') }}">
+                    </label>
+                    <label>
+                        <span class="label">Ship To</span>
+                        <textarea class="input" rows="2" name="ship_to" placeholder="Leave blank if same as Bill To">{{ old('ship_to') }}</textarea>
+                    </label>
+                </div>
+            </details>
+        </section>
+
+        @include('invoices.create-lines')
+
+        <footer class="invoice-editor__actions">
             <a class="btn-secondary" href="{{ route('invoices.index') }}">Cancel</a>
-            <button class="btn-primary" type="submit">Save Invoice</button>
-        </div>
+            <div>
+                <button class="{{ $canIssue ? 'btn-secondary' : 'invoice-editor__primary' }}" type="submit">Save draft</button>
+                @if($canIssue)
+                    <button class="invoice-editor__primary" type="submit" name="status" value="{{ \App\Models\Invoice::STATUS_ISSUED }}">Save &amp; issue</button>
+                @endif
+            </div>
+        </footer>
     </form>
 @endsection

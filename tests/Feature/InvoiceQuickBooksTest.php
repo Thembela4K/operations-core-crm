@@ -25,7 +25,12 @@ class InvoiceQuickBooksTest extends TestCase
     {
         $this->actingAs($this->admin())->get(route('invoices.create'))
             ->assertOk()
-            ->assertSee('Customer:Job')
+            ->assertSee('Customer')
+            ->assertSee('Add product or service')
+            ->assertSee('Invoice date')
+            ->assertSee('Balance due')
+            ->assertSee('Save draft')
+            ->assertSee('Save &amp; issue', false)
             ->assertSee('P.O. No.')
             ->assertSee('Bill To')
             ->assertSee('Ship To')
@@ -150,7 +155,10 @@ class InvoiceQuickBooksTest extends TestCase
                 'department_id' => $role === User::ROLE_DEPARTMENT_USER ? $it->id : null,
             ]);
             $this->actingAs($actor)->get(route('invoices.index'))->assertOk()->assertSee('New Invoice');
-            $this->get(route('invoices.create'))->assertOk();
+            $form = $this->get(route('invoices.create'))->assertOk()->assertSee('Save draft');
+            if ($role !== User::ROLE_RECEPTION) {
+                $form->assertDontSee('Save &amp; issue', false);
+            }
             $payload = [
                 'client_id' => $client->id,
                 'status' => Invoice::STATUS_DRAFT,

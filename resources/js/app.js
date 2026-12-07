@@ -336,6 +336,8 @@ const reindexLineRows = (wrapper) => {
 
 const syncLineTotals = (wrapper) => {
     const vatRate = Number(wrapper.dataset.vatRate || 15) / 100;
+    const invoiceEditor = wrapper.closest('[data-invoice-editor]');
+    const round = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
     let subtotal = 0;
     let vatTotal = 0;
     let total = 0;
@@ -345,22 +347,25 @@ const syncLineTotals = (wrapper) => {
         const unitPrice = Number(row.querySelector('[data-line-unit-price]')?.value || 0);
         const discount = Number(row.querySelector('[data-line-discount]')?.value || 0);
         const taxable = row.querySelector('[data-line-taxable]')?.checked || false;
-        const gross = quantity * unitPrice;
-        const lineSubtotal = Math.max(0, gross - discount);
-        const lineVat = taxable ? lineSubtotal * vatRate : 0;
+        const gross = invoiceEditor ? round(quantity * unitPrice) : quantity * unitPrice;
+        const net = Math.max(0, gross - discount);
+        const lineSubtotal = invoiceEditor ? round(net) : net;
+        const tax = taxable ? lineSubtotal * vatRate : 0;
+        const lineVat = invoiceEditor ? round(tax) : tax;
         const lineTotal = lineSubtotal + lineVat;
 
         subtotal += lineSubtotal;
         vatTotal += lineVat;
         total += lineTotal;
 
-        row.querySelector('[data-line-total]').textContent = money(lineTotal);
+        row.querySelector('[data-line-total]').textContent = money(invoiceEditor ? lineSubtotal : lineTotal);
         row.querySelector('[data-line-vat]').textContent = `VAT ${money(lineVat)}`;
     });
 
     wrapper.querySelector('[data-lines-subtotal]').textContent = money(subtotal);
     wrapper.querySelector('[data-lines-vat]').textContent = money(vatTotal);
     wrapper.querySelector('[data-lines-total]').textContent = money(total);
+    if (invoiceEditor) invoiceEditor.querySelector('[data-invoice-balance]').textContent = money(total);
 };
 
 const syncAllLineTotals = () => {
@@ -406,6 +411,7 @@ const addLineRow = (wrapper) => {
     body.appendChild(clone);
     reindexLineRows(wrapper);
     syncLineTotals(wrapper);
+    if (wrapper.matches('[data-invoice-lines]')) clone.querySelector('[data-catalog-select]')?.focus();
 };
 
 document.addEventListener('click', (event) => {
@@ -461,12 +467,15 @@ let draggedLineRow = null;
 
 document.addEventListener('dragstart', (event) => {
     draggedLineRow = event.target.closest('[data-line-item-row]');
+    if (draggedLineRow && event.target.matches('[data-line-drag-handle]')) {
+        event.dataTransfer?.setData('text/plain', 'invoice-line');
+    }
 });
 
 document.addEventListener('dragover', (event) => {
     const targetRow = event.target.closest('[data-line-item-row]');
 
-    if (! draggedLineRow || ! targetRow || draggedLineRow === targetRow) {
+    if (! draggedLineRow || ! targetRow || draggedLineRow === targetRow || draggedLineRow.parentNode !== targetRow.parentNode) {
         return;
     }
 
@@ -486,7 +495,35 @@ document.addEventListener('dragend', () => {
     draggedLineRow = null;
 });
 
+const setupInvoiceEditor = (form) => {
+    const customer = form.querySelector('[data-invoice-customer]');
+    const bill = form.querySelector('[data-invoice-bill]');
+    const terms = form.querySelector('[data-invoice-terms]');
+    const invoiceDate = form.querySelector('[data-invoice-date]');
+    const due = form.querySelector('[data-invoice-due]');
+
+    customer.addEventListener('change', () => {
+        const option = customer.selectedOptions[0];
+        bill.textContent = option?.value
+            ? [option.textContent.trim(), option.dataset.address].filter(Boolean).join('\n')
+            : 'Select a customer to show their billing address.';
+    });
+
+    const updateDueDate = () => {
+        due.min = invoiceDate.value;
+        const days = terms.selectedOptions[0]?.dataset.days;
+        if (days === undefined || !invoiceDate.value) return;
+        const date = new Date(invoiceDate.value + 'T00:00:00Z');
+        date.setUTCDate(date.getUTCDate() + Number(days));
+        due.value = date.toISOString().slice(0, 10);
+    };
+    due.min = invoiceDate.value;
+    terms.addEventListener('change', updateDueDate);
+    invoiceDate.addEventListener('change', updateDueDate);
+};
+
 document.addEventListener('DOMContentLoaded', () => {
     syncAllRequisitionTotals();
     syncAllLineTotals();
+    document.querySelectorAll('[data-invoice-editor]').forEach(setupInvoiceEditor);
 });
