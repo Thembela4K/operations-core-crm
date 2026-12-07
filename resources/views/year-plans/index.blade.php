@@ -32,10 +32,12 @@
                             <td>{{ $plan->target_date?->format('d M Y') ?? '—' }}</td>
                             <td>{{ $plan->status }}</td>
                             <td class="text-right">
+                                @if($canEdit)
                                 <form method="POST" action="{{ route('year-plans.destroy', $plan) }}" onsubmit="return confirm('Remove this item?')">
                                     @csrf @method('DELETE')
                                     <button class="link" type="submit">Remove</button>
                                 </form>
+                                @endif
                             </td>
                         </tr>
                     @empty
@@ -44,6 +46,7 @@
                 </tbody>
             </table>
 
+            @if($canEdit)
             <form class="mt-3 border-t border-neutral-200 pt-3" method="POST" action="{{ route('year-plans.store') }}">
                 @csrf
                 <input type="hidden" name="year" value="{{ $year }}">
@@ -58,6 +61,7 @@
                     <button class="btn-secondary" type="submit">Add</button>
                 </div>
             </form>
+            @endif
         </section>
     @endforeach
 @endsection

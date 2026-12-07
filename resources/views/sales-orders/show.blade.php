@@ -11,7 +11,7 @@
             @if($order->canAcceptJobCards())
                 <a class="btn-primary" href="{{ route('job-cards.create', ['sales_order_id' => $order->id]) }}">New Job Card</a>
             @endif
-            @if(auth()->user()->canManage() || auth()->user()->canDraftFinance())
+            @if($canEdit)
                 <a class="btn-secondary" href="{{ route('sales-orders.edit', $order) }}">Edit Order</a>
             @endif
         </div>

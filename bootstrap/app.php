@@ -17,7 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ImportOldCrmDataCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [\App\Http\Middleware\ReadOnlyRole::class]);
+        $middleware->web(append: [
+            \App\Http\Middleware\EnsureActiveUser::class,
+            \App\Http\Middleware\ReadOnlyRole::class,
+        ]);
 
         $middleware->alias([
             'role' => EnsureRole::class,

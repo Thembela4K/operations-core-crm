@@ -32,6 +32,7 @@ class OperationsAssistantTest extends TestCase
         parent::setUp();
 
         config()->set('services.assistant_ai.nvidia.api_key', null);
+        config()->set('services.assistant_ai.remote_crm_sharing', false);
     }
 
     protected function tearDown(): void
@@ -39,6 +40,90 @@ class OperationsAssistantTest extends TestCase
         Carbon::setTestNow();
 
         parent::tearDown();
+    }
+
+    public function test_remote_fallback_keeps_crm_context_local_without_explicit_sharing(): void
+    {
+        $this->configureAi(['reply' => 'Unexpected remote reply', 'action' => null]);
+        config()->set('services.assistant_ai.remote_crm_sharing', false);
+        $user = $this->user('Staff Reader', User::ROLE_BUSINESS_ADMIN);
+
+        $this->actingAs($user)->postJson(route('assistant.message'), [
+            'message' => 'help me think through a better follow-up process',
+        ])->assertOk()->assertJsonPath('action', null)
+            ->assertJsonPath('reply', 'MIS is using local records only. Try a specific CRM question or ask me to open a section.');
+        Http::assertNothingSent();
+    }
+
+    public function test_remote_opt_in_does_not_incorporate_indexed_document_text(): void
+    {
+        $this->configureAi(['reply' => 'Safe summary', 'action' => null]);
+        $user = $this->user('Staff Reader', User::ROLE_BUSINESS_ADMIN);
+        $provider = app(\App\Services\Assistant\RemoteAssistantProvider::class);
+        $provider->complete($user, [['role' => 'user', 'content' => 'summarise recent files']], [
+            'records' => ['documents' => [['title' => 'Shared Title', 'indexed_text' => 'local-only text marker']]],
+        ]);
+
+        Http::assertSent(fn ($request): bool => str_contains($request->body(), 'Shared Title')
+            && ! str_contains($request->body(), 'local-only text marker'));
+    }
+
+    public function test_restricted_sections_are_not_sent_to_crm_context_or_navigation(): void
+    {
+        Http::fake();
+        $user = $this->user('Department Reader', User::ROLE_DEPARTMENT_USER, $this->department('MIS Department'));
+        $context = app(\App\Services\Assistant\AssistantCrmContextService::class)->build($user);
+        foreach (['sales_quotations', 'invoices', 'job_cards', 'delivery_notes'] as $section) {
+            $this->assertArrayNotHasKey($section, $context['counts']);
+            $this->assertArrayNotHasKey($section, $context['records']);
+            $this->assertNotContains($section, $context['supported_actions']['navigate']['modules']);
+        }
+        $this->actingAs($user)->postJson(route('assistant.message'), [
+            'message' => 'open sales quotations',
+        ])->assertOk()->assertJsonPath('action', null)
+            ->assertJsonPath('reply', 'This section is not available to your account.');
+        Http::assertNothingSent();
+    }
+
+    public function test_access_to_shared_documents_is_explicit_and_unknown_parents_are_denied(): void
+    {
+        $user = $this->user('Department Reader', User::ROLE_DEPARTMENT_USER);
+        $access = app(\App\Services\Assistant\AssistantAccessService::class);
+        $shared = new Document(['is_company_document' => true]);
+        $unknown = new Document();
+        $unknown->setRelation('documentable', $user);
+
+        $this->assertTrue($access->canAccessDocument($user, $shared));
+        $this->assertFalse($access->canAccessDocument($user, $unknown));
+    }
+
+    public function test_direct_sales_attachment_shares_the_sales_department_boundary(): void
+    {
+        $department = $this->department('GIS Department');
+        $user = $this->user('Department Reader', User::ROLE_DEPARTMENT_USER, $department);
+        $client = Client::query()->create(['client_code' => 'CL-ACCESS', 'name' => 'Test Client', 'is_active' => true]);
+        $quotation = SalesQuotation::query()->create([
+            'client_id' => $client->id,
+            'department_id' => $department->id,
+            'created_by' => $user->id,
+            'quotation_number' => 'QUOTE-ACCESS',
+            'title' => 'Private Sales Quote',
+            'status' => SalesQuotation::STATUS_DRAFT,
+            'issue_date' => now()->toDateString(),
+            'valid_until' => now()->addMonth()->toDateString(),
+        ]);
+        $document = $quotation->documents()->create([
+            'category' => Document::CATEGORY_GENERATED_PDF,
+            'original_name' => 'Sales private file.pdf',
+            'stored_name' => 'sales-access-test.pdf',
+            'path' => 'documents/sales-access-test.pdf',
+            'mime_type' => 'application/pdf',
+            'size' => 100,
+            'uploaded_by' => $user->id,
+        ]);
+
+        $this->actingAs($user)->get(route('documents.index'))->assertOk()->assertDontSee('Sales private file.pdf');
+        $this->get(route('documents.download', $document))->assertForbidden();
     }
 
     public function test_guest_cannot_use_assistant(): void
@@ -50,6 +135,7 @@ class OperationsAssistantTest extends TestCase
 
     public function test_assistant_returns_clear_message_when_ai_is_not_configured_for_open_ended_prompt(): void
     {
+        config()->set('services.assistant_ai.remote_crm_sharing', true);
         $user = $this->user('Thembela Mthimkhulu', User::ROLE_DEPARTMENT_USER);
 
         $response = $this->actingAs($user)->postJson(route('assistant.message'), [
@@ -170,8 +256,8 @@ class OperationsAssistantTest extends TestCase
     public function test_assistant_answers_core_count_questions_locally(): void
     {
         $this->configureAiTimeout();
-        $department = $this->department('MIS Department');
-        $user = $this->user('Admin User', User::ROLE_BUSINESS_ADMIN, $department);
+        $department = $this->department('Sales Department');
+        $user = $this->user('Director', User::ROLE_DIRECTOR, $department);
         $client = Client::query()->create([
             'client_code' => 'CLT-001',
             'name' => 'Acme Client',
@@ -321,7 +407,7 @@ class OperationsAssistantTest extends TestCase
     public function test_assistant_handles_direct_navigation_locally(): void
     {
         $this->configureAiTimeout();
-        $user = $this->user('Admin User', User::ROLE_BUSINESS_ADMIN);
+        $user = $this->user('Finance User', User::ROLE_RECEPTION);
 
         $response = $this->actingAs($user)->postJson(route('assistant.message'), [
             'message' => 'open unpaid invoices',
@@ -581,7 +667,9 @@ class OperationsAssistantTest extends TestCase
         ];
 
         foreach ($cases as $message => $urlPart) {
-            $response = $this->actingAs($user)->postJson(route('assistant.message'), [
+            $viewer = $urlPart === '/approvals'
+                ? $this->user('Approvals Director', User::ROLE_DIRECTOR) : $user;
+            $response = $this->actingAs($viewer)->postJson(route('assistant.message'), [
                 'message' => $message,
             ])->assertOk();
 
@@ -595,8 +683,8 @@ class OperationsAssistantTest extends TestCase
     public function test_assistant_uses_local_finance_answer_when_remote_ai_times_out(): void
     {
         $this->configureAiTimeout();
-        $department = $this->department('MIS Department');
-        $user = $this->user('Admin User', User::ROLE_BUSINESS_ADMIN, $department);
+        $department = $this->department('Sales Department');
+        $user = $this->user('Director', User::ROLE_DIRECTOR, $department);
         $client = Client::query()->create([
             'client_code' => 'CLT-001',
             'name' => 'Acme Client',
@@ -802,6 +890,7 @@ class OperationsAssistantTest extends TestCase
     {
         config()->set('services.assistant_ai.provider', 'nvidia');
         config()->set('services.assistant_ai.remote_enabled', true);
+        config()->set('services.assistant_ai.remote_crm_sharing', true);
         config()->set('services.assistant_ai.nvidia.api_key', 'testing-key');
         config()->set('services.assistant_ai.nvidia.base_url', 'https://integrate.api.nvidia.com/v1');
         config()->set('services.assistant_ai.nvidia.model', 'nvidia/nemotron-3.5-bolt-e4b');
@@ -820,6 +909,7 @@ class OperationsAssistantTest extends TestCase
     {
         config()->set('services.assistant_ai.provider', 'nvidia');
         config()->set('services.assistant_ai.remote_enabled', true);
+        config()->set('services.assistant_ai.remote_crm_sharing', true);
         config()->set('services.assistant_ai.nvidia.api_key', 'testing-key');
         config()->set('services.assistant_ai.nvidia.base_url', 'https://integrate.api.nvidia.com/v1');
 

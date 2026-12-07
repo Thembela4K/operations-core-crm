@@ -1,7 +1,15 @@
 @extends('layouts.app')
 
 @section('content')
-    <h1 class="page-title">Edit Expense</h1>
+    <h1 class="page-title">{{ $financiallyLocked ? 'Expense & Receipts' : 'Edit Expense' }}</h1>
+    @if($financiallyLocked)
+        <section class="panel mt-6">
+            <h2 class="section-title">{{ $expense->expense_number }} — {{ $expense->payee }}</h2>
+            <p class="mt-2">{{ $expense->status }} · E{{ number_format((float) $expense->total_amount, 2) }}</p>
+            <p class="page-subtitle mt-2">This expense is locked to preserve the financial record. You can still add and review receipts.</p>
+            <a class="link mt-3 inline-block" href="{{ route('expenses.index') }}">Back to expenses</a>
+        </section>
+    @else
     <form class="panel mt-6" method="POST" action="{{ route('expenses.update', $expense) }}">
         @csrf
         @method('PUT')
@@ -11,6 +19,7 @@
             <button class="btn-primary" type="submit">Save Expense</button>
         </div>
     </form>
+    @endif
 
     <section class="panel mt-6">
         <h2 class="section-title">Receipt Documents</h2>

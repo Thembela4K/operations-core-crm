@@ -42,6 +42,8 @@ return [
     'assistant_ai' => [
         'provider' => env('AI_PROVIDER', 'nvidia'),
         'remote_enabled' => filter_var(env('AI_REMOTE_ENABLED', true), FILTER_VALIDATE_BOOL),
+        // Separate opt-in: the external provider receives CRM context and conversation history.
+        'remote_crm_sharing' => filter_var(env('AI_REMOTE_CRM_SHARING', false), FILTER_VALIDATE_BOOL),
         'context_record_limit' => (int) env('AI_CONTEXT_RECORD_LIMIT', 60),
         'nvidia' => [
             'base_url' => env('NVIDIA_API_BASE_URL', 'https://integrate.api.nvidia.com/v1'),

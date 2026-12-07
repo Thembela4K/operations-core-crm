@@ -170,6 +170,8 @@ class RequisitionController extends Controller
         $submit = $request->input('action') === 'submit';
 
         DB::transaction(function () use ($request, $requisition, $data, $items, $submit): void {
+            $requisition = Requisition::query()->lockForUpdate()->findOrFail($requisition->id);
+            $this->authorizeEdit($request, $requisition);
             if ($submit) {
                 $data['status'] = Requisition::STATUS_SUBMITTED;
                 $data['submitted_at'] = $requisition->submitted_at ?: now();
@@ -200,20 +202,33 @@ class RequisitionController extends Controller
             abort(403);
         }
 
-        $requisition->delete();
+        $deleted = DB::transaction(function () use ($requisition): bool {
+            $current = Requisition::query()->lockForUpdate()->findOrFail($requisition->id);
 
-        return redirect()->route('requisitions.index')->with('success', 'Requisition deleted.');
+            if (! in_array($current->status, [Requisition::STATUS_DRAFT, Requisition::STATUS_CANCELLED, Requisition::STATUS_REJECTED], true)
+                || Expense::query()->where('requisition_id', $current->id)->exists()) {
+                return false;
+            }
+
+            return $current->delete();
+        });
+
+        return $deleted
+            ? redirect()->route('requisitions.index')->with('success', 'Requisition deleted.')
+            : back()->with('warning', 'Only draft, cancelled or rejected requisitions without expenses can be deleted.');
     }
 
     public function submit(Request $request, Requisition $requisition, RequisitionEmailService $emails, CrmNotificationService $notifications, AuditLogService $audit): RedirectResponse
     {
-        $this->authorizeEdit($request, $requisition);
-
-        $requisition->update([
-            'status' => Requisition::STATUS_SUBMITTED,
-            'submitted_at' => $requisition->submitted_at ?: now(),
-            'decision_notes' => null,
-        ]);
+        DB::transaction(function () use ($request, $requisition): void {
+            $current = Requisition::query()->lockForUpdate()->findOrFail($requisition->id);
+            $this->authorizeEdit($request, $current);
+            $current->update([
+                'status' => Requisition::STATUS_SUBMITTED,
+                'submitted_at' => $current->submitted_at ?: now(),
+                'decision_notes' => null,
+            ]);
+        });
 
         $emails->notifySubmitted($requisition->fresh(['department', 'requester', 'items']));
         $notifications->notifyApprovers('requisition_submitted', "Requisition {$requisition->requisition_number} submitted", $requisition->title, route('requisitions.show', $requisition));
@@ -228,14 +243,22 @@ class RequisitionController extends Controller
             abort(403);
         }
 
-        if (! in_array($requisition->status, [Requisition::STATUS_SUBMITTED, Requisition::STATUS_IN_REVIEW], true)) {
+        $changed = DB::transaction(function () use ($requisition): bool {
+            $current = Requisition::query()->lockForUpdate()->findOrFail($requisition->id);
+
+            if (! in_array($current->status, [Requisition::STATUS_SUBMITTED, Requisition::STATUS_IN_REVIEW], true)) {
+                return false;
+            }
+
+            return $current->update([
+                'status' => Requisition::STATUS_IN_REVIEW,
+                'reviewed_at' => $current->reviewed_at ?: now(),
+            ]);
+        });
+
+        if (! $changed) {
             return back()->with('warning', 'Only submitted requisitions can be marked in review.');
         }
-
-        $requisition->update([
-            'status' => Requisition::STATUS_IN_REVIEW,
-            'reviewed_at' => $requisition->reviewed_at ?: now(),
-        ]);
 
         return back()->with('success', 'Requisition marked in review.');
     }
@@ -246,18 +269,26 @@ class RequisitionController extends Controller
             abort(403);
         }
 
-        if (! in_array($requisition->status, [Requisition::STATUS_SUBMITTED, Requisition::STATUS_IN_REVIEW], true)) {
+        $data = $request->validate(['decision_notes' => ['nullable', 'string']]);
+        $changed = DB::transaction(function () use ($requisition, $request, $data): bool {
+            $current = Requisition::query()->lockForUpdate()->findOrFail($requisition->id);
+
+            if (! in_array($current->status, [Requisition::STATUS_SUBMITTED, Requisition::STATUS_IN_REVIEW], true)) {
+                return false;
+            }
+
+            return $current->update([
+                'status' => Requisition::STATUS_APPROVED,
+                'approved_by' => $request->user()->id,
+                'decision_notes' => $data['decision_notes'] ?? null,
+                'approved_at' => now(),
+                'rejected_at' => null,
+            ]);
+        });
+
+        if (! $changed) {
             return back()->with('warning', 'Only submitted or in-review requisitions can be approved.');
         }
-
-        $data = $request->validate(['decision_notes' => ['nullable', 'string']]);
-        $requisition->update([
-            'status' => Requisition::STATUS_APPROVED,
-            'approved_by' => $request->user()->id,
-            'decision_notes' => $data['decision_notes'] ?? null,
-            'approved_at' => now(),
-            'rejected_at' => null,
-        ]);
 
         $emails->notifyDecision($requisition->fresh(['department', 'requester', 'items']), 'Approved', 'Your requisition has been approved and is ready for funds release.');
         if ($requisition->requester) {
@@ -274,18 +305,26 @@ class RequisitionController extends Controller
             abort(403);
         }
 
-        if (! in_array($requisition->status, [Requisition::STATUS_SUBMITTED, Requisition::STATUS_IN_REVIEW], true)) {
+        $data = $request->validate(['decision_notes' => ['required', 'string']]);
+        $changed = DB::transaction(function () use ($requisition, $request, $data): bool {
+            $current = Requisition::query()->lockForUpdate()->findOrFail($requisition->id);
+
+            if (! in_array($current->status, [Requisition::STATUS_SUBMITTED, Requisition::STATUS_IN_REVIEW], true)) {
+                return false;
+            }
+
+            return $current->update([
+                'status' => Requisition::STATUS_REJECTED,
+                'approved_by' => $request->user()->id,
+                'decision_notes' => $data['decision_notes'],
+                'rejected_at' => now(),
+                'approved_at' => null,
+            ]);
+        });
+
+        if (! $changed) {
             return back()->with('warning', 'Only submitted or in-review requisitions can be rejected.');
         }
-
-        $data = $request->validate(['decision_notes' => ['required', 'string']]);
-        $requisition->update([
-            'status' => Requisition::STATUS_REJECTED,
-            'approved_by' => $request->user()->id,
-            'decision_notes' => $data['decision_notes'],
-            'rejected_at' => now(),
-            'approved_at' => null,
-        ]);
 
         $emails->notifyDecision($requisition->fresh(['department', 'requester', 'items']), 'Rejected', 'Your requisition has been rejected. Review the decision notes in the CRM.');
         if ($requisition->requester) {
@@ -309,22 +348,34 @@ class RequisitionController extends Controller
             abort(403);
         }
 
-        if ($requisition->status !== Requisition::STATUS_APPROVED) {
-            return back()->with('warning', 'Only approved requisitions can have funds released.');
-        }
-
         $data = $request->validate(['release_notes' => ['nullable', 'string']]);
 
-        DB::transaction(function () use ($request, $requisition, $data, $numbers, $accounting): void {
-            $requisition->update([
+        $blocked = DB::transaction(function () use ($request, $requisition, $data, $numbers, $accounting): ?string {
+            $current = Requisition::query()->lockForUpdate()->findOrFail($requisition->id);
+
+            if ($current->status !== Requisition::STATUS_APPROVED) {
+                return 'Only approved requisitions can have funds released.';
+            }
+
+            if (Expense::query()->where('requisition_id', $current->id)->lockForUpdate()->first(['id'])) {
+                return 'An expense already exists for this requisition. Reconcile it before releasing funds.';
+            }
+
+            $current->update([
                 'status' => Requisition::STATUS_FUNDS_RELEASED,
                 'released_by' => $request->user()->id,
-                'release_notes' => $data['release_notes'] ?? $requisition->release_notes,
+                'release_notes' => $data['release_notes'] ?? $current->release_notes,
                 'funds_released_at' => now(),
             ]);
 
-            $this->recordRequisitionExpense($requisition->fresh(['items', 'supplier']), $request->user(), $numbers, $accounting);
+            $this->recordRequisitionExpense($current->load(['items', 'supplier']), $request->user(), $numbers, $accounting);
+
+            return null;
         });
+
+        if ($blocked !== null) {
+            return back()->with('warning', $blocked);
+        }
 
         $emails->notifyDecision($requisition->fresh(['department', 'requester', 'items']), 'Funds Released', 'Your approved requisition has been marked as funds released.');
         if ($requisition->requester) {
@@ -341,11 +392,20 @@ class RequisitionController extends Controller
             abort(403);
         }
 
-        if (in_array($requisition->status, [Requisition::STATUS_APPROVED, Requisition::STATUS_FUNDS_RELEASED], true)) {
+        $changed = DB::transaction(function () use ($requisition, $request): bool {
+            $current = Requisition::query()->lockForUpdate()->findOrFail($requisition->id);
+            abort_unless($this->canMutateOwnDepartment($request, $current) || $request->user()->canAdministerRequisitions(), 403);
+
+            if (in_array($current->status, [Requisition::STATUS_APPROVED, Requisition::STATUS_FUNDS_RELEASED], true)) {
+                return false;
+            }
+
+            return $current->update(['status' => Requisition::STATUS_CANCELLED]);
+        });
+
+        if (! $changed) {
             return back()->with('warning', 'Approved or funds-released requisitions cannot be cancelled.');
         }
-
-        $requisition->update(['status' => Requisition::STATUS_CANCELLED]);
 
         return back()->with('success', 'Requisition cancelled.');
     }

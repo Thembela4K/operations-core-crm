@@ -60,6 +60,12 @@ class Expense extends Model
         ];
     }
 
+    public function isFinanciallyLocked(): bool
+    {
+        return $this->status === 'Paid' || $this->requisition_id !== null
+            || JournalEntry::query()->where('source_type', self::class)->where('source_id', $this->id)->exists();
+    }
+
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);

@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\SalesQuotation;
 use App\Models\SalesQuotationItem;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class FinanceCalculatorService
 {
@@ -76,18 +77,36 @@ class FinanceCalculatorService
             'amount_paid' => $amountPaid,
             'balance_due' => $balance,
             'status' => $status,
-            'paid_at' => $balance <= 0 && $total > 0 ? now() : null,
+            'paid_at' => $balance <= 0 && $total > 0 ? ($invoice->paid_at ?? now()) : null,
         ]);
     }
 
-    public function recordPayment(Invoice $invoice, array $data): Payment
+    public function recordPayment(Invoice $invoice, array $data, FinanceNumberService $numbers): Payment
     {
-        return DB::transaction(function () use ($invoice, $data): Payment {
-            $payment = $invoice->payments()->create($data);
-            $this->refreshInvoiceTotals($invoice);
+        return DB::transaction(function () use ($invoice, $data, $numbers): Payment {
+            $locked = Invoice::query()->lockForUpdate()->findOrFail($invoice->id);
+            abort_unless($locked->canRecordPayment(), 403, 'This invoice cannot accept another payment.');
+
+            $amount = round((float) $data['amount'], 2);
+            $remaining = round((float) $locked->total - (float) $locked->payments()->sum('amount'), 2);
+            if ($amount <= 0 || $amount > $remaining) {
+                throw ValidationException::withMessages(['amount' => 'Enter a payment greater than zero and no more than the remaining balance.']);
+            }
+
+            $reference = trim((string) ($data['reference'] ?? ''));
+            if ($reference !== '' && $locked->payments()->where('reference', $reference)->exists()) {
+                throw ValidationException::withMessages(['reference' => 'This payment reference is already recorded for the invoice.']);
+            }
+
+            $payment = $locked->payments()->create(array_merge($data, [
+                'amount' => $amount,
+                'reference' => $reference === '' ? null : $reference,
+                'payment_number' => $numbers->paymentNumber(),
+            ]));
+            $this->refreshInvoiceTotals($locked);
 
             return $payment;
-        });
+        }, 3);
     }
 
     public function quotationItemsForInvoice(SalesQuotation $quotation): array

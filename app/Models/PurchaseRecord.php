@@ -61,6 +61,12 @@ class PurchaseRecord extends Model
         ];
     }
 
+    public function isFinanciallyLocked(): bool
+    {
+        return $this->status === self::STATUS_RECEIVED
+            || JournalEntry::query()->where('source_type', self::class)->where('source_id', $this->id)->exists();
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(PurchaseRecordItem::class)->orderBy('position');

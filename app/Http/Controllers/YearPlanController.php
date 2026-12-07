@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Models\YearPlan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,6 +20,7 @@ class YearPlanController extends Controller
 
         return view('year-plans.index', [
             'year' => $year,
+            'canEdit' => $this->canEdit($request->user()),
             'plans' => YearPlan::query()
                 ->where('year', $year)
                 ->orderBy('category')
@@ -31,6 +33,7 @@ class YearPlanController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        abort_unless($this->canEdit($request->user()), 403);
         $data = $this->validated($request);
         YearPlan::query()->create($data + ['created_by' => $request->user()->id]);
 
@@ -39,13 +42,15 @@ class YearPlanController extends Controller
 
     public function update(Request $request, YearPlan $yearPlan): RedirectResponse
     {
+        abort_unless($this->canEdit($request->user()), 403);
         $yearPlan->update($this->validated($request));
 
         return back()->with('success', 'Year plan item updated.');
     }
 
-    public function destroy(YearPlan $yearPlan): RedirectResponse
+    public function destroy(Request $request, YearPlan $yearPlan): RedirectResponse
     {
+        abort_unless($this->canEdit($request->user()), 403);
         $yearPlan->delete();
 
         return back()->with('success', 'Year plan item removed.');
@@ -54,6 +59,11 @@ class YearPlanController extends Controller
     /**
      * @return array<string, mixed>
      */
+    private function canEdit(User $user): bool
+    {
+        return in_array($user->role, [User::ROLE_DIRECTOR, User::ROLE_BUSINESS_ADMIN], true);
+    }
+
     private function validated(Request $request): array
     {
         $data = $request->validate([

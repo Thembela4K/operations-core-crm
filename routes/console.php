@@ -92,14 +92,16 @@ Artisan::command('crm:send-daily-notifications', function (): int {
             $count += $notifications->notifyApprovers('invoice_due', "Invoice {$invoice->invoice_number} is due or overdue", 'Outstanding balance E'.$invoice->balance_due, route('invoices.show', $invoice));
         });
 
-    AttendanceRecord::query()
-        ->with('user')
-        ->whereDate('work_date', now()->subDay()->toDateString())
-        ->whereNull('out_time')
-        ->get()
-        ->each(function (AttendanceRecord $record) use (&$count, $notifications): void {
-            $count += $notifications->notifyApprovers('attendance_exception', "Attendance exception for {$record->user->name}", 'Clock-out is missing.', route('attendance.index'));
-        });
+    if (\Illuminate\Support\Facades\Route::has('attendance.index')) {
+        AttendanceRecord::query()
+            ->with('user')
+            ->whereDate('work_date', now()->subDay()->toDateString())
+            ->whereNull('out_time')
+            ->get()
+            ->each(function (AttendanceRecord $record) use (&$count, $notifications): void {
+                $count += $notifications->notifyApprovers('attendance_exception', "Attendance exception for {$record->user->name}", 'Clock-out is missing.', route('attendance.index'));
+            });
+    }
 
     $this->info("{$count} CRM notifications created.");
 
@@ -133,6 +135,11 @@ Schedule::command('crm:send-daily-notifications')->dailyAt('08:15');
 | both, and each reminder is sent at most once per employee per day.
 */
 Artisan::command('attendance:remind {--force}', function (): int {
+    if (! \Illuminate\Support\Facades\Route::has('attendance.index')) {
+        $this->info('Attendance is disabled; no reminders sent.');
+
+        return self::SUCCESS;
+    }
     $reminders = app(AttendanceReminderService::class);
     $notifications = app(CrmNotificationService::class);
     $date = now();

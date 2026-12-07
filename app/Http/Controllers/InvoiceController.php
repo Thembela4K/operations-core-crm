@@ -71,9 +71,14 @@ class InvoiceController extends Controller
         $data['invoice_number'] = ($data['invoice_number'] ?? null) ?: $numbers->invoiceNumber();
         $data['amount_paid'] = 0;
 
-        $invoice = DB::transaction(function () use ($data, $items, $calculator): Invoice {
+        $invoice = DB::transaction(function () use ($data, $items, $calculator, $accounting, $request): Invoice {
             $invoice = Invoice::query()->create($data);
             $calculator->syncInvoiceItems($invoice, $items);
+
+            if ($data['status'] === Invoice::STATUS_ISSUED) {
+                $invoice->update(['issued_at' => now()]);
+                $accounting->postInvoice($invoice, $request->user());
+            }
 
             return $invoice->fresh(['items']);
         });
@@ -83,11 +88,6 @@ class InvoiceController extends Controller
             $documents->invoice($invoice);
         } catch (\Throwable $e) {
             report($e);
-        }
-
-        if ($invoice->status === Invoice::STATUS_ISSUED) {
-            $invoice->update(['issued_at' => $invoice->issued_at ?: now()]);
-            $accounting->postInvoice($invoice, $request->user());
         }
 
         return redirect()->route('invoices.show', $invoice)->with('success', 'Invoice '.$invoice->invoice_number.' created.');
@@ -108,9 +108,7 @@ class InvoiceController extends Controller
     {
         $this->authorizeManage($request);
 
-        if (! in_array($invoice->status, [Invoice::STATUS_DRAFT, Invoice::STATUS_ISSUED], true)) {
-            abort(403);
-        }
+        abort_unless($invoice->canEditDraft(), 403, 'Only an unposted draft invoice can be edited.');
 
         return view('invoices.edit', [
             'invoice' => $invoice->load('items'),
@@ -122,21 +120,26 @@ class InvoiceController extends Controller
         ]);
     }
 
-    public function update(Request $request, Invoice $invoice, FinanceCalculatorService $calculator): RedirectResponse
+    public function update(Request $request, Invoice $invoice, FinanceCalculatorService $calculator, AccountingService $accounting): RedirectResponse
     {
         $this->authorizeManage($request);
 
-        if (! in_array($invoice->status, [Invoice::STATUS_DRAFT, Invoice::STATUS_ISSUED], true)) {
-            abort(403);
-        }
+        abort_unless($invoice->canEditDraft(), 403, 'Only an unposted draft invoice can be edited.');
 
         $data = $this->validated($request, $invoice);
         $items = $this->validatedItems($request);
 
-        DB::transaction(function () use ($invoice, $data, $items, $calculator): void {
-            $invoice->update($data);
-            $calculator->syncInvoiceItems($invoice, $items);
-        });
+        DB::transaction(function () use ($invoice, $data, $items, $calculator, $accounting, $request): void {
+            $locked = Invoice::query()->lockForUpdate()->findOrFail($invoice->id);
+            abort_unless($locked->canEditDraft(), 403, 'Only an unposted draft invoice can be edited.');
+            $locked->update($data);
+            $calculator->syncInvoiceItems($locked, $items);
+
+            if ($data['status'] === Invoice::STATUS_ISSUED) {
+                $locked->update(['issued_at' => now()]);
+                $accounting->postInvoice($locked, $request->user());
+            }
+        }, 3);
 
         return redirect()->route('invoices.show', $invoice)->with('success', 'Invoice updated.');
     }
@@ -144,7 +147,11 @@ class InvoiceController extends Controller
     public function destroy(Request $request, Invoice $invoice): RedirectResponse
     {
         $this->authorizeManage($request);
-        $invoice->delete();
+        DB::transaction(function () use ($invoice): void {
+            $locked = Invoice::query()->lockForUpdate()->findOrFail($invoice->id);
+            abort_unless($locked->canDiscardDraft(), 403, 'Only an unposted draft with no source document can be deleted.');
+            $locked->delete();
+        }, 3);
 
         return redirect()->route('invoices.index')->with('success', 'Invoice deleted.');
     }
@@ -153,13 +160,12 @@ class InvoiceController extends Controller
     {
         $this->authorizeManage($request);
 
-        $invoice->update([
-            'status' => Invoice::STATUS_ISSUED,
-            'issued_at' => $invoice->issued_at ?: now(),
-        ]);
-
-        // Post to the ledger. No-op until the chart of accounts is configured.
-        $accounting->postInvoice($invoice);
+        DB::transaction(function () use ($invoice, $request, $accounting): void {
+            $locked = Invoice::query()->lockForUpdate()->findOrFail($invoice->id);
+            abort_unless($locked->canEditDraft(), 403, 'Only an unposted draft invoice can be issued.');
+            $locked->update(['status' => Invoice::STATUS_ISSUED, 'issued_at' => now()]);
+            $accounting->postInvoice($locked, $request->user());
+        }, 3);
 
         return back()->with('success', 'Invoice issued.');
     }
@@ -168,10 +174,14 @@ class InvoiceController extends Controller
     {
         $this->authorizeManage($request);
 
-        $invoice->update([
-            'status' => Invoice::STATUS_SENT,
-            'sent_at' => $invoice->sent_at ?: now(),
-        ]);
+        DB::transaction(function () use ($invoice): void {
+            $locked = Invoice::query()->lockForUpdate()->findOrFail($invoice->id);
+            abort_unless($locked->canMarkSent(), 403, 'Only an issued invoice that has not been marked sent is eligible.');
+            $locked->update([
+                'status' => $locked->status === Invoice::STATUS_OVERDUE ? Invoice::STATUS_OVERDUE : Invoice::STATUS_SENT,
+                'sent_at' => now(),
+            ]);
+        }, 3);
 
         return back()->with('success', 'Invoice marked as sent.');
     }

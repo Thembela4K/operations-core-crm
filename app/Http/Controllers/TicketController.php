@@ -300,18 +300,21 @@ class TicketController extends Controller
     {
         $this->authorizeTriage($request);
 
-        if ($quotation->ticket_id !== $ticket->id) {
-            abort(404);
-        }
+        $deleted = DB::transaction(function () use ($ticket, $quotation, $audit): bool {
+            $current = TicketQuotation::query()->where('ticket_id', $ticket->id)->lockForUpdate()->findOrFail($quotation->id);
 
-        if ($quotation->isSent()) {
-            return back()->with('warning', 'That quotation has already gone to the directors and cannot be removed.');
-        }
+            if ($current->isSent()) {
+                return false;
+            }
 
-        $audit->record('quotation_removed', $quotation, "Quotation removed from IT ticket {$ticket->ticket_number}.");
-        $quotation->delete();
+            $audit->record('quotation_removed', $current, "Quotation removed from IT ticket {$ticket->ticket_number}.");
 
-        return back()->with('success', 'Quotation removed.');
+            return $current->delete();
+        });
+
+        return $deleted
+            ? back()->with('success', 'Quotation removed.')
+            : back()->with('warning', 'That quotation has already gone to the directors and cannot be removed.');
     }
 
     /**
@@ -328,15 +331,14 @@ class TicketController extends Controller
     ): RedirectResponse {
         $this->authorizeTriage($request);
 
-        if ($quotation->ticket_id !== $ticket->id) {
-            abort(404);
-        }
+        $requisition = DB::transaction(function () use ($ticket, $quotation, $request, $numbers): ?Requisition {
+            $ticket = Ticket::query()->lockForUpdate()->findOrFail($ticket->id);
+            $quotation = TicketQuotation::query()->where('ticket_id', $ticket->id)->lockForUpdate()->findOrFail($quotation->id);
 
-        if ($quotation->isSent()) {
-            return back()->with('warning', 'That quotation has already been sent to the directors.');
-        }
+            if ($quotation->isSent()) {
+                return null;
+            }
 
-        $requisition = DB::transaction(function () use ($ticket, $quotation, $request, $numbers): Requisition {
             $requisition = Requisition::query()->create([
                 'source_ticket_id' => $ticket->id,
                 'department_id' => $ticket->department_id,
@@ -379,6 +381,10 @@ class TicketController extends Controller
 
             return $requisition;
         });
+
+        if ($requisition === null) {
+            return back()->with('warning', 'That quotation has already been sent to the directors.');
+        }
 
         $emails->notifySubmitted($requisition->fresh(['department', 'requester', 'items']));
         $notifications->notifyApprovers(

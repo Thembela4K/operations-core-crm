@@ -12,6 +12,7 @@ use App\Services\AuditLogService;
 use App\Services\FinanceNumberService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -65,16 +66,17 @@ class PurchaseRecordController extends Controller
         $data['created_by'] = $request->user()->id;
         $data['amount'] = $items === [] ? ($data['amount'] ?? 0) : 0;
 
-        $purchase = PurchaseRecord::query()->create($data);
+        $purchase = DB::transaction(function () use ($data, $items, $audit, $accounting, $request): PurchaseRecord {
+            $purchase = PurchaseRecord::query()->create($data);
+            if ($items !== []) {
+                $purchase->syncItems($items);
+            }
 
-        if ($items !== []) {
-            $purchase->syncItems($items);
-        }
+            $this->postReceivedPurchase($purchase, $accounting, $request);
+            $audit->record('created', $purchase, "Purchase {$purchase->purchase_number} created.");
 
-        $audit->record('created', $purchase, "Purchase {$purchase->purchase_number} created.");
-
-        // Purchase records are treated as expenses (decision A1).
-        $accounting->postPurchase($purchase->fresh(), $request->user());
+            return $purchase;
+        }, 3);
 
         return redirect()->route('purchases.show', $purchase)->with('success', 'Purchase record created.');
     }
@@ -85,6 +87,7 @@ class PurchaseRecordController extends Controller
 
         return view('purchases.show', [
             'purchase' => $purchase->load(['supplier', 'requisition', 'department', 'creator', 'items.catalogItem']),
+            'financiallyLocked' => $purchase->isFinanciallyLocked(),
         ]);
     }
 
@@ -101,26 +104,38 @@ class PurchaseRecordController extends Controller
     {
         $this->authorizeManage($request);
 
+        abort_if($purchase->isFinanciallyLocked(), 403, 'Posted and received purchases are kept as financial history.');
+
         return view('purchases.edit', [
             'purchase' => $purchase->load('items'),
             ...$this->formData($request),
         ]);
     }
 
-    public function update(Request $request, PurchaseRecord $purchase, AuditLogService $audit): RedirectResponse
+    public function update(Request $request, PurchaseRecord $purchase, AuditLogService $audit, AccountingService $accounting): RedirectResponse
     {
         $this->authorizeManage($request);
 
         $items = $this->validatedItems($request);
-        $before = $purchase->only(['status', 'amount', 'supplier_id']);
-        $purchase->update($this->validated($request, $purchase));
+        $data = $this->validated($request, $purchase);
+        DB::transaction(function () use ($request, $purchase, $data, $items, $audit, $accounting): void {
+            $locked = PurchaseRecord::query()->lockForUpdate()->findOrFail($purchase->id);
+            abort_if($locked->isFinanciallyLocked(), 403, 'Posted and received purchases are kept as financial history.');
+            $before = $locked->only(['status', 'amount', 'supplier_id']);
+            $locked->update($data);
 
-        if ($items !== []) {
-            $purchase->syncItems($items);
-        }
+            if ($request->has('items')) {
+                $locked->syncItems($items);
+                if ($items === []) {
+                    $locked->update(['amount' => $data['amount'] ?? 0]);
+                }
+            } elseif ($locked->items()->exists()) {
+                $locked->update(['amount' => $locked->items()->sum('line_total')]);
+            }
 
-        $purchase->refresh();
-        $audit->record('updated', $purchase, "Purchase {$purchase->purchase_number} updated.", $before, $purchase->only(['status', 'amount', 'supplier_id']));
+            $this->postReceivedPurchase($locked, $accounting, $request);
+            $audit->record('updated', $locked, "Purchase {$locked->purchase_number} updated.", $before, $locked->only(['status', 'amount', 'supplier_id']));
+        }, 3);
 
         return redirect()->route('purchases.show', $purchase)->with('success', 'Purchase record updated.');
     }
@@ -128,10 +143,22 @@ class PurchaseRecordController extends Controller
     public function destroy(Request $request, PurchaseRecord $purchase, AuditLogService $audit): RedirectResponse
     {
         $this->authorizeManage($request);
-        $audit->record('deleted', $purchase, "Purchase {$purchase->purchase_number} deleted.");
-        $purchase->delete();
+        DB::transaction(function () use ($purchase, $audit): void {
+            $locked = PurchaseRecord::query()->lockForUpdate()->findOrFail($purchase->id);
+            abort_if($locked->isFinanciallyLocked(), 403, 'Posted and received purchases are kept as financial history.');
+            $audit->record('deleted', $locked, "Purchase {$locked->purchase_number} deleted.");
+            $locked->delete();
+        }, 3);
 
         return redirect()->route('purchases.index')->with('success', 'Purchase record deleted.');
+    }
+
+    private function postReceivedPurchase(PurchaseRecord $purchase, AccountingService $accounting, Request $request): void
+    {
+        // A planned or ordered purchase is not yet actual spend.
+        if ($purchase->status === PurchaseRecord::STATUS_RECEIVED) {
+            $accounting->postPurchase($purchase->fresh(), $request->user());
+        }
     }
 
     private function validated(Request $request, ?PurchaseRecord $purchase = null): array

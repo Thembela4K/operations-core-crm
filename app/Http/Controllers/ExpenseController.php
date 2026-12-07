@@ -10,6 +10,7 @@ use App\Services\AccountingService;
 use App\Services\FinanceNumberService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -73,11 +74,11 @@ class ExpenseController extends Controller
 
         $data['total_amount'] = round((float) $data['amount'] + (float) $data['vat_amount'], 2);
 
-        $expense = Expense::query()->create($data);
-        $this->syncItems($expense, $items);
-
-        // Purchase-type spend posts straight to the ledger (decision A1).
-        $accounting->postExpense($expense, $request->user());
+        DB::transaction(function () use ($data, $items, $accounting, $request): void {
+            $expense = Expense::query()->create($data);
+            $this->syncItems($expense, $items);
+            $this->postRecordedExpense($expense, $accounting, $request);
+        }, 3);
 
         return redirect()->route('expenses.index')->with('success', 'Expense recorded.');
     }
@@ -88,6 +89,7 @@ class ExpenseController extends Controller
 
         return view('expenses.edit', [
             'expense' => $expense->load(['documents.uploader', 'items', 'requisition']),
+            'financiallyLocked' => $expense->isFinanciallyLocked(),
             'departments' => Department::query()->where('is_active', true)->orderBy('name')->get(),
             'suppliers' => Supplier::query()->where('is_active', true)->orderBy('name')->get(),
             'categories' => Expense::CATEGORIES,
@@ -95,7 +97,7 @@ class ExpenseController extends Controller
         ]);
     }
 
-    public function update(Request $request, Expense $expense): RedirectResponse
+    public function update(Request $request, Expense $expense, AccountingService $accounting): RedirectResponse
     {
         $this->authorizeManage($request);
 
@@ -108,8 +110,13 @@ class ExpenseController extends Controller
         }
 
         $data['total_amount'] = round((float) $data['amount'] + (float) $data['vat_amount'], 2);
-        $expense->update($data);
-        $this->syncItems($expense, $items);
+        DB::transaction(function () use ($expense, $data, $items, $accounting, $request): void {
+            $locked = Expense::query()->lockForUpdate()->findOrFail($expense->id);
+            abort_if($locked->isFinanciallyLocked(), 403, 'Posted, paid and requisition expenses are kept as financial history.');
+            $locked->update($data);
+            $this->syncItems($locked, $items);
+            $this->postRecordedExpense($locked, $accounting, $request);
+        }, 3);
 
         return redirect()->route('expenses.index')->with('success', 'Expense updated.');
     }
@@ -117,9 +124,20 @@ class ExpenseController extends Controller
     public function destroy(Request $request, Expense $expense): RedirectResponse
     {
         $this->authorizeManage($request);
-        $expense->delete();
+        DB::transaction(function () use ($expense): void {
+            $locked = Expense::query()->lockForUpdate()->findOrFail($expense->id);
+            abort_if($locked->isFinanciallyLocked(), 403, 'Posted, paid and requisition expenses are kept as financial history.');
+            $locked->delete();
+        }, 3);
 
         return redirect()->route('expenses.index')->with('success', 'Expense deleted.');
+    }
+
+    private function postRecordedExpense(Expense $expense, AccountingService $accounting, Request $request): void
+    {
+        if (in_array($expense->status, ['Recorded', 'Paid'], true)) {
+            $accounting->postExpense($expense, $request->user());
+        }
     }
 
     private function validated(Request $request, ?Expense $expense = null): array
@@ -135,7 +153,7 @@ class ExpenseController extends Controller
             'duration_months' => ['nullable', 'integer', 'min:1', 'max:120'],
             'amount' => ['required', 'numeric', 'min:0'],
             'vat_amount' => ['required', 'numeric', 'min:0'],
-            'status' => ['required', 'string', 'max:80'],
+            'status' => ['required', Rule::in(Expense::STATUSES)],
             'notes' => ['nullable', 'string'],
             'items' => ['nullable', 'array'],
             'items.*.description' => ['nullable', 'string', 'max:255'],

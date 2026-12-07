@@ -10,11 +10,13 @@
             <a class="btn-secondary" href="{{ route('invoices.print', $invoice) }}" target="_blank">Print</a>
             <a class="btn-secondary" href="{{ route('invoices.pdf', $invoice) }}">PDF</a>
             @if(auth()->user()->canManageFinance())
-                @if(in_array($invoice->status, [\App\Models\Invoice::STATUS_DRAFT, \App\Models\Invoice::STATUS_ISSUED], true))
+                @if($invoice->canEditDraft())
                     <a class="btn-secondary" href="{{ route('invoices.edit', $invoice) }}">Edit</a>
                     <form method="POST" action="{{ route('invoices.issue', $invoice) }}">@csrf<button class="btn-primary" type="submit">Issue</button></form>
                 @endif
-                <form method="POST" action="{{ route('invoices.mark-sent', $invoice) }}">@csrf<button class="btn-secondary" type="submit">Mark Sent</button></form>
+                @if($invoice->canMarkSent())
+                    <form method="POST" action="{{ route('invoices.mark-sent', $invoice) }}">@csrf<button class="btn-secondary" type="submit">Mark Sent</button></form>
+                @endif
             @endif
         </div>
     </div>
@@ -68,15 +70,15 @@
                 </dl>
             </section>
 
-            @if(auth()->user()->canManageFinance() && ! in_array($invoice->status, [\App\Models\Invoice::STATUS_DRAFT, \App\Models\Invoice::STATUS_PAID, \App\Models\Invoice::STATUS_CANCELLED], true))
+            @if(auth()->user()->canManageFinance() && $invoice->canRecordPayment())
                 <section class="panel">
                     <h2 class="section-title">Record Payment</h2>
                     <form class="mt-4 space-y-3" method="POST" action="{{ route('payments.store', $invoice) }}">
                         @csrf
                         <label><span class="label">Date</span><input class="input" type="date" name="payment_date" value="{{ now()->format('Y-m-d') }}" required></label>
-                        <label><span class="label">Amount</span><input class="input" type="number" min="0.01" step="0.01" name="amount" value="{{ $invoice->balance_due }}" required></label>
+                        <label><span class="label">Amount</span><input class="input" type="number" min="0.01" step="0.01" name="amount" max="{{ $invoice->balance_due }}" value="{{ old('amount', $invoice->balance_due) }}" required></label>
                         <label><span class="label">Method</span><select class="input" name="method">@foreach($paymentMethods as $method)<option>{{ $method }}</option>@endforeach</select></label>
-                        <label><span class="label">Reference</span><input class="input" name="reference"></label>
+                        <label><span class="label">Reference</span><input class="input" name="reference" value="{{ old('reference') }}" placeholder="Bank reference or receipt number"></label>
                         <label><span class="label">Notes</span><textarea class="input min-h-20" name="notes"></textarea></label>
                         <button class="btn-primary w-full" type="submit">Record Payment</button>
                     </form>

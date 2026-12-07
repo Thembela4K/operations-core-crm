@@ -152,6 +152,11 @@ class SalesQuotation extends Model
             return $query;
         }
 
-        return $query->where('department_id', $user->department_id);
+        return $query->where(function (Builder $inner) use ($user): void {
+            $inner->where('created_by', $user->id);
+            if ($user->department_id !== null) {
+                $inner->orWhere('department_id', $user->department_id);
+            }
+        });
     }
 }

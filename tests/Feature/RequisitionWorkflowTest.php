@@ -84,6 +84,14 @@ class RequisitionWorkflowTest extends TestCase
         $requisition->refresh();
         $this->assertSame(Requisition::STATUS_FUNDS_RELEASED, $requisition->status);
         $this->assertSame($managingRelease->id, $requisition->released_by);
+
+        $this->actingAs($managingRelease)
+            ->post(route('requisitions.release-funds', $requisition), ['release_notes' => 'Repeated attempt'])
+            ->assertRedirect()
+            ->assertSessionHas('warning');
+
+        $this->assertSame(1, \App\Models\Expense::query()->where('requisition_id', $requisition->id)->count());
+        $this->assertSame('Cash prepared and bank transfer queued.', $requisition->fresh()->release_notes);
     }
 
     private function department(string $name): Department

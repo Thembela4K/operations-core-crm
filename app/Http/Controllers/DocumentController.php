@@ -14,6 +14,8 @@ use App\Models\Submission;
 use App\Models\TenderProposal;
 use App\Services\Assistant\DocumentTextExtractor;
 use App\Services\AuditLogService;
+use App\Services\DepartmentAccess;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -52,6 +54,9 @@ class DocumentController extends Controller
         } else {
             $documents = $query
                 ->where('is_company_document', false)
+                ->when(! DepartmentAccess::canViewSalesDocuments($request->user()), function ($inner): void {
+                    $inner->where('documentable_type', '!=', (new SalesQuotation)->getMorphClass());
+                })
                 ->when($request->filled('category'), fn ($inner) => $inner->where('category', $request->string('category')))
                 ->when($request->filled('module'), fn ($inner) => $this->applyModuleFilter($inner, $request->string('module')->toString()))
                 ->when($request->filled('linked_type'), fn ($inner) => $this->applyLinkedTypeFilter($inner, $request->string('linked_type')->toString()))
@@ -283,11 +288,9 @@ class DocumentController extends Controller
         ];
     }
 
-    private function authorizeRecordAccess(Request $request, TenderProposal|Quotation|Submission|Expense|Requisition|CrmTask|SalesQuotation|Invoice|Payment|null $record): void
+    private function authorizeRecordAccess(Request $request, ?Model $record): void
     {
-        if (! $record) {
-            abort(404);
-        }
+        abort_unless($this->isSupportedAttachmentParent($record), 404);
 
         if ($record instanceof CrmTask) {
             if ($request->user()->canViewReports() || $record->department_id === $request->user()->department_id || $record->assigned_to === $request->user()->id || $record->created_by === $request->user()->id) {
@@ -298,6 +301,8 @@ class DocumentController extends Controller
         }
 
         if ($record instanceof SalesQuotation) {
+            abort_unless(DepartmentAccess::canViewSalesDocuments($request->user()), 403);
+
             if ($request->user()->canViewReports() || $record->department_id === $request->user()->department_id) {
                 return;
             }
@@ -363,8 +368,23 @@ class DocumentController extends Controller
         }
     }
 
-    private function authorizeRecordMutation(Request $request, TenderProposal|Quotation|Submission|Expense|Requisition|CrmTask|SalesQuotation|Invoice|Payment $record): void
+    private function isSupportedAttachmentParent(?Model $record): bool
     {
+        return $record instanceof TenderProposal || $record instanceof Quotation
+            || $record instanceof Submission || $record instanceof Expense
+            || $record instanceof Requisition || $record instanceof CrmTask
+            || $record instanceof SalesQuotation || $record instanceof Invoice
+            || $record instanceof Payment;
+    }
+
+    private function authorizeRecordMutation(Request $request, ?Model $record): void
+    {
+        abort_unless($this->isSupportedAttachmentParent($record), 404);
+
+        if ($record instanceof SalesQuotation) {
+            abort_unless(DepartmentAccess::canViewSalesDocuments($request->user()), 403);
+        }
+
         // Attaching a document is not editing the record. The Managing Director
         // may file papers without holding write access.
         if ($request->user()->isManagingDirector()) {

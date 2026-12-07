@@ -112,8 +112,10 @@ class SalesOrder extends Model
         }
 
         return $query->where(function (Builder $inner) use ($user): void {
-            $inner->where('department_id', $user->department_id)
-                ->orWhere('created_by', $user->id);
+            $inner->where('created_by', $user->id);
+            if ($user->department_id !== null) {
+                $inner->orWhere('department_id', $user->department_id);
+            }
         });
     }
 }

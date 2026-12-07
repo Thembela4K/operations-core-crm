@@ -2,7 +2,6 @@
 
 @section('content')
     @php
-        $canTrackOutcome = auth()->user()->canManageFinance() || $salesQuotation->department_id === auth()->user()->department_id;
         $canCreateJobCard = $canTrackOutcome && $salesQuotation->status === \App\Models\SalesQuotation::STATUS_ACCEPTED;
     @endphp
 
@@ -14,7 +13,7 @@
         <div class="flex flex-wrap gap-2">
             <a class="btn-secondary" href="{{ route('sales-quotations.print', $salesQuotation) }}" target="_blank">Print</a>
             <a class="btn-secondary" href="{{ route('sales-quotations.pdf', $salesQuotation) }}">PDF</a>
-            @if(in_array($salesQuotation->status, [\App\Models\SalesQuotation::STATUS_DRAFT, \App\Models\SalesQuotation::STATUS_REJECTED], true) && (auth()->user()->canManageFinance() || $salesQuotation->department_id === auth()->user()->department_id))
+            @if(in_array($salesQuotation->status, [\App\Models\SalesQuotation::STATUS_DRAFT, \App\Models\SalesQuotation::STATUS_REJECTED], true) && $canTrackOutcome)
                 <a class="btn-secondary" href="{{ route('sales-quotations.edit', $salesQuotation) }}">Edit</a>
                 <form method="POST" action="{{ route('sales-quotations.submit', $salesQuotation) }}">@csrf<button class="btn-primary" type="submit">Submit for Approval</button></form>
             @endif
@@ -27,7 +26,7 @@
             @if($canCreateJobCard)
                 <a class="btn-primary" href="{{ route('job-cards.create', ['sales_quotation_id' => $salesQuotation->id]) }}">Create Job Card</a>
             @endif
-            @if(in_array($salesQuotation->status, [\App\Models\SalesQuotation::STATUS_ACCEPTED, \App\Models\SalesQuotation::STATUS_SENT], true) && ! $salesQuotation->salesOrder)
+            @if($salesQuotation->status === \App\Models\SalesQuotation::STATUS_ACCEPTED && ! $salesQuotation->salesOrder && auth()->user()->canDraftFinance())
                 <a class="btn-primary" href="{{ route('sales-orders.create', ['sales_quotation_id' => $salesQuotation->id]) }}">Create Sales Order</a>
             @endif
             @if($salesQuotation->salesOrder)

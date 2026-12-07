@@ -113,6 +113,12 @@ class TicketQuotationTest extends TestCase
         $this->actingAs($officer)->post(route('tickets.quotations.send', [$ticket, $quotation]))->assertRedirect();
 
         $this->assertSame(1, Requisition::query()->count());
+
+        $this->actingAs($officer)->delete(route('tickets.quotations.destroy', [$ticket, $quotation]))
+            ->assertRedirect()
+            ->assertSessionHas('warning');
+        $this->assertTrue($quotation->fresh()->isSent());
+        $this->assertSame(1, $ticket->statusHistory()->where('to_status', Ticket::STATUS_AWAITING_APPROVAL)->count());
     }
 
     public function test_a_requester_cannot_price_a_ticket(): void

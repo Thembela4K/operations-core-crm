@@ -1,6 +1,10 @@
 <div class="grid gap-4 md:grid-cols-2">
     <label>
         <span class="label">Accepted Quotation</span>
+        @if($order->exists && $order->sales_quotation_id)
+            <input type="hidden" name="sales_quotation_id" value="{{ $order->sales_quotation_id }}">
+            <span class="block py-2">{{ $order->quotation?->quotation_number }} — linked quotation</span>
+        @else
         <select class="input" name="sales_quotation_id">
             <option value="">No quotation (standalone order)</option>
             @foreach($quotations as $quotation)
@@ -9,7 +13,8 @@
                 </option>
             @endforeach
         </select>
-        <span class="mt-1 block text-xs text-neutral-500">One accepted quotation can produce one sales order.</span>
+        <span class="mt-1 block text-xs text-neutral-500">One accepted quotation can produce one sales order. Use the same client as the quotation.</span>
+        @endif
     </label>
 
     <label>
@@ -19,22 +24,31 @@
 
     <label>
         <span class="label">Client</span>
+        @if($order->exists && $order->sales_quotation_id)
+            <input type="hidden" name="client_id" value="{{ $order->client_id }}">
+            <span class="block py-2">{{ $order->client?->name }}</span>
+        @else
         <select class="input" name="client_id" required>
             <option value="">Select client</option>
             @foreach($clients as $client)
                 <option value="{{ $client->id }}" @selected((int) old('client_id', $order->client_id) === $client->id)>{{ $client->name }}</option>
             @endforeach
         </select>
+        @endif
     </label>
 
     <label>
         <span class="label">Department</span>
+        @if($order->exists && $order->sales_quotation_id)
+            <span class="block py-2">{{ $order->department?->name ?? 'Unassigned' }}</span>
+        @else
         <select class="input" name="department_id">
             <option value="">Unassigned</option>
             @foreach($departments as $department)
                 <option value="{{ $department->id }}" @selected((int) old('department_id', $order->department_id) === $department->id)>{{ $department->name }}</option>
             @endforeach
         </select>
+        @endif
     </label>
 
     <label>

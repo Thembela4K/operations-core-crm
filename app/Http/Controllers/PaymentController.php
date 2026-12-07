@@ -10,6 +10,7 @@ use App\Services\FinanceCalculatorService;
 use App\Services\FinanceNumberService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class PaymentController extends Controller
@@ -20,24 +21,23 @@ class PaymentController extends Controller
             abort(403);
         }
 
-        if (in_array($invoice->status, [Invoice::STATUS_DRAFT, Invoice::STATUS_CANCELLED], true)) {
-            abort(403);
-        }
+        abort_unless($invoice->canRecordPayment(), 403, 'This invoice cannot accept another payment.');
 
         $data = $request->validate([
             'payment_date' => ['required', 'date'],
-            'amount' => ['required', 'numeric', 'min:0.01'],
+            'amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01'],
             'method' => ['required', Rule::in(Payment::METHODS)],
             'reference' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string'],
         ]);
 
-        $data['payment_number'] = $numbers->paymentNumber();
         $data['recorded_by'] = $request->user()->id;
 
-        $payment = $calculator->recordPayment($invoice, $data);
-        $audit->record('payment_recorded', $payment, "Payment {$payment->payment_number} recorded for invoice {$invoice->invoice_number}.");
-        $accounting->postPayment($payment, $request->user());
+        DB::transaction(function () use ($request, $invoice, $data, $numbers, $calculator, $audit, $accounting): void {
+            $payment = $calculator->recordPayment($invoice, $data, $numbers);
+            $accounting->postPayment($payment, $request->user());
+            $audit->record('payment_recorded', $payment, "Payment {$payment->payment_number} recorded for invoice {$invoice->invoice_number}.");
+        }, 3);
 
         return redirect()->route('invoices.show', $invoice)->with('success', 'Payment recorded.');
     }

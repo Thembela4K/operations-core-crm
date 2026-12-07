@@ -93,6 +93,32 @@ class Invoice extends Model
         ];
     }
 
+    public function canEditDraft(): bool
+    {
+        return $this->status === self::STATUS_DRAFT
+            && $this->issued_at === null && $this->sent_at === null
+            && $this->paid_at === null && $this->cancelled_at === null
+            && (float) $this->amount_paid === 0.0 && ! $this->payments()->exists()
+            && ! JournalEntry::query()->where('source_type', self::class)->where('source_id', $this->id)->exists();
+    }
+
+    public function canDiscardDraft(): bool
+    {
+        return $this->job_card_id === null && $this->sales_quotation_id === null && $this->canEditDraft();
+    }
+
+    public function canRecordPayment(): bool
+    {
+        return in_array($this->status, [self::STATUS_ISSUED, self::STATUS_SENT, self::STATUS_PARTIALLY_PAID, self::STATUS_OVERDUE], true)
+            && (float) $this->balance_due > 0;
+    }
+
+    public function canMarkSent(): bool
+    {
+        return $this->sent_at === null
+            && in_array($this->status, [self::STATUS_ISSUED, self::STATUS_OVERDUE], true);
+    }
+
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);

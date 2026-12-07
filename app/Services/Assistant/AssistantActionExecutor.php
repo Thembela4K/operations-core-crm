@@ -2,9 +2,15 @@
 
 namespace App\Services\Assistant;
 
+use App\Models\User;
+
 class AssistantActionExecutor
 {
-    public function execute(?array $action): ?array
+    public function __construct(private readonly AssistantAccessService $access)
+    {
+    }
+
+    public function execute(?array $action, User $user): ?array
     {
         if (! $action || ($action['type'] ?? null) !== 'navigate') {
             return null;
@@ -12,7 +18,7 @@ class AssistantActionExecutor
 
         $module = $this->normalizeModule((string) ($action['module'] ?? ''));
 
-        if (! $module) {
+        if (! $module || ! $this->access->canAccessSection($user, $module)) {
             return null;
         }
 

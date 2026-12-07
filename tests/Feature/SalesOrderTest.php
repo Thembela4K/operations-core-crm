@@ -164,6 +164,77 @@ class SalesOrderTest extends TestCase
         $this->assertSame($client->id, $order->client_id);
     }
 
+    public function test_order_editing_is_limited_to_its_department_or_creator(): void
+    {
+        $employee = $this->departmentUser('IT');
+        $other = $this->departmentUser('Operations');
+        $order = SalesOrder::query()->create([
+            'order_number' => 'SO-Scoped', 'client_id' => $this->client()->id,
+            'department_id' => $employee->department_id, 'created_by' => $employee->id,
+            'title' => 'Scoped project', 'status' => SalesOrder::STATUS_DRAFT,
+        ]);
+
+        $this->actingAs($employee)->get(route('sales-orders.edit', $order))->assertOk();
+        $this->actingAs($other)->get(route('sales-orders.edit', $order))->assertForbidden();
+        $this->put(route('sales-orders.update', $order), [
+            'client_id' => $order->client_id, 'title' => 'Different title', 'status' => SalesOrder::STATUS_DRAFT,
+        ])->assertForbidden();
+        $this->assertSame('Scoped project', $order->fresh()->title);
+    }
+
+    public function test_a_quote_must_be_accepted_and_its_order_link_is_preserved(): void
+    {
+        $actor = $this->admin();
+        $quote = $this->acceptedQuotation();
+        $quote->update(['status' => SalesQuotation::STATUS_SENT]);
+        $payload = [
+            'sales_quotation_id' => $quote->id, 'client_id' => $quote->client_id,
+            'title' => 'Accepted work', 'status' => SalesOrder::STATUS_CONFIRMED,
+        ];
+        $this->actingAs($actor)->post(route('sales-orders.store'), $payload)->assertUnprocessable();
+        $this->assertDatabaseCount('sales_orders', 0);
+        $quote->update(['status' => SalesQuotation::STATUS_ACCEPTED]);
+        $this->post(route('sales-orders.store'), $payload)->assertRedirect();
+        $order = SalesOrder::query()->sole();
+        $quote->update(['status' => SalesQuotation::STATUS_CONVERTED]);
+        unset($payload['sales_quotation_id']);
+        $this->put(route('sales-orders.update', $order), $payload)->assertRedirect();
+        $this->assertSame($quote->id, $order->fresh()->sales_quotation_id);
+    }
+
+    public function test_conversion_respects_request_visibility_and_permits_quote_versions(): void
+    {
+        $owner = $this->departmentUser('IT');
+        $other = $this->departmentUser('Operations');
+        $request = \App\Models\Quotation::query()->create([
+            'quotation_code' => 'QR-VERSIONED', 'client' => $this->client()->name,
+            'opportunity' => 'Versioned work', 'status' => 'Draft', 'owner' => $owner->name,
+            'priority' => 'Medium', 'risk' => 'Low', 'issue_date' => '2026-11-01', 'valid_until' => '2026-12-31',
+        ]);
+        $request->assignments()->create([
+            'department_id' => $owner->department_id, 'assignee_name' => $owner->name, 'assignee_email' => $owner->email,
+            'status' => 'Assigned',
+        ]);
+
+        $this->actingAs($other)->post(route('quotations.convert', $request))->assertForbidden();
+        $this->actingAs($owner)->post(route('quotations.convert', $request))->assertRedirect();
+        $this->post(route('quotations.convert', $request))->assertRedirect();
+        $this->assertSame(2, SalesQuotation::query()->where('source_quotation_request_id', $request->id)->count());
+    }
+
+    private function departmentUser(string $name): User
+    {
+        $department = \App\Models\Department::query()->create([
+            'name' => $name, 'slug' => strtolower($name), 'is_active' => true,
+        ]);
+
+        return User::query()->create([
+            'name' => $name.' Officer', 'email' => strtolower($name).'@example.com',
+            'password' => 'password', 'role' => User::ROLE_DEPARTMENT_USER,
+            'level' => User::LEVEL_OFFICER, 'department_id' => $department->id, 'is_active' => true,
+        ]);
+    }
+
     private function admin(): User
     {
         return User::query()->firstOrCreate(

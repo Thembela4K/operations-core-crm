@@ -82,7 +82,7 @@ class AssistantCrmContextService
             ],
             'supported_actions' => [
                 'navigate' => [
-                    'modules' => [
+                    'modules' => array_values(array_filter([
                         'dashboard',
                         'clients',
                         'suppliers',
@@ -99,7 +99,7 @@ class AssistantCrmContextService
                         'attendance',
                         'reports',
                         'notifications',
-                    ],
+                    ], fn (string $section): bool => $this->access->canAccessSection($user, $section))),
                     'note' => 'Use navigate only when the user clearly asks to open, show, list, view, or go to a CRM area. For count/fact questions, answer directly with action null.',
                 ],
             ],
@@ -115,6 +115,10 @@ class AssistantCrmContextService
         $records = [];
 
         foreach ($sections as $section) {
+            if (! $this->access->canAccessSection($user, $section)) {
+                continue;
+            }
+
             $records[$section] = match ($section) {
                 'clients' => $this->clients($limit),
                 'suppliers' => $this->suppliers($user, $limit),
@@ -136,26 +140,41 @@ class AssistantCrmContextService
 
     private function counts(User $user): array
     {
-        return [
-            'clients' => Client::query()->count(),
-            'suppliers' => Supplier::query()->visibleTo($user)->count(),
-            'tender_proposals' => TenderProposal::query()->visibleTo($user)->count(),
-            'quotation_requests' => Quotation::query()->visibleTo($user)->count(),
-            'sales_quotations' => SalesQuotation::query()->visibleTo($user)->count(),
-            'job_cards' => JobCard::query()->visibleTo($user)->count(),
-            'job_cards_ready_for_invoice' => JobCard::query()->visibleTo($user)->where('status', JobCard::STATUS_READY_FOR_INVOICE)->count(),
-            'delivery_notes' => DeliveryNote::query()->visibleTo($user)->count(),
-            'invoices' => Invoice::query()->visibleTo($user)->count(),
-            'unpaid_invoices' => Invoice::query()->visibleTo($user)->where('balance_due', '>', 0)->count(),
-            'requisitions' => Requisition::query()->visibleTo($user)->count(),
-            'tasks' => CrmTask::query()->visibleTo($user)->count(),
-            'documents' => $this->documentQuery($user)->count(),
-            'unread_notifications' => CrmNotification::query()->where('user_id', $user->id)->whereNull('read_at')->count(),
-            'pending_approvals' => $user->canViewReports()
-                ? SalesQuotation::query()->where('status', SalesQuotation::STATUS_SUBMITTED)->count()
-                    + Requisition::query()->whereIn('status', [Requisition::STATUS_SUBMITTED, Requisition::STATUS_IN_REVIEW])->count()
-                : 0,
+        $queries = [
+            'clients' => fn () => Client::query()->count(),
+            'suppliers' => fn () => Supplier::query()->visibleTo($user)->count(),
+            'tender_proposals' => fn () => TenderProposal::query()->visibleTo($user)->count(),
+            'quotation_requests' => fn () => Quotation::query()->visibleTo($user)->count(),
+            'sales_quotations' => fn () => SalesQuotation::query()->visibleTo($user)->count(),
+            'job_cards' => fn () => JobCard::query()->visibleTo($user)->count(),
+            'job_cards_ready_for_invoice' => fn () => JobCard::query()->visibleTo($user)->where('status', JobCard::STATUS_READY_FOR_INVOICE)->count(),
+            'delivery_notes' => fn () => DeliveryNote::query()->visibleTo($user)->count(),
+            'invoices' => fn () => Invoice::query()->visibleTo($user)->count(),
+            'unpaid_invoices' => fn () => Invoice::query()->visibleTo($user)->where('balance_due', '>', 0)->count(),
+            'requisitions' => fn () => Requisition::query()->visibleTo($user)->count(),
+            'tasks' => fn () => CrmTask::query()->visibleTo($user)->count(),
+            'documents' => fn () => $this->documentQuery($user)->count(),
+            'unread_notifications' => fn () => CrmNotification::query()->where('user_id', $user->id)->whereNull('read_at')->count(),
+            'pending_approvals' => fn () => $this->pendingApprovals($user),
         ];
+
+        $counts = [];
+        foreach ($queries as $section => $count) {
+            if ($this->access->canAccessSection($user, $section)) {
+                $counts[$section] = $count();
+            }
+        }
+
+        return $counts;
+    }
+
+    private function pendingApprovals(User $user): int
+    {
+        $sales = $this->access->canAccessSection($user, 'sales_quotations')
+            ? SalesQuotation::query()->visibleTo($user)->where('status', SalesQuotation::STATUS_SUBMITTED)->count() : 0;
+
+        return $sales + Requisition::query()->visibleTo($user)
+            ->whereIn('status', [Requisition::STATUS_SUBMITTED, Requisition::STATUS_IN_REVIEW])->count();
     }
 
     private function clients(int $limit): array
@@ -416,7 +435,8 @@ class AssistantCrmContextService
     private function documentQuery(User $user)
     {
         $ids = Document::query()
-            ->with('textIndex')
+            ->visibleTo($user)
+            ->with('documentable')
             ->get()
             ->filter(fn (Document $document): bool => $this->access->canAccessDocument($user, $document))
             ->pluck('id');

@@ -214,7 +214,7 @@ class OperationsAssistantService
 
         $requestedNavigation = $this->allowsNavigation($message);
         $action = $requestedNavigation
-            ? $this->actionExecutor->execute($completion['action'] ?? null)
+            ? $this->actionExecutor->execute($completion['action'] ?? null, $user)
             : null;
 
         return [
@@ -228,6 +228,10 @@ class OperationsAssistantService
 
     private function friendlyUnavailableReply(array $completion): string
     {
+        if (config('services.assistant_ai.remote_crm_sharing') !== true) {
+            return 'MIS is using local records only. Try a specific CRM question or ask me to open a section.';
+        }
+
         if (($completion['status'] ?? null) === 429) {
             return 'The live AI quota is currently exhausted. Please try again later.';
         }

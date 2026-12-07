@@ -71,7 +71,7 @@ class SalesQuotationController extends Controller
         $data = $this->validated($request);
         $data['quotation_number'] = ($data['quotation_number'] ?? null) ?: $numbers->salesQuotationNumber();
         $data['created_by'] = $request->user()->id;
-        $data['department_id'] = $request->user()->canManageFinance() ? $data['department_id'] : $request->user()->department_id;
+        $data['department_id'] = $request->user()->canManageFinance() ? ($data['department_id'] ?? null) : $request->user()->department_id;
         $items = $this->validatedItems($request);
 
         $salesQuotation = DB::transaction(function () use ($data, $items, $calculator): SalesQuotation {
@@ -100,6 +100,7 @@ class SalesQuotationController extends Controller
                 'jobCards.deliveryNotes',
                 'deliveryNotes',
             ]),
+            'canTrackOutcome' => $this->canChangeQuotation($request, $salesQuotation),
             'vatRate' => app(FinanceCalculatorService::class)->vatRatePercent(),
         ]);
     }
@@ -122,7 +123,9 @@ class SalesQuotationController extends Controller
         $this->authorizeEdit($request, $salesQuotation);
 
         $data = $this->validated($request, $salesQuotation);
-        $data['department_id'] = $request->user()->canManageFinance() ? $data['department_id'] : $request->user()->department_id;
+        $data['department_id'] = $request->user()->canManageFinance()
+            ? (array_key_exists('department_id', $data) ? $data['department_id'] : $salesQuotation->department_id)
+            : $salesQuotation->department_id;
         $items = $this->validatedItems($request);
 
         DB::transaction(function () use ($salesQuotation, $data, $items, $calculator): void {
@@ -319,6 +322,7 @@ class SalesQuotationController extends Controller
     public function convertFromRequest(Request $request, Quotation $quotation, FinanceNumberService $numbers, AuditLogService $audit): RedirectResponse
     {
         $this->authorizeDraft($request);
+        abort_unless(Quotation::query()->visibleTo($request->user())->whereKey($quotation->id)->exists(), 403);
 
         $client = Client::query()
             ->where('name', $quotation->client)
@@ -376,11 +380,7 @@ class SalesQuotationController extends Controller
 
     private function authorizeView(Request $request, SalesQuotation $quotation): void
     {
-        if ($request->user()->canViewReports() || $quotation->department_id === $request->user()->department_id) {
-            return;
-        }
-
-        abort(403);
+        abort_unless(SalesQuotation::query()->visibleTo($request->user())->whereKey($quotation->id)->exists(), 403);
     }
 
     private function authorizeDraft(Request $request): void
@@ -396,20 +396,22 @@ class SalesQuotationController extends Controller
             abort(403);
         }
 
-        if ($request->user()->canManageFinance() || $quotation->department_id === $request->user()->department_id) {
-            return;
-        }
-
-        abort(403);
+        abort_unless($this->canChangeQuotation($request, $quotation), 403);
     }
 
     private function authorizeExternalTracking(Request $request, SalesQuotation $quotation): void
     {
-        if ($request->user()->canManageFinance() || $quotation->department_id === $request->user()->department_id) {
-            return;
-        }
+        abort_unless($this->canChangeQuotation($request, $quotation), 403);
+    }
 
-        abort(403);
+    private function canChangeQuotation(Request $request, SalesQuotation $quotation): bool
+    {
+        $actor = $request->user();
+
+        return $actor->canManageFinance() || ($actor->canDraftFinance() && (
+            $quotation->created_by === $actor->id
+            || ($actor->department_id !== null && $quotation->department_id === $actor->department_id)
+        ));
     }
 
     private function authorizeApproval(Request $request): void

@@ -115,54 +115,46 @@ class LeaveService
         $type = (string) $data['leave_type'];
 
         if ($to->lt($from)) {
-            throw ValidationException::withMessages([
-                'to_date' => 'The last day cannot be before the first day.',
-            ]);
+            throw ValidationException::withMessages(['to_date' => 'The last day cannot be before the first day.']);
         }
 
-        if ($this->overlapsExistingLeave($user, $from, $to)) {
-            throw ValidationException::withMessages([
-                'from_date' => 'This period overlaps leave that is already pending or approved for this employee.',
-            ]);
-        }
-
-        $workingDays = $this->workingDays($from, $to);
-
-        if ($workingDays <= 0) {
-            throw ValidationException::withMessages([
-                'from_date' => 'The selected period contains no working days (weekends and public holidays only).',
-            ]);
-        }
-
-        $deducts = (bool) (LeaveApplication::TYPES[$type]['deducts'] ?? false);
-
-        if ($deducts) {
-            $year = (int) $from->year;
-            $balance = $this->balanceFor($user, $year);
-
-            if ($workingDays > $balance['available']) {
-                throw ValidationException::withMessages([
-                    'from_date' => sprintf(
-                        'This request needs %s working day(s) but only %s remain%s for %d.',
-                        $this->formatDays($workingDays),
-                        $this->formatDays($balance['available']),
-                        $balance['pending'] > 0 ? ' (after '.$this->formatDays($balance['pending']).' already pending)' : '',
-                        $year,
-                    ),
-                ]);
+        $leave = DB::transaction(function () use ($user, $data, $from, $to, $type): LeaveApplication {
+            // One employee's requests and decisions share this lock.
+            $employee = User::query()->lockForUpdate()->findOrFail($user->id);
+            if ($this->overlapsExistingLeave($employee, $from, $to)) {
+                throw ValidationException::withMessages(['from_date' => 'This period overlaps leave that is already pending or approved for this employee.']);
             }
-        }
 
-        $leave = DB::transaction(function () use ($user, $data, $from, $type, $workingDays): LeaveApplication {
-            $leave = LeaveApplication::query()->create([
-                'user_id' => $user->id,
-                'department_id' => $user->department_id,
+            $workingDays = $this->workingDays($from, $to);
+            if ($workingDays <= 0) {
+                throw ValidationException::withMessages(['from_date' => 'The selected period contains no working days (weekends and public holidays only).']);
+            }
+
+            $deducts = (bool) (LeaveApplication::TYPES[$type]['deducts'] ?? false);
+            if ($deducts) {
+                $year = (int) $from->year;
+                $balance = $this->balanceFor($employee, $year);
+                if ($workingDays > $balance['available']) {
+                    throw ValidationException::withMessages([
+                        'from_date' => sprintf(
+                            'This request needs %s working day(s) but only %s remain%s for %d.',
+                            $this->formatDays($workingDays),
+                            $this->formatDays($balance['available']),
+                            $balance['pending'] > 0 ? ' (after '.$this->formatDays($balance['pending']).' already pending)' : '',
+                            $year,
+                        ),
+                    ]);
+                }
+            }
+
+            return LeaveApplication::query()->create([
+                'user_id' => $employee->id,
+                'department_id' => $employee->department_id,
                 'leave_type' => $type,
                 'from_date' => $from->toDateString(),
-                'to_date' => $data['to_date'],
+                'to_date' => $to->toDateString(),
                 'working_days' => $workingDays,
-                'back_at_work_on' => $data['back_at_work_on']
-                    ?? $this->nextWorkingDay(Carbon::parse($data['to_date']))->toDateString(),
+                'back_at_work_on' => $data['back_at_work_on'] ?? $this->nextWorkingDay($to)->toDateString(),
                 'reason' => $data['reason'] ?? null,
                 'certificate_attached' => (bool) ($data['certificate_attached'] ?? false),
                 'attachment_path' => $data['attachment_path'] ?? null,
@@ -170,11 +162,9 @@ class LeaveService
                 'leave_year' => (int) $from->year,
                 'applied_on' => now()->toDateString(),
             ]);
+        }, 3);
 
-            $this->notifyApprovers($leave);
-
-            return $leave;
-        });
+        $this->notifyApprovers($leave);
 
         return $leave;
     }
@@ -200,61 +190,57 @@ class LeaveService
      */
     public function cancel(LeaveApplication $leave, User $actor): LeaveApplication
     {
-        if (! $leave->isPending()) {
-            throw ValidationException::withMessages([
-                'status' => 'Only a pending application can be cancelled.',
+        return DB::transaction(function () use ($leave, $actor): LeaveApplication {
+            User::query()->lockForUpdate()->findOrFail($leave->user_id);
+            $locked = LeaveApplication::query()->lockForUpdate()->findOrFail($leave->id);
+            if (! $locked->isPending()) {
+                throw ValidationException::withMessages(['status' => 'Only a pending application can be cancelled.']);
+            }
+
+            $locked->update([
+                'status' => LeaveApplication::STATUS_CANCELLED,
+                'decided_by' => $actor->id,
+                'decided_at' => now(),
+                'decision_note' => 'Cancelled by '.$actor->name,
             ]);
-        }
 
-        $leave->update([
-            'status' => LeaveApplication::STATUS_CANCELLED,
-            'decided_by' => $actor->id,
-            'decided_at' => now(),
-            'decision_note' => 'Cancelled by '.$actor->name,
-        ]);
-
-        return $leave;
+            return $locked;
+        }, 3);
     }
 
-    /**
-     * @throws ValidationException
-     */
     private function decide(LeaveApplication $leave, User $approver, string $status, ?string $note): LeaveApplication
     {
-        if (! $leave->canBeDecided()) {
-            throw ValidationException::withMessages([
-                'status' => 'This application has already been '.strtolower($leave->status).'.',
-            ]);
-        }
+        $leave = DB::transaction(function () use ($leave, $approver, $status, $note): LeaveApplication {
+            $employee = User::query()->lockForUpdate()->findOrFail($leave->user_id);
+            $locked = LeaveApplication::query()->lockForUpdate()->findOrFail($leave->id);
 
-        if ($leave->user_id === $approver->id) {
-            throw ValidationException::withMessages([
-                'status' => 'You cannot decide your own leave application.',
-            ]);
-        }
-
-        // Re-check the balance at approval time: another request may have been
-        // approved between submission and this decision.
-        if ($status === LeaveApplication::STATUS_APPROVED && $leave->deductsFromBalance()) {
-            $balance = $this->balanceFor($leave->user, $leave->leave_year);
-
-            if ($leave->working_days > $balance['available']) {
-                throw ValidationException::withMessages([
-                    'status' => sprintf(
-                        'Cannot approve: only %s working day(s) remain for %d.',
-                        $this->formatDays($balance['available']),
-                        $leave->leave_year,
-                    ),
-                ]);
+            if (! $locked->canBeDecided()) {
+                throw ValidationException::withMessages(['status' => 'This application has already been '.strtolower($locked->status).'.']);
             }
-        }
+            if ($locked->user_id === $approver->id) {
+                throw ValidationException::withMessages(['status' => 'You cannot decide your own leave application.']);
+            }
 
-        $leave->update([
-            'status' => $status,
-            'decided_by' => $approver->id,
-            'decided_at' => now(),
-            'decision_note' => $note,
-        ]);
+            if ($status === LeaveApplication::STATUS_APPROVED && $locked->deductsFromBalance()) {
+                // This request is already pending, so do not deduct its reservation twice.
+                $balance = $this->balanceFor($employee, $locked->leave_year);
+                $availableForThisRequest = round($balance['available'] + $locked->working_days, 1);
+                if ($locked->working_days > $availableForThisRequest) {
+                    throw ValidationException::withMessages([
+                        'status' => sprintf('Cannot approve: only %s working day(s) remain for %d.', $this->formatDays(max(0, $availableForThisRequest)), $locked->leave_year),
+                    ]);
+                }
+            }
+
+            $locked->update([
+                'status' => $status,
+                'decided_by' => $approver->id,
+                'decided_at' => now(),
+                'decision_note' => $note,
+            ]);
+
+            return $locked;
+        }, 3);
 
         $this->notifyEmployee($leave);
 

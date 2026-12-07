@@ -11,7 +11,8 @@ class RemoteAssistantProvider
 {
     public function isConfigured(): bool
     {
-        return config('services.assistant_ai.remote_enabled') === true
+        return config('services.assistant_ai.remote_crm_sharing') === true
+            && config('services.assistant_ai.remote_enabled') === true
             && config('services.assistant_ai.provider') === 'nvidia'
             && filled(config('services.assistant_ai.nvidia.api_key'));
     }
@@ -154,6 +155,10 @@ class RemoteAssistantProvider
     private function systemPrompt(User $user, array $crmContext): string
     {
         $department = $user->department?->name ?? 'No department';
+        // Indexed document text stays local, even when remote fallback is enabled.
+        foreach ($crmContext['records']['documents'] ?? [] as $index => $document) {
+            unset($crmContext['records']['documents'][$index]['indexed_text']);
+        }
         $contextJson = json_encode($crmContext, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
         return <<<PROMPT

@@ -8,7 +8,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a class="btn-secondary" href="{{ route('purchases.print', $purchase) }}" target="_blank">Print PO</a>
-            @if(auth()->user()->canManageFinance())
+            @if(auth()->user()->canManageFinance() && ! $financiallyLocked)
                 <a class="btn-secondary" href="{{ route('purchases.edit', $purchase) }}">Edit Purchase</a>
             @endif
         </div>
@@ -16,6 +16,9 @@
 
     <section class="panel mt-6">
         <h2 class="section-title">Purchase Details</h2>
+        @if($financiallyLocked)
+            <p class="page-subtitle mt-2">This purchase is locked to preserve the financial record.</p>
+        @endif
         <dl class="mt-4 grid gap-4 md:grid-cols-2">
             <div><dt class="label">Vendor</dt><dd>{{ $purchase->supplier?->name ?: 'No vendor' }}</dd></div>
             <div><dt class="label">Class</dt><dd>{{ $purchase->department?->name ?: 'Company-wide' }}</dd></div>

@@ -13,8 +13,10 @@ use Illuminate\Support\Str;
 
 class LocalAssistantResponder
 {
-    public function __construct(private readonly AssistantActionExecutor $actionExecutor)
-    {
+    public function __construct(
+        private readonly AssistantActionExecutor $actionExecutor,
+        private readonly AssistantAccessService $access,
+    ) {
     }
 
     /**
@@ -34,10 +36,16 @@ class LocalAssistantResponder
             'module' => $module,
             'filters' => $this->navigationFilters($module, $text),
             'auto' => true,
-        ]);
+        ], $user);
 
         if (! $action) {
-            return null;
+            return [
+                'intent' => 'access_denied',
+                'reply' => 'This section is not available to your account.',
+                'action' => null,
+                'filters' => [],
+                'assistant_mode' => 'local_navigation',
+            ];
         }
 
         return [
@@ -544,6 +552,10 @@ class LocalAssistantResponder
 
     private function countReply(string $key, string $singular, array $crmContext): string
     {
+        if (! Arr::has($crmContext, "counts.{$key}")) {
+            return 'This information is not available to your account.';
+        }
+
         $count = (int) Arr::get($crmContext, "counts.{$key}", 0);
         $label = Str::plural($singular, $count);
 
@@ -552,6 +564,10 @@ class LocalAssistantResponder
 
     private function quotationCountReply(array $crmContext): string
     {
+        if (! Arr::has($crmContext, 'counts.sales_quotations')) {
+            return $this->countReply('quotation_requests', 'quotation request', $crmContext);
+        }
+
         $salesQuotations = (int) Arr::get($crmContext, 'counts.sales_quotations', 0);
         $quotationRequests = (int) Arr::get($crmContext, 'counts.quotation_requests', 0);
 
@@ -560,6 +576,10 @@ class LocalAssistantResponder
 
     private function salesHealthReply(User $user): string
     {
+        if (! $this->access->canAccessSection($user, 'sales_quotations') || ! $this->access->canAccessSection($user, 'invoices')) {
+            return 'This information is not available to your account.';
+        }
+
         $sales = SalesQuotation::query()->visibleTo($user);
         $invoices = Invoice::query()->visibleTo($user);
 
@@ -585,6 +605,10 @@ class LocalAssistantResponder
 
     private function invoiceGenerationReply(User $user): string
     {
+        if (! $this->access->canAccessSection($user, 'sales_quotations') || ! $this->access->canAccessSection($user, 'invoices')) {
+            return 'This information is not available to your account.';
+        }
+
         $sales = SalesQuotation::query()->visibleTo($user);
         $invoices = Invoice::query()->visibleTo($user);
 

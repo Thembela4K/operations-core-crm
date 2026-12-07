@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Department;
 use App\Models\User;
 use App\Models\UserInvitation;
+use App\Services\AuditLogService;
 use App\Services\UserInvitationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -158,7 +160,15 @@ class UserController extends Controller
             unset($data['password']);
         }
 
-        $user->update($data);
+        DB::transaction(function () use ($user, $data): void {
+            $deactivating = $user->is_active && ! (bool) $data['is_active'];
+            $user->fill($data);
+            if ($deactivating) {
+                $this->revokeAccess($user);
+            } else {
+                $user->save();
+            }
+        });
 
         return redirect()->route('users.index')->with('success', 'User updated.');
     }
@@ -183,6 +193,39 @@ class UserController extends Controller
                 ? 'Invitation regenerated, but the email could not be sent. Check SMTP settings.'
                 : 'Invitation resent.',
         );
+    }
+
+    public function deactivate(Request $request, User $user, AuditLogService $audit): RedirectResponse
+    {
+        $this->guardManagedUser($request, $user);
+
+        abort_unless($request->user()->canDeleteUsers() && ! $user->isManagingDirector(), 403);
+        if ($request->user()->is($user)) {
+            return back()->with('warning', 'You cannot deactivate your own account from this list.');
+        }
+
+        if ($user->is_active) {
+            DB::transaction(function () use ($user, $audit): void {
+                $this->revokeAccess($user);
+                $audit->record('user_deactivated', $user, 'Staff account deactivated.');
+            });
+        }
+
+        return back()->with('success', 'Account deactivated. Staff records were kept.');
+    }
+
+    private function revokeAccess(User $user): void
+    {
+        // Rotate persistent sign-in even if session storage is not database-backed.
+        $user->setRememberToken(Str::random(60));
+        $user->forceFill(['is_active' => false])->save();
+        $user->invitations()->where('status', UserInvitation::STATUS_PENDING)
+            ->update(['status' => UserInvitation::STATUS_EXPIRED]);
+
+        if (config('session.driver') === 'database') {
+            DB::connection(config('session.connection'))->table(config('session.table'))
+                ->where('user_id', $user->id)->delete();
+        }
     }
 
     public function destroy(Request $request, User $user): RedirectResponse

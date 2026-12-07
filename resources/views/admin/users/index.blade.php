@@ -40,6 +40,13 @@
                                     </form>
                                 @endif
                                 <a class="link" href="{{ route('user-information.show', $user) }}">View</a>
+                                @if($user->is_active && auth()->user()->canDeleteUsers() && ! auth()->user()->is($user) && ! $user->isManagingDirector() && ! auth()->user()->isReadOnly())
+                                    <form method="POST" action="{{ route('users.deactivate', $user) }}"
+                                          onsubmit="return confirm('Deactivate this account and sign it out? Staff records will be kept.')">
+                                        @csrf
+                                        <button class="link text-rose-700" type="submit">Deactivate</button>
+                                    </form>
+                                @endif
                                 @if(auth()->user()->canEditUser($user))
                                     <a class="link" href="{{ route('users.edit', $user) }}">Edit my details</a>
                                 @endif

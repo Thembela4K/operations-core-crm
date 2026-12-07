@@ -11,6 +11,7 @@ use App\Services\AuditLogService;
 use App\Services\FinanceNumberService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -55,10 +56,8 @@ class SalesOrderController extends Controller
         $quotation = null;
 
         if ($request->filled('sales_quotation_id')) {
-            $quotation = SalesQuotation::query()
-                ->visibleTo($request->user())
-                ->with('items')
-                ->find($request->integer('sales_quotation_id'));
+            $quotation = $this->availableQuotations($request)->with('items')
+                ->findOrFail($request->integer('sales_quotation_id'));
         }
 
         return view('sales-orders.create', [
@@ -83,13 +82,14 @@ class SalesOrderController extends Controller
         $this->authorizeManage($request);
 
         $data = $this->validated($request);
-        $this->guardQuotation($request, $data['sales_quotation_id'] ?? null);
+        $order = DB::transaction(function () use ($request, $data, $numbers): SalesOrder {
+            $data = $this->applyRecordScope($request, $data);
+            $data['order_number'] = ($data['order_number'] ?? null) ?: $numbers->salesOrderNumber();
+            $data['created_by'] = $request->user()->id;
+            $data['accepted_at'] = now();
 
-        $data['order_number'] = ($data['order_number'] ?? null) ?: $numbers->salesOrderNumber();
-        $data['created_by'] = $request->user()->id;
-        $data['accepted_at'] = now();
-
-        $order = SalesOrder::query()->create($data);
+            return SalesOrder::query()->create($data);
+        }, 3);
         $audit->record('created', $order, "Sales order {$order->order_number} created.");
 
         return redirect()->route('sales-orders.show', $order)->with('success', 'Sales order created.');
@@ -101,6 +101,7 @@ class SalesOrderController extends Controller
 
         return view('sales-orders.show', [
             'order' => $salesOrder->load(['client', 'department', 'quotation', 'creator', 'jobCards.invoice']),
+            'canEdit' => $this->canEdit($request, $salesOrder),
         ]);
     }
 
@@ -115,23 +116,27 @@ class SalesOrderController extends Controller
 
     public function edit(Request $request, SalesOrder $salesOrder): View
     {
-        $this->authorizeManage($request);
+        abort_unless($this->canEdit($request, $salesOrder), 403);
 
         return view('sales-orders.edit', [
-            'order' => $salesOrder,
+            'order' => $salesOrder->load('quotation'),
             ...$this->formData($request),
         ]);
     }
 
     public function update(Request $request, SalesOrder $salesOrder, AuditLogService $audit): RedirectResponse
     {
-        $this->authorizeManage($request);
-
+        abort_unless($this->canEdit($request, $salesOrder), 403);
         $data = $this->validated($request, $salesOrder);
-        $this->guardQuotation($request, $data['sales_quotation_id'] ?? null, $salesOrder);
 
-        $before = $salesOrder->only(['status', 'value']);
-        $salesOrder->update($data);
+        [$salesOrder, $before] = DB::transaction(function () use ($request, $data, $salesOrder): array {
+            $locked = SalesOrder::query()->lockForUpdate()->findOrFail($salesOrder->id);
+            abort_unless($this->canEdit($request, $locked), 403);
+            $before = $locked->only(['status', 'value']);
+            $locked->update($this->applyRecordScope($request, $data, $locked));
+
+            return [$locked, $before];
+        }, 3);
         $audit->record('updated', $salesOrder, "Sales order {$salesOrder->order_number} updated.", $before, $salesOrder->only(['status', 'value']));
 
         return redirect()->route('sales-orders.show', $salesOrder)->with('success', 'Sales order updated.');
@@ -157,22 +162,48 @@ class SalesOrderController extends Controller
     }
 
     /**
-     * A quotation may only be turned into an order once.
+     * An accepted quotation may only be turned into one order. Keep existing links
+     * intact so a later edit cannot free a quotation for a duplicate order.
      */
-    private function guardQuotation(Request $request, ?int $quotationId, ?SalesOrder $current = null): void
+    private function applyRecordScope(Request $request, array $data, ?SalesOrder $current = null): array
     {
+        $actor = $request->user();
+        $quotationId = $data['sales_quotation_id'] ?? $current?->sales_quotation_id;
+        if ($current?->sales_quotation_id !== null) {
+            abort_if((int) $quotationId !== $current->sales_quotation_id, 422, 'The original quotation link is kept on this order.');
+            // Preserve legacy links without rewriting the original client or department.
+            $data['sales_quotation_id'] = $current->sales_quotation_id;
+            $data['client_id'] = $current->client_id;
+            $data['department_id'] = $current->department_id;
+
+            return $data;
+        }
+
         if ($quotationId === null) {
-            return;
+            if (! $actor->canManage()) {
+                $data['department_id'] = $current ? $current->department_id : $actor->department_id;
+            }
+
+            return $data;
         }
 
-        $exists = SalesOrder::query()
-            ->where('sales_quotation_id', $quotationId)
-            ->when($current !== null, fn ($query) => $query->whereKeyNot($current->id))
-            ->exists();
+        $quotation = SalesQuotation::query()->visibleTo($actor)->lockForUpdate()->find($quotationId);
+        abort_unless($quotation, 403);
+        abort_unless($quotation->status === SalesQuotation::STATUS_ACCEPTED, 422, 'Accept the quotation before creating its order.');
+        abort_if(SalesOrder::query()->where('sales_quotation_id', $quotation->id)->exists(), 422, 'That quotation already has a sales order.');
+        abort_if((int) $data['client_id'] !== $quotation->client_id, 422, 'Use the client on the accepted quotation.');
 
-        if ($exists) {
-            abort(422, 'That quotation already has a sales order.');
-        }
+        $data['department_id'] = $quotation->department_id;
+
+        return $data;
+    }
+
+    private function availableQuotations(Request $request): \Illuminate\Database\Eloquent\Builder
+    {
+        return SalesQuotation::query()
+            ->visibleTo($request->user())
+            ->where('status', SalesQuotation::STATUS_ACCEPTED)
+            ->whereDoesntHave('salesOrder');
     }
 
     private function formData(Request $request): array
@@ -180,10 +211,10 @@ class SalesOrderController extends Controller
         return [
             'statuses' => SalesOrder::STATUSES,
             'clients' => Client::query()->where('is_active', true)->orderBy('name')->get(),
-            'departments' => Department::query()->where('is_active', true)->orderBy('name')->get(),
-            'quotations' => SalesQuotation::query()
-                ->visibleTo($request->user())
-                ->whereIn('status', [SalesQuotation::STATUS_ACCEPTED, SalesQuotation::STATUS_CONVERTED, SalesQuotation::STATUS_SENT])
+            'departments' => Department::query()->where('is_active', true)
+                ->when(! $request->user()->canManage(), fn ($query) => $query->whereKey($request->user()->department_id))
+                ->orderBy('name')->get(),
+            'quotations' => $this->availableQuotations($request)
                 ->latest('issue_date')
                 ->limit(100)
                 ->get(),
@@ -192,13 +223,20 @@ class SalesOrderController extends Controller
 
     private function authorizeView(Request $request, SalesOrder $order): void
     {
+        abort_unless(SalesOrder::query()->visibleTo($request->user())->whereKey($order->id)->exists(), 403);
+    }
+
+    private function canEdit(Request $request, SalesOrder $order): bool
+    {
         $user = $request->user();
 
-        if ($user->canViewPortfolio() || $order->department_id === $user->department_id || $order->created_by === $user->id) {
-            return;
-        }
-
-        abort(403);
+        return ! $user->isReadOnly() && (
+            $user->canManage()
+            || ($user->canDraftFinance() && (
+                $order->created_by === $user->id
+                || ($user->department_id !== null && $order->department_id === $user->department_id)
+            ))
+        );
     }
 
     private function authorizeManage(Request $request): void
