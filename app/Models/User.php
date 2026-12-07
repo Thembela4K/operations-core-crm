@@ -255,7 +255,12 @@ class User extends Authenticatable
      */
     public function canUploadDocuments(): bool
     {
-        return true;
+        return $this->hasRole(
+            self::ROLE_BUSINESS_ADMIN,
+            self::ROLE_DIRECTOR,
+            self::ROLE_MANAGING_DIRECTOR,
+            self::ROLE_RECEPTION,
+        );
     }
 
     public function isReadOnly(): bool

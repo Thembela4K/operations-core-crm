@@ -138,6 +138,10 @@ class DocumentController extends Controller
             'document' => ['required', 'file', 'max:10240'],
         ]);
 
+        if (! $request->user()->canUploadDocuments()) {
+            abort(403, 'Your role may not upload documents.');
+        }
+
         $record = $this->resolveRecord($data['module'], (int) $data['record_id']);
         $this->authorizeRecordMutation($request, $record);
 
@@ -365,8 +369,9 @@ class DocumentController extends Controller
 
     private function authorizeRecordMutation(Request $request, TenderProposal|Quotation|Submission|Expense|Requisition|CrmTask|SalesQuotation|Invoice|Payment $record): void
     {
-        // The Managing Director files documents without editing records.
-        if ($request->user()->isManagingDirector()) {
+        // Uploading a document is not editing the record, and only the trusted
+        // roles reach here, so they may attach to any record they can open.
+        if ($request->user()->canUploadDocuments()) {
             return;
         }
 
