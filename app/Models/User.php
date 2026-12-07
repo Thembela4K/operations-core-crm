@@ -108,7 +108,6 @@ class User extends Authenticatable
             self::ROLE_RECEPTION,
         ],
         'approvals' => [
-            self::ROLE_BUSINESS_ADMIN,
             self::ROLE_DIRECTOR,
             self::ROLE_MANAGING_DIRECTOR,
         ],
