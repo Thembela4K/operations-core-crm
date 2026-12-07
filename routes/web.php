@@ -173,7 +173,6 @@ Route::middleware('auth')->group(function (): void {
     */
     Route::middleware('module:clients')->group(function (): void {
         Route::resource('clients', ClientController::class);
-        Route::resource('client-activities', ClientActivityController::class)->except(['show']);
     });
 
     /*

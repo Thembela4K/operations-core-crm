@@ -70,26 +70,4 @@
         @endif
     </div>
 
-    <section class="panel mt-6">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-                <h2 class="section-title">Client Follow-ups</h2>
-                <p class="page-subtitle">Calls, meetings, notes, and next actions tied to this client.</p>
-            </div>
-            <a class="btn-secondary" href="{{ route('client-activities.create', ['client_id' => $client->id]) }}">New Follow-up</a>
-        </div>
-        <div class="mt-4 divide-y divide-neutral-100">
-            @forelse($client->activities as $activity)
-                <a class="list-row" href="{{ route('client-activities.edit', $activity) }}">
-                    <span>
-                        <strong>{{ $activity->subject }}</strong>
-                        <small>{{ $activity->type }} | {{ $activity->responsibleUser?->name ?: 'Unassigned' }}</small>
-                    </span>
-                    <em>{{ $activity->next_follow_up_date?->toFormattedDateString() ?: $activity->status }}</em>
-                </a>
-            @empty
-                <p class="empty">No follow-ups captured.</p>
-            @endforelse
-        </div>
-    </section>
 @endsection

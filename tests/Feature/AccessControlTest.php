@@ -26,7 +26,6 @@ class AccessControlTest extends TestCase
         $this->assertMatrix($user, [
             '/' => 200,
             '/clients' => 200,
-            '/client-activities' => 200,
             '/sales-quotations' => 200,
             '/job-cards' => 200,
             '/delivery-notes' => 200,

@@ -63,7 +63,7 @@ class ClientController extends Controller
     public function show(Client $client): View
     {
         return view('clients.show', [
-            'client' => $client->load(['contacts', 'activities.responsibleUser', 'salesQuotations.department', 'invoices.payments']),
+            'client' => $client->load(['contacts', 'salesQuotations.department', 'invoices.payments']),
         ]);
     }
 

@@ -28,7 +28,6 @@
 
             if (request()->routeIs('clients.*')) {
                 $activeModule = 'clients';
-            } elseif (request()->routeIs('client-activities.*')) {
                 $activeModule = 'clients';
             } elseif (request()->routeIs('sales-quotations.*') || request()->routeIs('sales-orders.*') || request()->routeIs('job-cards.*') || request()->routeIs('delivery-notes.*')) {
                 $activeModule = 'operations';
@@ -205,7 +204,6 @@
                 'clients' => [
                     ['label' => 'Client Register', 'route' => route('clients.index'), 'active' => request()->routeIs('clients.index') || request()->routeIs('clients.show'), 'visible' => true, 'badge' => null],
                     ['label' => 'New Client', 'route' => route('clients.create'), 'active' => request()->routeIs('clients.create'), 'visible' => $user->canManageClients(), 'badge' => null],
-                    ['label' => 'Follow-ups', 'route' => route('client-activities.index'), 'active' => request()->routeIs('client-activities.*'), 'visible' => true, 'badge' => null],
                 ],
                 'finance' => [
                     ['label' => 'Invoices', 'route' => route('invoices.index'), 'active' => request()->routeIs('invoices.*') || request()->routeIs('payments.*'), 'visible' => true, 'badge' => null],
