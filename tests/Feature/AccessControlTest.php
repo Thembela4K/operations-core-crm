@@ -162,14 +162,16 @@ class AccessControlTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $target->id]);
     }
 
-    public function test_business_admin_reaches_every_module_except_finance(): void
+    public function test_business_admin_has_invoice_access_without_general_finance_access(): void
     {
         $user = $this->user(User::ROLE_BUSINESS_ADMIN);
 
         $this->assertMatrix($user, [
             '/' => 200,
             '/clients' => 200,
-            '/invoices' => 403,
+            '/invoices' => 200,
+            '/invoices/create' => 200,
+            '/debtors-creditors' => 403,
             '/expenses' => 403,
             '/payroll' => 403,
             '/suppliers' => 200,
@@ -221,14 +223,16 @@ class AccessControlTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $target->id]);
     }
 
-    public function test_super_admin_reaches_everything_except_finance(): void
+    public function test_legacy_admin_label_uses_business_admin_invoice_access(): void
     {
         $user = $this->user(User::ROLE_BUSINESS_ADMIN, 'Admin (Reception)');
 
         $this->assertMatrix($user, [
             '/' => 200,
             '/clients' => 200,
-            '/invoices' => 403,
+            '/invoices' => 200,
+            '/invoices/create' => 200,
+            '/debtors-creditors' => 403,
             '/expenses' => 403,
             '/suppliers' => 200,
             '/purchases' => 403,
