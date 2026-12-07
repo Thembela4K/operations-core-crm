@@ -265,6 +265,7 @@ class LeaveWorkflowTest extends TestCase
             ->get(route('leave.print', $leave))
             ->assertOk()
             ->assertSee('LEAVE APPLICATION')
+            ->assertSee('data-document-letterhead', false)
             ->assertSee('Datamatics Eswatini')
             ->assertSee('For payroll use only', false)
             ->assertSee('DATF025');
@@ -273,6 +274,8 @@ class LeaveWorkflowTest extends TestCase
         $response->assertOk();
         $response->assertHeader('content-type', 'application/pdf');
         $this->assertStringStartsWith('%PDF', $response->getContent());
+        $this->assertStringContainsString('/Subtype /Image', $response->getContent());
+        $this->assertSame(2, preg_match_all('/\/Type\s+\/Page\b/', $response->getContent()));
     }
 
     public function test_entitlement_is_twelve_and_year_specific(): void

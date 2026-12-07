@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <title>Leave Application &mdash; {{ $leave->user->name }}</title>
+    <style>@page { margin: 12mm; } body { margin: 0; }</style>
 </head>
 <body>
     @include('leave.partials.datf025', ['leave' => $leave])

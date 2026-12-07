@@ -9,8 +9,6 @@
         .toolbar { margin-bottom: 14px; }
         .toolbar button { padding: 7px 14px; font-size: 12px; cursor: pointer; }
 
-        .company { font-size: 19px; font-weight: 700; letter-spacing: .4px; }
-        .company-meta { font-size: 10.5px; color: #444; line-height: 1.45; margin-top: 4px; }
         .doc-title { font-size: 20px; font-weight: 700; text-align: right; letter-spacing: 1px; text-transform: uppercase; }
 
         table { border-collapse: collapse; width: 100%; }
@@ -55,25 +53,8 @@
 <body>
     <div class="toolbar"><button onclick="window.print()">Print / Save PDF</button></div>
 
-    <table class="head">
-        <tr>
-            <td>
-                @if(file_exists(public_path('images/app-logo.png')))
-                    <img src="{{ asset('images/app-logo.png') }}" alt="" style="max-height:56px; max-width:180px; object-fit:contain; margin-bottom:6px; display:block;">
-                @endif
-                <div class="company">{{ config('company.email_signature.company', 'Your Company') }}</div>
-                <div class="company-meta">
-                    @if(config('company.email_signature.address')){{ config('company.email_signature.address') }}<br>@endif
-                    @if(config('company.email_signature.phone'))Phone: {{ config('company.email_signature.phone') }}<br>@endif
-                    @if(config('company.email_signature.email')){{ config('company.email_signature.email') }}<br>@endif
-                    @if(config('company.email_signature.website')){{ config('company.email_signature.website') }}@endif
-                </div>
-            </td>
-            <td style="text-align:right; vertical-align:top;">
-                <div class="doc-title">Purchase Order</div>
-            </td>
-        </tr>
-    </table>
+    @include('documents.partials.letterhead')
+    <div class="head doc-title">Purchase Order</div>
 
     <table class="meta">
         <tr>

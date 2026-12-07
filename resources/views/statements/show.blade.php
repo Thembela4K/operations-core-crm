@@ -11,7 +11,6 @@
         .toolbar button { padding: 6px 14px; font-size: 12px; cursor: pointer; }
 
         .head { border-bottom: 2px solid #1a1a1a; padding-bottom: 8px; }
-        .company { font-size: 18px; font-weight: 700; letter-spacing: .5px; }
         .doc-title { font-size: 18px; font-weight: 700; text-align: right; letter-spacing: 1px; }
 
         table { border-collapse: collapse; width: 100%; }
@@ -35,10 +34,10 @@
         </form>
     </div>
 
+    @include('documents.partials.letterhead')
     <table style="border: 0;">
         <tr>
             <td style="border: 0; padding: 0;">
-                <div class="company">DATAMATICS ESWATINI</div>
                 <div style="font-size: 9px; color: #444; margin-top: 3px;">
                     {{ $bank['bank'] ?? '' }} · {{ $bank['branch'] ?? '' }} · Account {{ $bank['account_number'] ?? '' }}
                 </div>

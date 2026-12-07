@@ -10,10 +10,6 @@
         table { width: 100%; border-collapse: collapse; table-layout: fixed; }
         th, td { padding: 5pt; vertical-align: top; overflow-wrap: break-word; }
         .toolbar { margin-bottom: 12px; }
-        .letterhead { border-top: 4pt solid #181449; border-bottom: 5pt solid #26a5cf; }
-        .letterhead td { vertical-align: middle; padding: 9pt; }
-        .wordmark { text-align: right; color: #fff; background: #181449; font-size: 8pt; }
-        .company { font-size: 14pt; font-weight: bold; }
         h1 { margin: 14pt 0 4pt; font-size: 20pt; text-align: center; }
         .status { text-align: center; color: #713100; font-weight: bold; margin-bottom: 4pt; }
         .details { margin: 15pt 0 20pt; }
@@ -46,33 +42,14 @@
 </head>
 <body>
     @php
-        $company = config('company.email_signature', []);
         $bank = config('company.bank', []);
         $vatRegistration = config('company.invoice.vat_registration');
         $paymentContact = config('company.invoice.payment_contact');
         $paymentEmail = config('company.invoice.payment_email');
-        $headerEmail = $paymentEmail ?: ($company['email'] ?? null);
-        $legalName = config('company.invoice.legal_name') ?: ($company['company'] ?? 'Datamatics Eswatini');
-        $logo = public_path('images/app-logo.png');
         $money = fn ($value) => number_format((float) $value, 2);
     @endphp
     @unless($pdfMode ?? false)<div class="toolbar"><button onclick="window.print()">Print / Save PDF</button></div>@endunless
-    <table class="letterhead">
-        <tr>
-            <td style="width: 33%;">
-                @if(is_file($logo))
-                    <img width="128" src="data:image/png;base64,{{ base64_encode(file_get_contents($logo)) }}" alt="Datamatics Eswatini">
-                @endif
-            </td>
-            <td class="wordmark">
-                <div class="company">{{ $legalName }}</div>
-                @if(!empty($company['address']))<div class="address">{{ $company['address'] }}</div>@endif
-                @if(!empty($company['phone']))<div>Tel: {{ $company['phone'] }}</div>@endif
-                @if($headerEmail)<div>{{ $headerEmail }}</div>@endif
-                @if(!empty($company['website']))<div>{{ $company['website'] }}</div>@endif
-            </td>
-        </tr>
-    </table>
+    @include('documents.partials.letterhead')
 
     <h1>Tax Invoice</h1>
     @if(in_array($invoice->status, [\App\Models\Invoice::STATUS_DRAFT, \App\Models\Invoice::STATUS_CANCELLED], true))

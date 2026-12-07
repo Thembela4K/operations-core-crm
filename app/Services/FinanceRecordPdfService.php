@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Storage;
 
 class FinanceRecordPdfService
 {
+    private const LETTERHEAD_TAG = 'finance-record-letterhead-v1:';
     public const MODELS = [
         'payroll' => PayrollRun::class,
         'ledger' => LedgerEntry::class,
@@ -40,14 +41,14 @@ class FinanceRecordPdfService
 
             if (! $refresh && ! ($locked instanceof Invoice)) {
                 $latest = $this->versions($locked)->latest('id')->first();
-                if ($latest && $disk->exists($latest->path)) {
+                if ($latest && str_starts_with((string) $latest->tags, self::LETTERHEAD_TAG) && $disk->exists($latest->path)) {
                     return $latest;
                 }
             }
 
             [$view, $data] = $this->template($locked);
             $html = view($view, $data)->render();
-            $tag = 'finance-record:'.hash('sha256', $html);
+            $tag = self::LETTERHEAD_TAG.hash('sha256', $html);
             $latest = $this->versions($locked)->latest('id')->first();
             if ($latest && $latest->tags === $tag && $disk->exists($latest->path)) {
                 return $latest;
@@ -153,7 +154,6 @@ class FinanceRecordPdfService
             'debtorTotal' => $row['amount'], 'creditorTotal' => $row['amount'],
             'debtorBalance' => $row['balance'], 'creditorBalance' => $row['balance'],
             'notes' => $record->notes, 'from' => null, 'to' => null,
-            'logo' => public_path('images/app-logo.png'),
             'recordType' => $type, 'recordReference' => $this->reference($record),
             'recordStatus' => $row['status'], 'recordDue' => $row['due'],
             'recordDate' => $record->updated_at ?? $record->created_at,

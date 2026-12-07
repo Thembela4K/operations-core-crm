@@ -11,7 +11,6 @@
         .toolbar button { padding: 6px 14px; font-size: 12px; cursor: pointer; }
 
         .head { border-bottom: 2px solid #1a1a1a; padding-bottom: 8px; }
-        .company { font-size: 17px; font-weight: 700; letter-spacing: .5px; }
         .company-meta { font-size: 9px; color: #444; margin-top: 3px; line-height: 1.4; }
         .doc-title { font-size: 16px; font-weight: 700; text-align: right; letter-spacing: 1px; }
 
@@ -42,10 +41,11 @@
         <div class="toolbar"><button onclick="window.print()">Print</button></div>
     @endunless
 
+    @include('documents.partials.letterhead', ['letterheadWidth' => '68%'])
+
     <table style="border: 0;">
         <tr>
             <td style="border: 0; padding: 0;">
-                <div class="company">DATAMATICS ESWATINI</div>
                 <div class="company-meta">
                     {{ $bank['bank'] ?? '' }} · {{ $bank['branch'] ?? '' }} · Account {{ $bank['account_number'] ?? '' }}<br>
                     Payroll period: <strong>{{ $run->monthLabel() }}</strong>

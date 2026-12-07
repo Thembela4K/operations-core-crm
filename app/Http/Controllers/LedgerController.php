@@ -114,7 +114,6 @@ class LedgerController extends Controller
             'notes' => AppSetting::valueFor(self::NOTES_KEY, ''),
             'from' => $from,
             'to' => $to,
-            'logo' => public_path('images/app-logo.png'),
         ];
     }
 

@@ -48,6 +48,7 @@
         <button onclick="window.print()">Print</button>
     </div>
 
+    @include('documents.partials.letterhead')
     <h1 class="doc-title">JOB CARD</h1>
 
     {{-- Customer, bank details and address --}}

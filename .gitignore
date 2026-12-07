@@ -31,6 +31,7 @@ __pycache__/
 /public/images/*
 !/public/images/.gitkeep
 !/public/images/app-logo.png
+!/public/images/document-letterhead.png
 /public/fonts-manifest.dev.json
 /public/hot
 /public/storage

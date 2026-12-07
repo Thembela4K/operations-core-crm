@@ -10,10 +10,7 @@
         .toolbar { margin-bottom: 12px; }
         .toolbar button { padding: 6px 14px; font-size: 12px; cursor: pointer; }
 
-        .head { border-bottom: 2px solid #1a1a1a; padding-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
-        .brand { display: flex; align-items: center; gap: 12px; }
-        .logo { width: 150px; height: auto; }
-        .company { font-size: 16px; font-weight: 700; letter-spacing: .6px; line-height: 1.25; }
+        .head { border-bottom: 2px solid #1a1a1a; padding-bottom: 10px; display: flex; align-items: center; justify-content: flex-end; }
 
         table { border-collapse: collapse; width: 100%; table-layout: fixed; }
         th, td { border: 1px solid #1a1a1a; padding: 4px 6px; vertical-align: top; word-wrap: break-word; }
@@ -27,7 +24,7 @@
 
         @if($pdfMode ?? false)
         body { margin: 0; }
-        .head, .brand { display: block; }
+        .head { display: block; }
         @endif
         @media print { .toolbar { display: none; } html, body { width: 190mm; margin: 0; } }
     </style>
@@ -35,13 +32,8 @@
 <body>
     @unless($pdfMode ?? false)<div class="toolbar"><button onclick="window.print()">Print</button></div>@endunless
 
+    @include('documents.partials.letterhead')
     <div class="head">
-        <div class="brand">
-            @if(file_exists($logo))
-                <img class="logo" src="data:image/png;base64,{{ base64_encode(file_get_contents($logo)) }}" alt="Datamatics Eswatini">
-            @endif
-            <div class="company">DATAMATICS ESWATINI</div>
-        </div>
         <div style="text-align: right;">
             <div style="font-size: 14px; font-weight: 700;">{{ isset($recordType) ? strtoupper($recordType).' RECORD' : 'DEBTORS & CREDITORS' }}</div>
             <div style="font-size: 9px; color: #444;">

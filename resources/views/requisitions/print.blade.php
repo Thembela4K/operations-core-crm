@@ -30,9 +30,9 @@
 <body>
     <button class="no-print" onclick="window.print()" style="margin-bottom:16px;">Print</button>
 
+    @include('documents.partials.letterhead')
     <section class="top">
         <div>
-            <div class="brand">{{ config('company.email_signature.company', 'Your Company') }}</div>
             <h1>REQUISITION</h1>
         </div>
         <div style="text-align:right;">

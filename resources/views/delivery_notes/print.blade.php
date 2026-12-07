@@ -5,8 +5,7 @@
     <title>{{ $deliveryNote->delivery_note_number }}</title>
     <style>
         body { font-family: Arial, sans-serif; color: #111827; margin: 32px; }
-        .top { display: flex; justify-content: space-between; gap: 24px; border-bottom: 2px solid #087aa5; padding-bottom: 18px; }
-        .logo { max-width: 170px; max-height: 80px; object-fit: contain; }
+        .top { display: flex; justify-content: flex-end; gap: 24px; border-bottom: 2px solid #087aa5; padding-bottom: 18px; }
         h1 { margin: 0; font-size: 26px; }
         table { width: 100%; border-collapse: collapse; margin-top: 24px; }
         th, td { border-bottom: 1px solid #d4d4d4; padding: 10px; text-align: left; vertical-align: top; }
@@ -21,13 +20,8 @@
 </head>
 <body>
     <button onclick="window.print()">Print / Save PDF</button>
+    @include('documents.partials.letterhead')
     <div class="top">
-        <div>
-            @if(file_exists(public_path('images/app-logo.png')))
-                <img class="logo" src="{{ asset('images/app-logo.png') }}" alt="Company logo">
-            @endif
-            <h2>{{ config('company.email_signature.company', 'Your Company') }}</h2>
-        </div>
         <div class="right">
             <h1>Delivery Note</h1>
             <p><strong>{{ $deliveryNote->delivery_note_number }}</strong></p>

@@ -217,9 +217,11 @@ class InvoiceQuickBooksTest extends TestCase
         $invoice = Invoice::query()->sole();
         $pdf = $invoice->documents()->where('category', Document::CATEGORY_FINANCE_RECORD)->sole();
         $this->assertStringStartsWith('%PDF-', Storage::disk('local')->get($pdf->path));
+        $this->assertStringContainsString('/Subtype /Image', Storage::disk('local')->get($pdf->path));
         $this->get(route('invoices.pdf', $invoice))->assertDownload($pdf->original_name);
         $this->assertSame(1, $invoice->documents()->count());
         $this->get(route('invoices.print', $invoice))->assertOk()
+            ->assertSee('data-document-letterhead', false)
             ->assertSee('TEST-VAT')->assertSee('Template line item')->assertSee('SZL 115.00')
             ->assertDontSee('Keep this internal');
     }

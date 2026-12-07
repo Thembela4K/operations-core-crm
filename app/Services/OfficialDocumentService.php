@@ -22,7 +22,6 @@ class OfficialDocumentService
     {
         $quotation->load(['client', 'items', 'department']);
         $lines = [
-            'DATAMATICS ESWATINI',
             'Sales Quotation: '.$quotation->quotation_number,
             'Client: '.$quotation->client->name,
             'Department: '.($quotation->department?->name ?: 'Unassigned'),
@@ -51,7 +50,6 @@ class OfficialDocumentService
         $payment->load(['invoice.client', 'recorder']);
         $invoice = $payment->invoice;
         $lines = [
-            'DATAMATICS ESWATINI',
             'Receipt: '.$payment->payment_number,
             'Invoice: '.$invoice->invoice_number,
             'Client: '.$invoice->client->name,
@@ -71,7 +69,6 @@ class OfficialDocumentService
     {
         $requisition->load(['department', 'requester', 'approver', 'releaser', 'items']);
         $lines = [
-            'DATAMATICS ESWATINI',
             'Requisition: '.$requisition->requisition_number,
             'Title: '.$requisition->title,
             'Department: '.($requisition->department?->name ?: 'Unassigned'),
@@ -102,9 +99,12 @@ class OfficialDocumentService
 
     private function store(Model $record, string $name, array $lines, string $title, string $category = Document::CATEGORY_GENERATED_PDF): Document
     {
-        $path = 'documents/generated/'.class_basename($record).'/'.$record->getKey().'/'.$name;
         $bytes = $this->pdf->fromLines($lines, $title);
-        Storage::put($path, $bytes);
+        // A fresh export must never replace the bytes of an existing attachment.
+        $path = 'documents/generated/'.class_basename($record).'/'.$record->getKey().'/'.hash('sha256', $bytes).'.pdf';
+        if (! Storage::put($path, $bytes)) {
+            throw new \RuntimeException('Could not store the generated PDF.');
+        }
 
         $document = $record->documents()->create([
             'category' => $category,
@@ -119,7 +119,7 @@ class OfficialDocumentService
             'uploaded_by' => auth()->id(),
         ]);
 
-        app(DocumentTextExtractor::class)->index($document);
+        app(DocumentTextExtractor::class)->index($document, implode("\n", $lines));
 
         return $document;
     }

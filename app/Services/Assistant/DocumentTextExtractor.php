@@ -12,14 +12,16 @@ class DocumentTextExtractor
 {
     private const MAX_STORED_CHARS = 200000;
 
-    public function index(Document $document): ?DocumentText
+    public function index(Document $document, ?string $generatedText = null): ?DocumentText
     {
         if ($document->category === Document::CATEGORY_FINANCE_RECORD || ! Schema::hasTable('document_texts')) {
             return null;
         }
 
         try {
-            [$status, $content, $error] = $this->extract($document);
+            [$status, $content, $error] = $generatedText !== null && $document->is_generated
+                ? [DocumentText::STATUS_INDEXED, $this->clean($generatedText), null]
+                : $this->extract($document);
         } catch (\Throwable $exception) {
             $status = DocumentText::STATUS_FAILED;
             $content = null;
