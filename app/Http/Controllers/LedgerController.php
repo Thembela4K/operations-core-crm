@@ -3,6 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\AppSetting;
+use App\Models\Document;
+use App\Models\Forwarding;
+use App\Models\User;
+use App\Services\CrmNotificationService;
 use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\LedgerEntry;
@@ -92,10 +96,15 @@ class LedgerController extends Controller
         $from = $request->filled('from') ? $request->date('from') : null;
         $to = $request->filled('to') ? $request->date('to') : null;
 
+        return view('ledger.print', $this->printData($from, $to));
+    }
+
+    private function printData($from, $to): array
+    {
         $debtors = $this->debtors($from, $to);
         $creditors = $this->creditors($from, $to);
 
-        return view('ledger.print', [
+        return [
             'debtors' => $debtors,
             'creditors' => $creditors,
             'debtorTotal' => round($debtors->sum('amount'), 2),
@@ -106,7 +115,98 @@ class LedgerController extends Controller
             'from' => $from,
             'to' => $to,
             'logo' => public_path('images/app-logo.png'),
+        ];
+    }
+
+    public function monthPdf(string $month, FinanceRecordPdfService $pdfs): \Symfony\Component\HttpFoundation\Response
+    {
+        return response($this->monthPdfBytes($month, $pdfs), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="Debtors-and-Creditors-'.$month.'.pdf"',
+            'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    public function forwardMonth(Request $request, string $month, FinanceRecordPdfService $pdfs, CrmNotificationService $notifications): RedirectResponse
+    {
+        $this->authorizeEdit($request);
+        abort_if($request->user()->isReadOnly(), 403);
+
+        $recipients = User::query()->where('role', User::ROLE_MANAGING_DIRECTOR)->where('is_active', true)->get();
+        if ($recipients->isEmpty()) {
+            return back()->with('warning', 'No active Managing Director account was found. Nothing was forwarded.');
+        }
+
+        $label = 'Debtors & Creditors - '.\Illuminate\Support\Carbon::parse($month.'-01')->format('F Y');
+        $bytes = $this->monthPdfBytes($month, $pdfs);
+        $file = 'Debtors-and-Creditors-'.$month.'.pdf';
+        $disk = \Illuminate\Support\Facades\Storage::disk('local');
+        $path = 'documents/ledger-months/'.$month.'/'.\Illuminate\Support\Str::uuid().'.pdf';
+        if (! $disk->put($path, $bytes)) {
+            return back()->with('warning', 'The monthly PDF could not be saved. Nothing was forwarded.');
+        }
+
+        try {
+            DB::transaction(function () use ($request, $month, $file, $path, $label, $bytes, $recipients, $notifications): void {
+                $forwarding = Forwarding::query()->create([
+                    'forwardable_type' => 'ledger_month',
+                    'forwardable_id' => (int) str_replace('-', '', $month),
+                    'kind' => 'ledger',
+                    'label' => $label,
+                    'forwarded_by' => $request->user()->id,
+                    'forwarded_at' => now(),
+                ]);
+
+                $document = new Document([
+                    'category' => Document::CATEGORY_FINANCE_RECORD,
+                    'title' => $label,
+                    'tags' => 'ledger-month-pack',
+                    'is_generated' => true,
+                    'original_name' => $file,
+                    'stored_name' => basename($path),
+                    'path' => $path,
+                    'mime_type' => 'application/pdf',
+                    'size' => strlen($bytes),
+                    'uploaded_by' => $request->user()->id,
+                ]);
+                $document->documentable()->associate($forwarding);
+                $document->save();
+
+                $notifications->notifyUsers($recipients, 'forwarded_document', $label.' forwarded',
+                    'Monthly pack forwarded by '.$request->user()->name.'.',
+                    route('ledger.month.archive', $forwarding, false),
+                    ['forwarding_id' => $forwarding->id, 'document_id' => $document->id, 'month' => $month]);
+            });
+        } catch (\Throwable $error) {
+            $disk->delete($path);
+            throw $error;
+        }
+
+        return back()->with('success', $label.' forwarded to the Managing Director as one PDF.');
+    }
+
+    public function forwardedMonthPdf(Request $request, Forwarding $forwarding): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        abort_unless($request->user()->canManageLedger(), 403);
+        abort_unless($forwarding->kind === 'ledger' && $forwarding->forwardable_type === 'ledger_month', 404);
+
+        $document = Document::query()->where('documentable_type', $forwarding->getMorphClass())
+            ->where('documentable_id', $forwarding->id)
+            ->where('category', Document::CATEGORY_FINANCE_RECORD)->firstOrFail();
+        $disk = \Illuminate\Support\Facades\Storage::disk('local');
+        abort_unless($disk->exists($document->path), 404);
+
+        return $disk->download($document->path, $document->original_name, [
+            'Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    private function monthPdfBytes(string $month, FinanceRecordPdfService $pdfs): string
+    {
+        $from = \Illuminate\Support\Carbon::parse($month.'-01');
+        $data = $this->printData($from, $from->copy()->endOfMonth());
+
+        return $pdfs->renderHtml(view('ledger.print', $data + ['pdfMode' => true])->render());
     }
 
     public function storeEntry(Request $request, FinanceRecordPdfService $pdfs): RedirectResponse

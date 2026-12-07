@@ -254,11 +254,17 @@ Route::middleware('auth')->group(function (): void {
         Route::post('statements/{client}/remind', [StatementController::class, 'remind'])->name('statements.remind');
         Route::get('debtors-creditors', [LedgerController::class, 'index'])->name('ledger.index');
         Route::get('debtors-creditors/print', [LedgerController::class, 'print'])->name('ledger.print');
+        Route::get('debtors-creditors/month/{month}/pdf', [LedgerController::class, 'monthPdf'])
+            ->where('month', '[0-9]{4}-(0[1-9]|1[0-2])')->name('ledger.month.pdf');
+        Route::post('debtors-creditors/month/{month}/forward', [LedgerController::class, 'forwardMonth'])
+            ->where('month', '[0-9]{4}-(0[1-9]|1[0-2])')->name('ledger.month.forward');
+        Route::get('debtors-creditors/forwarded/{forwarding}/pdf', [LedgerController::class, 'forwardedMonthPdf'])
+            ->whereNumber('forwarding')->name('ledger.month.archive');
         Route::post('forwardings', [\App\Http\Controllers\ForwardingController::class, 'store'])->name('forwardings.store');
         Route::get('finance-records/{kind}/{record}/pdf', [\App\Http\Controllers\FinanceRecordController::class, 'pdf'])
             ->whereIn('kind', ['payroll', 'ledger', 'invoice', 'purchase', 'expense'])->whereNumber('record')->name('finance-records.pdf');
         Route::post('finance-records/{kind}/{record}/forward', [\App\Http\Controllers\FinanceRecordController::class, 'forward'])
-            ->whereIn('kind', ['payroll', 'ledger', 'invoice', 'purchase', 'expense'])->whereNumber('record')->name('finance-records.forward');
+            ->where('kind', 'payroll')->whereNumber('record')->name('finance-records.forward');
         Route::post('debtors-creditors', [LedgerController::class, 'storeEntry'])->name('ledger.entries.store');
         Route::put('debtors-creditors/{entry}', [LedgerController::class, 'updateEntry'])->name('ledger.entries.update');
         Route::delete('debtors-creditors/{entry}', [LedgerController::class, 'destroyEntry'])->name('ledger.entries.destroy');

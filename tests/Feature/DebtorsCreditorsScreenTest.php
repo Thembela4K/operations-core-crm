@@ -18,7 +18,7 @@ class DebtorsCreditorsScreenTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_ledger_shows_each_source_with_its_own_pdf_and_director_forward_action(): void
+    public function test_the_ledger_shows_each_source_pdf_but_only_forwards_monthly_packs(): void
     {
         $client = Client::query()->create(['name' => 'Test customer', 'client_code' => 'LED-C1']);
         $invoice = Invoice::query()->create([
@@ -45,13 +45,19 @@ class DebtorsCreditorsScreenTest extends TestCase
             ->assertSee('Proposed: E20.00', false)
             ->assertSee('Print full ledger')
             ->assertDontSee(route('forwardings.store'), false);
-        $readOnlyPage = $this->actingAs($this->employee(User::ROLE_MANAGING_DIRECTOR))
+        $md = $this->employee(User::ROLE_MANAGING_DIRECTOR);
+        $readOnlyPage = $this->actingAs($md)
             ->get(route('ledger.index'))->assertOk();
+
+        $this->actingAs($director)->get(route('ledger.index', ['month' => today()->format('Y-m')]))
+            ->assertOk()->assertSee(route('ledger.month.forward', today()->format('Y-m')), false);
+        $this->actingAs($md)->get(route('ledger.index', ['month' => today()->format('Y-m')]))
+            ->assertOk()->assertDontSee(route('ledger.month.forward', today()->format('Y-m')), false);
 
         foreach (['invoice' => $invoice, 'purchase' => $purchase, 'expense' => $expense, 'ledger' => $entry] as $kind => $source) {
             $params = ['kind' => $kind, 'record' => $source->id];
             $page->assertSee(route('finance-records.pdf', $params), false)
-                ->assertSee(route('finance-records.forward', $params), false);
+                ->assertDontSee(route('finance-records.forward', $params), false);
             $readOnlyPage->assertSee(route('finance-records.pdf', $params), false)
                 ->assertDontSee(route('finance-records.forward', $params), false);
         }

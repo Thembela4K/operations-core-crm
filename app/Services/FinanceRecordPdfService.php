@@ -54,14 +54,7 @@ class FinanceRecordPdfService
             }
 
             $name = preg_replace('/[^a-zA-Z0-9._-]/', '-', $this->reference($locked)).'.pdf';
-            $renderer = new Dompdf(new Options([
-                'isRemoteEnabled' => false, 'isPhpEnabled' => false, 'isJavascriptEnabled' => false,
-                'chroot' => [public_path()], 'defaultFont' => 'DejaVu Sans',
-            ]));
-            $renderer->loadHtml($html, 'UTF-8');
-            $renderer->setPaper('a4', $locked instanceof PayrollRun ? 'landscape' : 'portrait');
-            $renderer->render();
-            $bytes = $renderer->output();
+            $bytes = $this->renderHtml($html, $locked instanceof PayrollRun);
 
             $path = 'documents/record-pdfs/'.class_basename($locked).'/'.$locked->getKey().'/'.hash('sha256', $bytes).'.pdf';
             if (! $disk->put($path, $bytes)) {
@@ -85,6 +78,19 @@ class FinanceRecordPdfService
 
             return $document;
         });
+    }
+
+    public function renderHtml(string $html, bool $landscape = false): string
+    {
+        $renderer = new Dompdf(new Options([
+            'isRemoteEnabled' => false, 'isPhpEnabled' => false, 'isJavascriptEnabled' => false,
+            'chroot' => [public_path()], 'defaultFont' => 'DejaVu Sans',
+        ]));
+        $renderer->loadHtml($html, 'UTF-8');
+        $renderer->setPaper('a4', $landscape ? 'landscape' : 'portrait');
+        $renderer->render();
+
+        return $renderer->output();
     }
 
     public function reference(Model $record): string

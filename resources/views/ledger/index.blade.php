@@ -38,6 +38,26 @@
         <p class="w-full text-sm text-neutral-600">Choose a month or use a custom date range. Automatic rows follow their due, expected or expense date; manual entries follow the date recorded.</p>
     </form>
 
+    @if($selectedMonth)
+        <section class="panel mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="section-title">Monthly pack: {{ $periodLabel }}</h2>
+                <p class="page-subtitle">One PDF with both Debtors and Creditors for this month.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <a class="btn-secondary" href="{{ route('ledger.month.pdf', $selectedMonth) }}">Download monthly PDF</a>
+                @if($canEdit)
+                    <form method="POST" action="{{ route('ledger.month.forward', $selectedMonth) }}">
+                        @csrf
+                        <button class="btn-primary" type="submit">Forward monthly pack to Managing Director</button>
+                    </form>
+                @endif
+            </div>
+        </section>
+    @elseif($canEdit)
+        <p class="mt-4 text-sm text-neutral-600">Select and apply a month above to forward Debtors &amp; Creditors together.</p>
+    @endif
+
     @php
         $statuses = \App\Models\LedgerEntry::STATUSES;
     @endphp
@@ -106,12 +126,7 @@
                                 <td>
                                     <div class="flex flex-wrap items-center gap-2">
                                         <a class="btn-secondary" href="{{ route('finance-records.pdf', $rowRoute) }}" target="_blank" rel="noopener" aria-label="PDF for {{ $caption }}">PDF</a>
-                                        @if($canEdit)
-                                            <form method="POST" action="{{ route('finance-records.forward', $rowRoute) }}">
-                                                @csrf
-                                                <button class="btn-primary" type="submit" aria-label="Forward {{ $caption }} to Managing Director">Forward to MD</button>
-                                            </form>
-                                        @endif
+
                                     </div>
                                     @if($canEdit && $row['entry'])
                                         <details class="mt-2">

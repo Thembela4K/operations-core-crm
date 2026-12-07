@@ -41,7 +41,7 @@ class FinanceRecordController extends Controller
     {
         $actor = $request->user();
         abort_if($actor->isReadOnly(), 403);
-        abort_unless($kind === 'payroll' ? $actor->canManagePayroll() : $actor->canManageLedger(), 403);
+        abort_unless($kind === 'payroll' && $actor->canManagePayroll(), 403);
         $class = $this->authorizeKind($actor, $kind);
         $model = $class::query()->findOrFail($record);
 
