@@ -117,5 +117,6 @@
         </div>
     @endif
 
+    <div class="footer">Datamatics Eswatini</div>
 </body>
 </html>
