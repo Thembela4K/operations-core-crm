@@ -495,6 +495,68 @@ document.addEventListener('dragend', () => {
     draggedLineRow = null;
 });
 
+const setupInvoiceCustomerDialog = (invoice, customer) => {
+    const dialog = document.querySelector('[data-invoice-customer-dialog]');
+    const add = invoice.querySelector('[data-invoice-add-customer]');
+    if (!dialog || !add) return;
+
+    const form = dialog.querySelector('[data-invoice-customer-form]');
+    const cancel = dialog.querySelector('[data-invoice-customer-cancel]');
+    const submit = form.querySelector('button[type="submit"]');
+    const error = form.querySelector('[data-invoice-customer-error]');
+    const displayError = (message = '') => {
+        error.textContent = message;
+        error.hidden = !message;
+    };
+
+    add.addEventListener('click', () => {
+        displayError();
+        dialog.showModal();
+    });
+    cancel.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('cancel', (event) => {
+        if (submit.disabled) event.preventDefault();
+    });
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (submit.disabled) return;
+        displayError();
+        submit.disabled = cancel.disabled = true;
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+                body: new FormData(form),
+            });
+            const data = await response.json();
+            if (!response.ok || !data.id) {
+                const invalid = Object.entries(data.errors ?? {})[0];
+                displayError(invalid?.[1]?.[0] || (response.status === 419
+                    ? 'Your session has expired. Copy your invoice details before signing in again.'
+                    : 'Could not add the customer. Please try again.'));
+                form.elements.namedItem(invalid?.[0] || 'name')?.focus();
+                return;
+            }
+
+            const option = new Option(data.name, String(data.id), false, true);
+            option.dataset.address = data.address ?? '';
+            customer.add(option);
+            customer.value = option.value;
+            customer.dispatchEvent(new Event('change', { bubbles: true }));
+            form.reset();
+            dialog.close();
+            customer.focus();
+        } catch {
+            displayError('The request could not be confirmed. Check whether the customer was saved before retrying.');
+        } finally {
+            submit.disabled = cancel.disabled = false;
+        }
+    });
+};
+
 const setupInvoiceEditor = (form) => {
     const customer = form.querySelector('[data-invoice-customer]');
     const bill = form.querySelector('[data-invoice-bill]');
@@ -520,6 +582,7 @@ const setupInvoiceEditor = (form) => {
     due.min = invoiceDate.value;
     terms.addEventListener('change', updateDueDate);
     invoiceDate.addEventListener('change', updateDueDate);
+    setupInvoiceCustomerDialog(form, customer);
 };
 
 document.addEventListener('DOMContentLoaded', () => {

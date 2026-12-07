@@ -28,6 +28,9 @@ class InvoiceQuickBooksTest extends TestCase
             ->assertSee('Customer')
             ->assertSee('Add product or service')
             ->assertSee('Invoice date')
+            ->assertSee('Invoice number')
+            ->assertSee('data-invoice-add-customer', false)
+            ->assertSee('Leave blank to assign the next available number on save.')
             ->assertSee('Balance due')
             ->assertSee('Save draft')
             ->assertSee('Save &amp; issue', false)
@@ -219,6 +222,65 @@ class InvoiceQuickBooksTest extends TestCase
         $this->get(route('invoices.print', $invoice))->assertOk()
             ->assertSee('TEST-VAT')->assertSee('Template line item')->assertSee('SZL 115.00')
             ->assertDontSee('Keep this internal');
+    }
+
+    public function test_invoice_creators_can_quick_add_customers_without_client_admin_access(): void
+    {
+        $it = Department::query()->create(['name' => 'IT', 'slug' => 'it', 'is_active' => true, 'is_it_department' => true]);
+        $actor = User::factory()->create(['role' => User::ROLE_DEPARTMENT_USER, 'is_active' => true, 'department_id' => $it->id]);
+        $this->actingAs($actor)->postJson(route('invoices.customers.store'), ['name' => ''])->assertUnprocessable()
+            ->assertJsonValidationErrors('name');
+
+        $customer = $this->postJson(route('invoices.customers.store'), [
+            'name' => 'New Billing Customer',
+            'billing_email' => 'billing@example.com',
+            'address' => '10 Billing Street',
+            'is_active' => false,
+            'notes' => 'Do not apply arbitrary fields',
+        ])->assertCreated()->assertJsonPath('name', 'New Billing Customer')->assertJsonPath('address', '10 Billing Street')->json('id');
+        $this->assertDatabaseHas('clients', ['id' => $customer, 'is_active' => true, 'created_by' => $actor->id, 'notes' => null]);
+        $this->post(route('clients.store'), ['name' => 'Not an admin'])->assertForbidden();
+
+        $payload = [
+            'client_id' => $customer,
+            'status' => Invoice::STATUS_DRAFT,
+            'issue_date' => now()->toDateString(),
+            'due_date' => now()->addDays(30)->toDateString(),
+            'items' => [['description' => 'First item', 'quantity' => 1, 'unit_price' => 100]],
+        ];
+        $this->post(route('invoices.store'), $payload)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('invoices', ['client_id' => $customer]);
+        $this->assertDatabaseCount('invoices', 1);
+
+        $unrelated = User::factory()->create(['role' => User::ROLE_DEPARTMENT_USER, 'is_active' => true]);
+        $this->actingAs($unrelated)->postJson(route('invoices.customers.store'), ['name' => 'Denied'])->assertForbidden();
+        $this->assertDatabaseCount('clients', 1);
+    }
+
+    public function test_invoice_numbers_are_visible_unique_and_use_the_highest_existing_sequence(): void
+    {
+        $year = now()->format('Y');
+        $prefix = 'INV-'.$year.'-';
+        $this->actingAs($this->admin());
+        $base = [
+            'client_id' => $this->client()->id,
+            'status' => Invoice::STATUS_DRAFT,
+            'issue_date' => now()->toDateString(),
+            'due_date' => now()->addDays(30)->toDateString(),
+            'items' => [['description' => 'Line', 'quantity' => 1, 'unit_price' => 100]],
+        ];
+        foreach ([$prefix.'10000', $prefix.'0003', $prefix.'OTHER', 'OLD-633'] as $manual) {
+            $this->post(route('invoices.store'), $base + ['invoice_number' => $manual])->assertSessionHasNoErrors();
+        }
+
+        $this->get(route('invoices.create'))->assertOk()->assertSee($prefix.'10001');
+        $this->postJson(route('invoices.store'), $base + ['invoice_number' => 'OLD-633'])
+            ->assertUnprocessable()->assertJsonValidationErrors('invoice_number');
+        $this->post(route('invoices.store'), $base)->assertSessionHasNoErrors();
+        $new = Invoice::query()->where('invoice_number', $prefix.'10001')->sole();
+        $this->get(route('invoices.print', $new))->assertOk()->assertSee($prefix.'10001');
+        $this->get(route('invoices.pdf', $new))->assertDownload($prefix.'10001.pdf');
+        $this->assertDatabaseCount('invoices', 5);
     }
 
     private function admin(): User

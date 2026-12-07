@@ -10,10 +10,13 @@ use App\Models\Payment;
 use App\Services\AccountingService;
 use App\Services\FinanceCalculatorService;
 use App\Services\FinanceNumberService;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class InvoiceController extends Controller
@@ -44,11 +47,12 @@ class InvoiceController extends Controller
         ]);
     }
 
-    public function create(Request $request): View
+    public function create(Request $request, FinanceNumberService $numbers): View
     {
         abort_unless($request->user()->canCreateInvoices(), 403);
 
         return view('invoices.create', [
+            'nextInvoiceNumber' => $numbers->invoiceNumber(),
             'invoice' => new Invoice([
                 'status' => Invoice::STATUS_DRAFT,
                 'department_id' => $request->user()->department_id,
@@ -63,6 +67,31 @@ class InvoiceController extends Controller
         ]);
     }
 
+    public function storeCustomer(Request $request, FinanceNumberService $numbers): JsonResponse
+    {
+        // Allow invoice creators to add a billing customer, not to administer the Clients module.
+        abort_unless($request->user()->canCreateInvoices(), 403);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'billing_email' => ['nullable', 'email', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'address' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $client = retry(3, fn () => Client::query()->create($data + [
+            'client_code' => $numbers->clientCode(),
+            'created_by' => $request->user()->id,
+            'country' => 'Eswatini',
+            'is_active' => true,
+        ]), 0, fn (\Throwable $e) => $this->numberCollision($e, 'client_code'));
+
+        return response()->json([
+            'id' => $client->id,
+            'name' => $client->name,
+            'address' => $client->address,
+        ], 201);
+    }
+
     public function store(Request $request, FinanceCalculatorService $calculator, FinanceNumberService $numbers, AccountingService $accounting, \App\Services\OfficialDocumentService $documents): RedirectResponse
     {
         abort_unless($request->user()->canCreateInvoices(), 403);
@@ -71,20 +100,31 @@ class InvoiceController extends Controller
         $items = $this->validatedItems($request);
 
         $data['created_by'] = $request->user()->id;
-        $data['invoice_number'] = ($data['invoice_number'] ?? null) ?: $numbers->invoiceNumber();
+        $manualNumber = $data['invoice_number'] ?? null;
         $data['amount_paid'] = 0;
 
-        $invoice = DB::transaction(function () use ($data, $items, $calculator, $accounting, $request): Invoice {
-            $invoice = Invoice::query()->create($data);
-            $calculator->syncInvoiceItems($invoice, $items);
+        try {
+            $invoice = retry(3, fn () => DB::transaction(function () use ($data, $manualNumber, $numbers, $items, $calculator, $accounting, $request): Invoice {
+                $data['invoice_number'] = $manualNumber ?? $numbers->invoiceNumber();
+                $invoice = Invoice::query()->create($data);
+                $calculator->syncInvoiceItems($invoice, $items);
 
-            if ($data['status'] === Invoice::STATUS_ISSUED) {
-                $invoice->update(['issued_at' => now()]);
-                $accounting->postInvoice($invoice, $request->user());
+                if ($data['status'] === Invoice::STATUS_ISSUED) {
+                    $invoice->update(['issued_at' => now()]);
+                    $accounting->postInvoice($invoice, $request->user());
+                }
+
+                return $invoice->fresh(['items']);
+            }, 3), 0, fn (\Throwable $e) => $manualNumber === null && $this->numberCollision($e, 'invoice_number'));
+        } catch (UniqueConstraintViolationException $e) {
+            if (! $this->numberCollision($e, 'invoice_number')) {
+                throw $e;
             }
 
-            return $invoice->fresh(['items']);
-        });
+            throw ValidationException::withMessages([
+                'invoice_number' => $manualNumber === null ? 'That invoice number was just taken. Please try saving again.' : 'That invoice number is already in use.',
+            ]);
+        }
 
         // Every invoice carries its own PDF from the moment it exists.
         try {
@@ -198,11 +238,18 @@ class InvoiceController extends Controller
         ]);
     }
 
+    private function numberCollision(\Throwable $e, string $column): bool
+    {
+        return $e instanceof UniqueConstraintViolationException
+            && str_contains((string) ($e->errorInfo[2] ?? ''), $column);
+    }
+
     private function validated(Request $request, ?Invoice $invoice = null): array
     {
         $actor = $request->user();
         $data = $request->validate([
-            'client_id' => ['required', 'exists:clients,id'],
+            'client_id' => ['required', Rule::exists('clients', 'id')->where(fn ($query) => $query
+                ->where(fn ($clients) => $clients->where('is_active', true)->when($invoice, fn ($clients) => $clients->orWhere('id', $invoice->client_id))))],
             'department_id' => ['nullable', 'exists:departments,id'],
             'invoice_number' => ['nullable', 'string', 'max:40', Rule::unique('invoices', 'invoice_number')->ignore($invoice)],
             'status' => ['required', Rule::in($actor->canManageFinance() ? [Invoice::STATUS_DRAFT, Invoice::STATUS_ISSUED] : [Invoice::STATUS_DRAFT])],

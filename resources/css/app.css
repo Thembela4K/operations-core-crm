@@ -1951,7 +1951,20 @@
 .invoice-editor__customer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem 2rem; background: var(--invoice-tint); border-bottom: 1px solid var(--invoice-line); }
 .invoice-editor__bill { white-space: pre-line; min-height: 3.25rem; color: var(--invoice-muted); }
 .invoice-editor__dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; align-content: start; }
-.invoice-editor__dates label:first-child { grid-column: 1 / -1; }
+.invoice-editor__dates label:nth-child(-n+2) { grid-column: 1 / -1; }
+.invoice-editor__customer-picker { display: flex; align-items: flex-end; gap: 0.55rem; flex-wrap: wrap; }
+.invoice-editor__customer-picker label { flex: 1 1 10rem; min-width: 0; }
+.invoice-editor__customer-picker button { white-space: nowrap; }
+.invoice-editor__muted { color: var(--night-muted, #506458); }
+.invoice-editor__field-error { color: #a52d27; margin-top: 0.3rem; font-size: 0.85rem; }
+[data-theme='dark'] .invoice-editor__field-error { color: #fecaca; }
+.invoice-editor__dialog { position: fixed; margin: auto; width: min(30rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; padding: 1.4rem; border: 1px solid var(--night-border, #d5dfd8); border-radius: 0.75rem; color: var(--night-text, #172820); background: var(--night-surface, white); box-shadow: 0 1rem 3rem #0003; }
+.invoice-editor__dialog::backdrop { background: #0008; }
+.invoice-editor__dialog form { display: grid; gap: 0.85rem; }
+.invoice-editor__dialog h2 { margin: 0; font-size: 1.3rem; font-weight: 700; }
+.invoice-editor__dialog .label { display: block; margin-bottom: 0.25rem; }
+.invoice-editor__dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+.invoice-editor__dialog button:disabled { opacity: 0.65; cursor: wait; }
 .invoice-editor__details { grid-column: 1 / -1; }
 .invoice-editor__details summary { cursor: pointer; font-weight: 600; width: fit-content; }
 .invoice-editor__extras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.85rem; margin-top: 0.85rem; }

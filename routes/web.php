@@ -248,6 +248,7 @@ Route::middleware('auth')->group(function (): void {
     | may read.
     */
     // Standalone invoice drafting does not grant access to the other finance modules.
+    Route::post('invoices/customers', [InvoiceController::class, 'storeCustomer'])->name('invoices.customers.store');
     Route::resource('invoices', InvoiceController::class)->except('destroy');
     Route::get('invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
     Route::get('invoices/{invoice}/pdf', [OfficialDocumentController::class, 'invoice'])->name('invoices.pdf');

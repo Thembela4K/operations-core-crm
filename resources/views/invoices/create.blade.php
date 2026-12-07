@@ -6,8 +6,8 @@
         $termsValue = old('terms', 'Net 30');
         $clientId = (int) old('client_id', $invoice->client_id);
         $selectedClient = $clients->firstWhere('id', $clientId);
-        $extra = old('po_number') || old('ship_to') || old('ship_date') || old('ship_via') || old('invoice_number')
-            || $errors->hasAny(['po_number', 'ship_to', 'ship_date', 'ship_via', 'invoice_number', 'department_id']);
+        $extra = old('po_number') || old('ship_to') || old('ship_date') || old('ship_via')
+            || $errors->hasAny(['po_number', 'ship_to', 'ship_date', 'ship_via', 'department_id']);
     @endphp
     <form class="invoice-editor" method="POST" action="{{ route('invoices.store') }}" data-invoice-editor>
         @csrf
@@ -25,6 +25,7 @@
 
         <section class="invoice-editor__customer" aria-label="Customer and invoice dates">
             <div>
+                <div class="invoice-editor__customer-picker">
                 <label>
                     <span class="label">Customer</span>
                     <select class="input" name="client_id" required data-invoice-customer>
@@ -34,10 +35,18 @@
                         @endforeach
                     </select>
                 </label>
+                <button class="btn-secondary" type="button" data-invoice-add-customer>+ Add customer</button>
+                </div>
                 <span class="label mt-4">Bill To</span>
                 <div class="invoice-editor__bill" data-invoice-bill>{{ $selectedClient ? trim($selectedClient->name."\n".$selectedClient->address) : 'Select a customer to show their billing address.' }}</div>
             </div>
             <div class="invoice-editor__dates">
+                <label>
+                    <span class="label">Invoice number</span>
+                    <input class="input" name="invoice_number" maxlength="40" value="{{ old('invoice_number') }}" placeholder="{{ $nextInvoiceNumber }}" aria-describedby="invoice-number-help" @error('invoice_number') aria-invalid="true" @enderror>
+                    <small id="invoice-number-help" class="invoice-editor__muted">Leave blank to assign the next available number on save.</small>
+                    @error('invoice_number')<div class="invoice-editor__field-error" role="alert">{{ $message }}</div>@enderror
+                </label>
                 <label>
                     <span class="label">Terms</span>
                     <select class="input" name="terms" data-invoice-terms>
@@ -59,10 +68,6 @@
             <details class="invoice-editor__details" @if($extra) open @endif>
                 <summary>More invoice details</summary>
                 <div class="invoice-editor__extras">
-                    <label>
-                        <span class="label">Invoice #</span>
-                        <input class="input" name="invoice_number" maxlength="40" value="{{ old('invoice_number') }}" placeholder="Auto-generated">
-                    </label>
                     <label>
                         <span class="label">P.O. No.</span>
                         <input class="input" name="po_number" maxlength="60" value="{{ old('po_number') }}">
@@ -104,4 +109,33 @@
             </div>
         </footer>
     </form>
+
+    <dialog class="invoice-editor__dialog" data-invoice-customer-dialog aria-labelledby="invoice-add-customer-title">
+        <form method="POST" action="{{ route('invoices.customers.store') }}" data-invoice-customer-form>
+            @csrf
+            <h2 id="invoice-add-customer-title">Add customer</h2>
+            <p class="invoice-editor__muted">Save this customer to the CRM and select them on your invoice.</p>
+            <div class="invoice-editor__field-error" data-invoice-customer-error role="alert" hidden></div>
+            <label>
+                <span class="label">Customer or company name</span>
+                <input class="input" name="name" maxlength="255" required autofocus>
+            </label>
+            <label>
+                <span class="label">Billing email</span>
+                <input class="input" name="billing_email" type="email" maxlength="255">
+            </label>
+            <label>
+                <span class="label">Phone</span>
+                <input class="input" name="phone" type="tel" maxlength="50">
+            </label>
+            <label>
+                <span class="label">Billing address</span>
+                <textarea class="input" name="address" maxlength="2000" rows="3"></textarea>
+            </label>
+            <div class="invoice-editor__dialog-actions">
+                <button class="btn-secondary" type="button" data-invoice-customer-cancel>Cancel</button>
+                <button class="invoice-editor__primary" type="submit">Save customer</button>
+            </div>
+        </form>
+    </dialog>
 @endsection

@@ -19,7 +19,7 @@ class FinanceNumberService
 {
     public function clientCode(): string
     {
-        return $this->next(Client::class, 'client_code', 'CLT');
+        return $this->highestNext(Client::class, 'client_code', 'CLT');
     }
 
     public function salesQuotationNumber(): string
@@ -29,7 +29,7 @@ class FinanceNumberService
 
     public function invoiceNumber(): string
     {
-        return $this->next(Invoice::class, 'invoice_number', 'INV');
+        return $this->highestNext(Invoice::class, 'invoice_number', 'INV');
     }
 
     public function jobCardNumber(): string
@@ -93,6 +93,22 @@ class FinanceNumberService
     public function payrollReference(\Illuminate\Support\Carbon $period): string
     {
         return 'PR-'.$period->format('Y-m');
+    }
+
+    /** @param class-string<\Illuminate\Database\Eloquent\Model> $modelClass */
+    private function highestNext(string $modelClass, string $column, string $prefix): string
+    {
+        $stem = $prefix.'-'.now()->format('Y').'-';
+        $highest = 0;
+
+        foreach ($modelClass::query()->where($column, 'like', $stem.'%')->select($column)->cursor() as $record) {
+            $number = (string) $record->getAttribute($column);
+            if (preg_match('/^'.preg_quote($stem, '/').'([0-9]{4,12})$/iD', $number, $matches)) {
+                $highest = max($highest, (int) $matches[1]);
+            }
+        }
+
+        return $stem.sprintf('%04d', $highest + 1);
     }
 
     /**
