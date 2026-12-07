@@ -19,16 +19,25 @@
     @php($statuses = \App\Models\LedgerEntry::STATUSES)
 
     <form class="panel mt-6 flex flex-wrap items-end gap-3" method="GET">
-        <label class="w-44">
+        <label class="w-52">
+            <span class="label">Month</span>
+            <select class="input" name="month" onchange="this.form.submit()">
+                <option value="">Custom range</option>
+                @foreach(range(1, 12) as $m)
+                    @php($value = now()->year.'-'.str_pad((string) $m, 2, '0', STR_PAD_LEFT))
+                    <option value="{{ $value }}" @selected($selectedMonth === $value)>{{ now()->setMonth($m)->format('F') }} {{ now()->year }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label class="w-40">
             <span class="label">From</span>
             <input class="input" type="date" name="from" value="{{ optional($from)->format('Y-m-d') }}">
         </label>
-        <label class="w-44">
+        <label class="w-40">
             <span class="label">To</span>
             <input class="input" type="date" name="to" value="{{ optional($to)->format('Y-m-d') }}">
         </label>
         <button class="btn-secondary" type="submit">Filter</button>
-        <a class="btn-secondary" href="{{ route('ledger.index', ['from' => now()->startOfMonth()->toDateString(), 'to' => now()->endOfMonth()->toDateString()]) }}">This Month</a>
         @if($from || $to)
             <a class="btn-secondary" href="{{ route('ledger.index') }}">Clear</a>
         @endif

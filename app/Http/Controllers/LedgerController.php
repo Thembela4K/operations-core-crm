@@ -26,6 +26,14 @@ class LedgerController extends Controller
         $from = $request->filled('from') ? $request->date('from') : null;
         $to = $request->filled('to') ? $request->date('to') : null;
 
+        // A month picked from the list wins over the raw date inputs.
+        if ($request->filled('month')) {
+            $monthStart = \Illuminate\Support\Carbon::parse($request->string('month')->toString().'-01');
+
+            $from = $monthStart->copy()->startOfMonth();
+            $to = $monthStart->copy()->endOfMonth();
+        }
+
         $debtors = $this->debtors($from, $to);
         $creditors = $this->creditors($from, $to);
 
@@ -41,6 +49,7 @@ class LedgerController extends Controller
             'from' => $from,
             'to' => $to,
             'periodLabel' => $this->periodLabel($from, $to),
+            'selectedMonth' => $from?->format('Y-m'),
         ]);
     }
 
