@@ -191,6 +191,8 @@ class DocumentController extends Controller
 
     public function destroy(Request $request, Document $document, AuditLogService $audit): RedirectResponse
     {
+        abort_if($document->category === Document::CATEGORY_FINANCE_RECORD, 404);
+
         $document->load('documentable');
 
         // Company documents may only be removed by their maintainers; record
@@ -216,6 +218,8 @@ class DocumentController extends Controller
      */
     private function authorizeDocumentAccess(Request $request, Document $document): void
     {
+        abort_if($document->category === Document::CATEGORY_FINANCE_RECORD, 404);
+
         if ($document->is_company_document) {
             return;
         }

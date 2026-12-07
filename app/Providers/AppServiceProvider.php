@@ -25,6 +25,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \App\Models\Invoice::observe(\App\Observers\LedgerSourcePdfObserver::class);
+        \App\Models\PurchaseRecord::observe(\App\Observers\LedgerSourcePdfObserver::class);
+        \App\Models\Expense::observe(\App\Observers\LedgerSourcePdfObserver::class);
+
         View::composer('layouts.app', function ($view): void {
             if (! Auth::check()) {
                 return;

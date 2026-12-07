@@ -7,15 +7,10 @@
             <p class="page-subtitle">Monthly payroll with ENPF and Eswatini PAYE calculated per employee.</p>
         </div>
         <div class="flex flex-wrap items-end gap-2">
-            <form method="POST" action="{{ route('forwardings.store') }}">
-                @csrf
-                <input type="hidden" name="kind" value="payroll">
-                <input type="hidden" name="period" value="{{ now()->startOfMonth()->format('F Y') }}">
-                <input type="hidden" name="label" value="Payroll — {{ now()->startOfMonth()->format('F Y') }}">
-                <button class="btn-secondary" type="submit">Forward to Managing Director</button>
-            </form>
-            <a class="btn-secondary" href="{{ route('payroll.deductibles') }}">Deduction rules</a>
-            <a class="btn-primary" href="{{ route('payroll.create') }}">New Payroll Run</a>
+            @if(auth()->user()->canManagePayroll() && ! auth()->user()->isReadOnly())
+                <a class="btn-secondary" href="{{ route('payroll.deductibles') }}">Deduction rules</a>
+                <a class="btn-primary" href="{{ route('payroll.create') }}">New Payroll Run</a>
+            @endif
         </div>
     </div>
 
@@ -30,7 +25,7 @@
                     <th class="text-right">PAYE</th>
                     <th class="text-right">Net</th>
                     <th>Status</th>
-                    <th></th>
+                    <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -44,7 +39,16 @@
                         <td class="text-right">E{{ number_format((float) $run->net_total, 2) }}</td>
                         <td>{{ $run->status }}</td>
                         <td class="text-right">
-                            <a class="link" href="{{ route('payroll.print', $run) }}" target="_blank" rel="noopener">Print</a>
+                            <div class="flex flex-wrap items-center justify-end gap-2">
+                                <a class="link" href="{{ route('finance-records.pdf', ['kind' => 'payroll', 'record' => $run->id]) }}">PDF</a>
+                                <a class="link" href="{{ route('payroll.print', $run) }}" target="_blank" rel="noopener">Print</a>
+                                @if(auth()->user()->canManagePayroll() && ! auth()->user()->isReadOnly())
+                                    <form method="POST" action="{{ route('finance-records.forward', ['kind' => 'payroll', 'record' => $run->id]) }}">
+                                        @csrf
+                                        <button class="btn-secondary" type="submit">Forward to Managing Director</button>
+                                    </form>
+                                @endif
+                            </div>
                         </td>
                     </tr>
                 @empty

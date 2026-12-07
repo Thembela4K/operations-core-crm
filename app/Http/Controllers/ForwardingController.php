@@ -20,7 +20,7 @@ class ForwardingController extends Controller
     public function store(Request $request, CrmNotificationService $notifications): RedirectResponse
     {
         $data = $request->validate([
-            'kind' => ['required', 'in:'.implode(',', array_keys(self::KINDS))],
+            'kind' => ['required', 'in:expenses'],
             'label' => ['required', 'string', 'max:180'],
             'period' => ['nullable', 'string', 'max:40'],
             'note' => ['nullable', 'string', 'max:500'],

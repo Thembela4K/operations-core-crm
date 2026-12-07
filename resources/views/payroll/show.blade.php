@@ -11,7 +11,14 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a class="btn-secondary" href="{{ route('payroll.print', $run) }}" target="_blank" rel="noopener">Print Payroll</a>
-            @if($run->isDraft())
+            <a class="btn-secondary" href="{{ route('finance-records.pdf', ['kind' => 'payroll', 'record' => $run->id]) }}">Download PDF</a>
+            @if(auth()->user()->canManagePayroll() && ! auth()->user()->isReadOnly())
+                <form method="POST" action="{{ route('finance-records.forward', ['kind' => 'payroll', 'record' => $run->id]) }}">
+                    @csrf
+                    <button class="btn-secondary" type="submit">Forward to Managing Director</button>
+                </form>
+            @endif
+            @if($run->isDraft() && ! auth()->user()->isReadOnly())
                 <a class="btn-secondary" href="{{ route('payroll.edit', $run) }}">Edit</a>
                 <form method="POST" action="{{ route('payroll.finalise', $run) }}">
                     @csrf

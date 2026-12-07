@@ -255,6 +255,10 @@ Route::middleware('auth')->group(function (): void {
         Route::get('debtors-creditors', [LedgerController::class, 'index'])->name('ledger.index');
         Route::get('debtors-creditors/print', [LedgerController::class, 'print'])->name('ledger.print');
         Route::post('forwardings', [\App\Http\Controllers\ForwardingController::class, 'store'])->name('forwardings.store');
+        Route::get('finance-records/{kind}/{record}/pdf', [\App\Http\Controllers\FinanceRecordController::class, 'pdf'])
+            ->whereIn('kind', ['payroll', 'ledger', 'invoice', 'purchase', 'expense'])->whereNumber('record')->name('finance-records.pdf');
+        Route::post('finance-records/{kind}/{record}/forward', [\App\Http\Controllers\FinanceRecordController::class, 'forward'])
+            ->whereIn('kind', ['payroll', 'ledger', 'invoice', 'purchase', 'expense'])->whereNumber('record')->name('finance-records.forward');
         Route::post('debtors-creditors', [LedgerController::class, 'storeEntry'])->name('ledger.entries.store');
         Route::put('debtors-creditors/{entry}', [LedgerController::class, 'updateEntry'])->name('ledger.entries.update');
         Route::delete('debtors-creditors/{entry}', [LedgerController::class, 'destroyEntry'])->name('ledger.entries.destroy');

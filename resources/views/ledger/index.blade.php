@@ -4,141 +4,212 @@
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1 class="page-title">Debtors &amp; Creditors</h1>
-            <p class="page-subtitle">Who owes us, who we owe, and what is overdue.</p>
-            <p class="mt-1 text-sm font-semibold text-[#087fa9]">Period: {{ $periodLabel }}</p>
+            <p class="page-subtitle">Track amounts to collect from customers and amounts to pay suppliers or other payees.</p>
+            <p class="mt-1 text-sm font-semibold text-neutral-700">Showing: {{ $periodLabel }}</p>
         </div>
-        <form method="POST" action="{{ route('forwardings.store') }}" class="flex items-end gap-2">
-            @csrf
-            <input type="hidden" name="kind" value="ledger">
-            <input type="hidden" name="period" value="{{ $periodLabel }}">
-            <input type="hidden" name="label" value="Debtors &amp; Creditors — {{ $periodLabel }}">
-            <button class="btn-secondary" type="submit">Forward to Managing Director</button>
-        </form>
+        <a class="btn-secondary" href="{{ route('ledger.print', array_filter(['from' => $from?->format('Y-m-d'), 'to' => $to?->format('Y-m-d')])) }}" target="_blank" rel="noopener">Print full ledger</a>
     </div>
-
-    @php($statuses = \App\Models\LedgerEntry::STATUSES)
 
     <form class="panel mt-6 flex flex-wrap items-end gap-3" method="GET">
         <label class="w-52">
             <span class="label">Month</span>
-            <select class="input" name="month" onchange="this.form.submit()">
-                <option value="">Custom range</option>
+            <select class="input" name="month">
+                <option value="">Any month / custom dates</option>
                 @foreach(range(1, 12) as $m)
-                    @php($value = now()->year.'-'.str_pad((string) $m, 2, '0', STR_PAD_LEFT))
-                    <option value="{{ $value }}" @selected($selectedMonth === $value)>{{ now()->setMonth($m)->format('F') }} {{ now()->year }}</option>
+                    @php
+                        $value = now()->year.'-'.str_pad((string) $m, 2, '0', STR_PAD_LEFT);
+                    @endphp
+                    <option value="{{ $value }}" @selected($selectedMonth === $value)>{{ now()->startOfYear()->addMonths($m - 1)->format('F Y') }}</option>
                 @endforeach
             </select>
         </label>
         <label class="w-40">
-            <span class="label">From</span>
-            <input class="input" type="date" name="from" value="{{ optional($from)->format('Y-m-d') }}">
+            <span class="label">Custom from</span>
+            <input class="input" type="date" name="from" value="{{ $selectedMonth ? '' : $from?->format('Y-m-d') }}">
         </label>
         <label class="w-40">
-            <span class="label">To</span>
-            <input class="input" type="date" name="to" value="{{ optional($to)->format('Y-m-d') }}">
+            <span class="label">Custom to</span>
+            <input class="input" type="date" name="to" value="{{ $selectedMonth ? '' : $to?->format('Y-m-d') }}">
         </label>
-        <button class="btn-secondary" type="submit">Filter</button>
+        <button class="btn-secondary" type="submit">Apply filters</button>
         @if($from || $to)
-            <a class="btn-secondary" href="{{ route('ledger.index') }}">Clear</a>
+            <a class="btn-secondary" href="{{ route('ledger.index') }}">Clear filters</a>
         @endif
-        <a class="btn-primary ml-auto" href="{{ route('ledger.print', array_filter(['from' => optional($from)->format('Y-m-d'), 'to' => optional($to)->format('Y-m-d')])) }}" target="_blank" rel="noopener">Print</a>
+        <p class="w-full text-sm text-neutral-600">Choose a month or use a custom date range. Automatic rows follow their due, expected or expense date; manual entries follow the date recorded.</p>
     </form>
 
+    @php
+        $statuses = \App\Models\LedgerEntry::STATUSES;
+    @endphp
+
     @foreach([
-        ['title' => 'Debtors', 'rows' => $debtors, 'total' => $debtorTotal, 'balance' => $debtorBalance, 'type' => 'debtor', 'empty' => 'Nothing outstanding.'],
-        ['title' => 'Creditors', 'rows' => $creditors, 'total' => $creditorTotal, 'balance' => $creditorBalance, 'type' => 'creditor', 'empty' => 'Nothing owed.'],
+        ['title' => 'Debtors', 'subtitle' => 'People and organisations that owe us.', 'party' => 'Customer / payer', 'rows' => $debtors, 'total' => $debtorTotal, 'balance' => $debtorBalance, 'type' => 'debtor', 'balance_label' => 'Still to collect', 'empty' => 'No debtor entries for these filters.'],
+        ['title' => 'Creditors', 'subtitle' => 'Suppliers and other people we owe.', 'party' => 'Supplier / payee', 'rows' => $creditors, 'total' => $creditorTotal, 'balance' => $creditorBalance, 'type' => 'creditor', 'balance_label' => 'Remaining balance', 'empty' => 'No creditor entries for these filters.'],
     ] as $section)
-        <section class="panel mt-6 overflow-x-auto">
+        <section class="panel mt-6">
             <div class="panel-heading">
-                <h2 class="section-title">{{ $section['title'] }}</h2>
-                <span>E{{ number_format($section['balance'], 2) }} {{ $section['type'] === 'debtor' ? 'outstanding' : 'to pay' }}</span>
+                <div>
+                    <h2 class="section-title">{{ $section['title'] }}</h2>
+                    <p class="page-subtitle">{{ $section['subtitle'] }}</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-xs text-neutral-600">{{ $section['balance_label'] }}</p>
+                    <strong class="text-lg tabular-nums">E{{ number_format($section['balance'], 2) }}</strong>
+                </div>
             </div>
 
-            <table class="data-table mt-4">
-                <thead>
-                    <tr>
-                        <th>Name</th>
-                        <th class="text-right w-40">Amount</th>
-                        <th class="w-40">{{ $section["type"] === "creditor" ? "Proposed" : "Status" }}</th>
-                        <th class="text-right w-40">Balance</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($section['rows'] as $row)
+            <div class="mt-4 overflow-x-auto">
+                <table class="data-table">
+                    <thead>
                         <tr>
-                            <td>
-                                {{ $row['name'] }}
-                                @if($canEdit && $row['entry'])
-                                    <form class="inline" method="POST" action="{{ route('ledger.entries.destroy', $row['entry']) }}" onsubmit="return confirm('Remove this entry?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button class="ml-2 text-xs text-neutral-500 hover:text-red-700" type="submit">remove</button>
-                                    </form>
-                                @endif
-                            </td>
-                            <td class="text-right">E{{ number_format($row['amount'], 2) }}</td>
-                            <td class="{{ $row['status'] === 'Overdue' ? 'font-semibold text-red-700' : '' }}">{{ $row['status'] }}</td>
-                            <td class="text-right"><strong>E{{ number_format($row['balance'], 2) }}</strong></td>
+                            <th scope="col">{{ $section['party'] }} / source</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="text-right">Original amount</th>
+                            <th scope="col" class="text-right">{{ $section['balance_label'] }}</th>
+                            <th scope="col">Actions</th>
                         </tr>
-                    @empty
-                        <tr><td colspan="4"><p class="empty">{{ $section['empty'] }}</p></td></tr>
-                    @endforelse
-                </tbody>
-                <tfoot>
-                    <tr class="font-semibold">
-                        <td>Total</td>
-                        <td class="text-right">E{{ number_format($section['total'], 2) }}</td>
-                        <td></td>
-                        <td class="text-right">E{{ number_format($section['balance'], 2) }}</td>
-                    </tr>
-                </tfoot>
-            </table>
+                    </thead>
+                    <tbody>
+                        @forelse($section['rows'] as $row)
+                            @php
+                                $rowRoute = ['kind' => $row['kind'], 'record' => $row['source_id']];
+                                $date = $row['display_date'] ?? $row['due'];
+                                $caption = $row['reference'] ?: $row['name'];
+                            @endphp
+                            <tr>
+                                <td>
+                                    <strong>{{ $row['name'] }}</strong>
+                                    <span class="block text-xs text-neutral-600">{{ $row['source_label'] }}{{ $row['reference'] ? ' · '.$row['reference'] : '' }}</span>
+                                </td>
+                                <td>
+                                    @if($date)
+                                        <time datetime="{{ $date->format('Y-m-d') }}">{{ $date->format('d M Y') }}</time>
+                                        <span class="block text-xs text-neutral-600">{{ $row['date_label'] }}</span>
+                                    @else
+                                        <span class="text-neutral-600">Not set</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    <span @class(['font-semibold', 'text-rose-700' => $row['status'] === 'Overdue'])>{{ $row['status'] }}</span>
+                                    @if(isset($row['source_status']) && $row['source_status'] !== $row['status'])
+                                        <span class="block text-xs text-neutral-600">{{ $row['source_label'] }}: {{ $row['source_status'] }}</span>
+                                    @endif
+                                </td>
+                                <td class="text-right tabular-nums">E{{ number_format($row['amount'], 2) }}</td>
+                                <td class="text-right tabular-nums">
+                                    <strong>E{{ number_format($row['balance'], 2) }}</strong>
+                                    @if(($row['proposed'] ?? 0) > 0)
+                                        <span class="block text-xs text-neutral-600">Proposed: E{{ number_format((float) $row['proposed'], 2) }}</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <a class="btn-secondary" href="{{ route('finance-records.pdf', $rowRoute) }}" target="_blank" rel="noopener" aria-label="PDF for {{ $caption }}">PDF</a>
+                                        @if($canEdit)
+                                            <form method="POST" action="{{ route('finance-records.forward', $rowRoute) }}">
+                                                @csrf
+                                                <button class="btn-primary" type="submit" aria-label="Forward {{ $caption }} to Managing Director">Forward to MD</button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                    @if($canEdit && $row['entry'])
+                                        <details class="mt-2">
+                                            <summary class="cursor-pointer text-sm font-semibold">Manage manual entry</summary>
+                                            <form method="POST" action="{{ route('ledger.entries.update', $row['entry']) }}" class="mt-2 grid gap-2 text-sm">
+                                                @csrf
+                                                @method('PUT')
+                                                <label><span class="label">Original amount (E)</span><input class="input" type="number" step="0.01" min="0" name="amount" value="{{ $row['entry']->amount }}" required></label>
+                                                @if($section['type'] === 'creditor')
+                                                    <label><span class="label">Proposed payment (E)</span><input class="input" type="number" step="0.01" min="0" name="proposed" value="{{ $row['entry']->proposed ?? 0 }}"></label>
+                                                @endif
+                                                <label><span class="label">Remaining balance (E)</span><input class="input" type="number" step="0.01" min="0" name="balance" value="{{ $row['entry']->balance }}" required></label>
+                                                <label><span class="label">Status</span><select class="input" name="status">
+                                                    @foreach($statuses as $status)
+                                                        <option value="{{ $status }}" @selected($row['entry']->status === $status)>{{ $status }}</option>
+                                                    @endforeach
+                                                </select></label>
+                                                <label><span class="label">Notes</span><textarea class="input" name="notes" maxlength="1000">{{ $row['entry']->notes }}</textarea></label>
+                                                <button class="btn-secondary" type="submit">Save entry</button>
+                                            </form>
+                                            <form class="mt-2" method="POST" action="{{ route('ledger.entries.destroy', $row['entry']) }}" onsubmit="return confirm('Remove this manual ledger entry?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button class="text-sm font-semibold text-rose-700" type="submit">Remove manual entry</button>
+                                            </form>
+                                        </details>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6"><p class="empty">{{ $section['empty'] }}</p></td></tr>
+                        @endforelse
+                    </tbody>
+                    @if($section['rows']->isNotEmpty())
+                        <tfoot>
+                            <tr class="font-semibold">
+                                <td colspan="3">Total shown</td>
+                                <td class="text-right tabular-nums">E{{ number_format($section['total'], 2) }}</td>
+                                <td class="text-right tabular-nums">E{{ number_format($section['balance'], 2) }}</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    @endif
+                </table>
+            </div>
 
             @if($canEdit)
-                <form class="mt-4 border-t border-neutral-200 pt-4" method="POST" action="{{ route('ledger.entries.store') }}">
-                    @csrf
-                    <input type="hidden" name="type" value="{{ $section['type'] }}">
-                    <p class="text-xs uppercase tracking-wide text-neutral-500">Add a {{ $section['type'] }}</p>
-                    <div class="mt-2 grid gap-2 md:grid-cols-4">
-                        <input class="input" name="name" placeholder="Name" required>
-                        <input class="input" type="number" step="0.01" min="0" name="amount" placeholder="Amount" required>
-                        @if($section['type'] === 'creditor')
-                            <input class="input" type="number" step="0.01" min="0" name="proposed" placeholder="Proposed to pay" required>
-                        @else
-                        <select class="input" name="status">
-                            @foreach($statuses as $status)
-                                <option value="{{ $status }}">{{ $status }}</option>
-                            @endforeach
-                        </select>
-                        @if($section['type'] === 'debtor')
-                            <input class="input" type="number" step="0.01" min="0" name="balance" placeholder="Balance" required>
-                        @endif
-                        @endif
-                    </div>
-                    <div class="mt-2 flex justify-end">
-                        <button class="btn-secondary" type="submit">Add {{ ucfirst($section['type']) }}</button>
-                    </div>
-                </form>
+                <details class="mt-4 border-t border-neutral-200 pt-4" @if($errors->any() && old('type') === $section['type']) open @endif>
+                    <summary class="cursor-pointer font-semibold">Add manual {{ $section['type'] }}</summary>
+                    <form class="mt-3" method="POST" action="{{ route('ledger.entries.store') }}">
+                        @csrf
+                        <input type="hidden" name="type" value="{{ $section['type'] }}">
+                        @php
+                            $isRetry = old('type') === $section['type'];
+                        @endphp
+                        <p class="mb-2 text-sm text-neutral-600">Use for an amount not already listed from an invoice, purchase or expense.</p>
+                        <div class="grid gap-3 md:grid-cols-4">
+                            <label><span class="label">{{ $section['party'] }}</span><input class="input" name="name" value="{{ $isRetry ? old('name') : '' }}" maxlength="160" required></label>
+                            <label><span class="label">Reference (optional)</span><input class="input" name="reference" value="{{ $isRetry ? old('reference') : '' }}" maxlength="80"></label>
+                            <label><span class="label">Original amount (E)</span><input class="input" type="number" step="0.01" min="0" name="amount" value="{{ $isRetry ? old('amount') : '' }}" required></label>
+                            <label><span class="label">Due date (optional)</span><input class="input" type="date" name="due_date" value="{{ $isRetry ? old('due_date') : '' }}"></label>
+                            @if($section['type'] === 'creditor')
+                                <label><span class="label">Proposed payment (E)</span><input class="input" type="number" step="0.01" min="0" name="proposed" value="{{ $isRetry ? old('proposed', 0) : 0 }}" required></label>
+                                <p class="text-sm text-neutral-600 md:col-span-3">For manually added creditors, remaining balance is original amount minus proposed payment.</p>
+                            @else
+                                <label><span class="label">Still to collect (E)</span><input class="input" type="number" step="0.01" min="0" name="balance" value="{{ $isRetry ? old('balance') : '' }}" required></label>
+                                <label><span class="label">Status</span><select class="input" name="status">
+                                    @foreach($statuses as $status)
+                                        <option value="{{ $status }}" @selected($isRetry && old('status') === $status)>{{ $status }}</option>
+                                    @endforeach
+                                </select></label>
+                            @endif
+                        </div>
+                        <div class="mt-3 flex justify-end">
+                            <button class="btn-secondary" type="submit">Save {{ $section['type'] }}</button>
+                        </div>
+                    </form>
+                </details>
             @endif
         </section>
     @endforeach
 
     <section class="panel mt-6">
         <div class="panel-heading">
-            <h2 class="section-title">Notes</h2>
-            <span>Position commentary</span>
+            <h2 class="section-title">Ledger notes</h2>
+            <span>Shared notes, not tied to a date filter</span>
         </div>
 
         @if($canEdit)
             <form class="mt-4" method="POST" action="{{ route('ledger.notes') }}">
                 @csrf
-                <textarea class="input min-h-28" name="notes" placeholder="Anything worth recording about the debtors and creditors position">{{ $notes }}</textarea>
+                <label><span class="label">Notes</span><textarea class="input min-h-28" name="notes" maxlength="5000" placeholder="General notes about amounts to collect or pay">{{ $notes }}</textarea></label>
                 <div class="mt-3 flex justify-end">
-                    <button class="btn-primary" type="submit">Save Notes</button>
+                    <button class="btn-primary" type="submit">Save notes</button>
                 </div>
             </form>
         @else
-            <p class="mt-4 text-sm whitespace-pre-line">{{ $notes ?: 'No notes recorded.' }}</p>
+            <p class="mt-4 whitespace-pre-line text-sm">{{ $notes ?: 'No notes recorded.' }}</p>
         @endif
     </section>
 @endsection

@@ -42,7 +42,7 @@ class AssistantAccessService
 
     public function canAccessDocument(User $user, Document $document): bool
     {
-        if (! $this->canAccessSection($user, 'documents')) {
+        if ($document->category === Document::CATEGORY_FINANCE_RECORD || ! $this->canAccessSection($user, 'documents')) {
             return false;
         }
 

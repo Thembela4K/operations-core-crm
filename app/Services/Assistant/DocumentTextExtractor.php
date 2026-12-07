@@ -14,7 +14,7 @@ class DocumentTextExtractor
 
     public function index(Document $document): ?DocumentText
     {
-        if (! Schema::hasTable('document_texts')) {
+        if ($document->category === Document::CATEGORY_FINANCE_RECORD || ! Schema::hasTable('document_texts')) {
             return null;
         }
 

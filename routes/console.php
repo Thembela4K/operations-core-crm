@@ -112,6 +112,7 @@ Artisan::command('assistant:index-documents', function (DocumentTextExtractor $e
     $count = 0;
 
     Document::query()
+        ->where('category', '!=', Document::CATEGORY_FINANCE_RECORD)
         ->whereDoesntHave('textIndex')
         ->orderBy('id')
         ->chunkById(50, function ($documents) use ($extractor, &$count): void {

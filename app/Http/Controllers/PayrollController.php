@@ -8,6 +8,7 @@ use App\Models\ExternalPayee;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\FinanceNumberService;
+use App\Services\FinanceRecordPdfService;
 use App\Services\PayrollService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,13 +57,13 @@ class PayrollController extends Controller
         ]);
     }
 
-    public function store(Request $request, PayrollService $payroll, FinanceNumberService $numbers, AuditLogService $audit): RedirectResponse
+    public function store(Request $request, PayrollService $payroll, FinanceNumberService $numbers, AuditLogService $audit, FinanceRecordPdfService $pdfs): RedirectResponse
     {
         $this->authorizeManage($request);
 
         $data = $this->validated($request);
 
-        $run = DB::transaction(function () use ($data, $request, $payroll, $numbers): PayrollRun {
+        $run = DB::transaction(function () use ($data, $request, $payroll, $numbers, $audit, $pdfs): PayrollRun {
             $period = Carbon::parse($data['period_month'].'-01');
 
             $run = PayrollRun::query()->create([
@@ -74,11 +75,11 @@ class PayrollController extends Controller
             ]);
 
             $this->syncLines($run, $data, $payroll);
+            $audit->record('payroll_created', $run, "Payroll {$run->reference} created for {$run->monthLabel()}.");
+            $pdfs->get($run);
 
             return $run;
         });
-
-        $audit->record('payroll_created', $run, "Payroll {$run->reference} created for {$run->monthLabel()}.");
 
         return redirect()->route('payroll.show', $run)->with('success', 'Payroll drafted. Review the figures, then finalise.');
     }
@@ -108,12 +109,12 @@ class PayrollController extends Controller
         ]);
     }
 
-    public function update(Request $request, PayrollRun $payroll, PayrollService $service, AuditLogService $audit): RedirectResponse
+    public function update(Request $request, PayrollRun $payroll, PayrollService $service, AuditLogService $audit, FinanceRecordPdfService $pdfs): RedirectResponse
     {
         $this->authorizeManage($request);
         $data = $this->validated($request);
 
-        DB::transaction(function () use ($payroll, $data, $service, $audit): void {
+        DB::transaction(function () use ($payroll, $data, $service, $audit, $pdfs): void {
             $locked = PayrollRun::query()->lockForUpdate()->findOrFail($payroll->id);
             abort_unless($locked->isDraft(), 403, 'Finalised payroll cannot be edited.');
 
@@ -133,16 +134,17 @@ class PayrollController extends Controller
             $locked->lines()->delete();
             $this->syncLines($locked, $data, $service);
             $audit->record('payroll_updated', $locked, "Payroll {$locked->reference} updated.");
+            $pdfs->get($locked, refresh: true);
         }, 3);
 
         return redirect()->route('payroll.show', $payroll)->with('success', 'Payroll updated.');
     }
 
-    public function finalise(Request $request, PayrollRun $payroll, AuditLogService $audit): RedirectResponse
+    public function finalise(Request $request, PayrollRun $payroll, AuditLogService $audit, FinanceRecordPdfService $pdfs): RedirectResponse
     {
         $this->authorizeManage($request);
 
-        $warning = DB::transaction(function () use ($payroll, $audit): ?string {
+        $warning = DB::transaction(function () use ($payroll, $audit, $pdfs): ?string {
             $locked = PayrollRun::query()->lockForUpdate()->findOrFail($payroll->id);
             if (! $locked->isDraft()) {
                 return 'That payroll is already finalised.';
@@ -159,6 +161,7 @@ class PayrollController extends Controller
                 'finalised_at' => now(),
             ]);
             $audit->record('payroll_finalised', $locked, "Payroll {$locked->reference} finalised.");
+            $pdfs->get($locked, refresh: true);
 
             return null;
         }, 3);

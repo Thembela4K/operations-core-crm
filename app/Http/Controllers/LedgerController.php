@@ -7,9 +7,11 @@ use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\LedgerEntry;
 use App\Models\PurchaseRecord;
+use App\Services\FinanceRecordPdfService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
@@ -23,8 +25,15 @@ class LedgerController extends Controller
 
     public function index(Request $request): View
     {
-        $from = $request->filled('from') ? $request->date('from') : null;
-        $to = $request->filled('to') ? $request->date('to') : null;
+        $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
+        if (! $request->filled('month')) {
+            $request->validate([
+                'from' => ['nullable', 'date_format:Y-m-d'],
+                'to' => ['nullable', 'date_format:Y-m-d', ...($request->filled('from') ? ['after_or_equal:from'] : [])],
+            ]);
+        }
+        $from = ! $request->filled('month') && $request->filled('from') ? $request->date('from') : null;
+        $to = ! $request->filled('month') && $request->filled('to') ? $request->date('to') : null;
 
         // A month picked from the list wins over the raw date inputs.
         if ($request->filled('month')) {
@@ -45,11 +54,11 @@ class LedgerController extends Controller
             'creditorTotal' => round($creditors->sum('amount'), 2),
             'creditorBalance' => round($creditors->sum('balance'), 2),
             'notes' => AppSetting::valueFor(self::NOTES_KEY, ''),
-            'canEdit' => $request->user()->canManageLedger(),
+            'canEdit' => $request->user()->canManageLedger() && ! $request->user()->isReadOnly(),
             'from' => $from,
             'to' => $to,
             'periodLabel' => $this->periodLabel($from, $to),
-            'selectedMonth' => $from?->format('Y-m'),
+            'selectedMonth' => $request->string('month')->toString(),
         ]);
     }
 
@@ -58,10 +67,17 @@ class LedgerController extends Controller
      */
     private function periodLabel(?\Illuminate\Support\Carbon $from = null, ?\Illuminate\Support\Carbon $to = null): string
     {
-        $from ??= now()->startOfMonth();
-        $to ??= $from->copy()->endOfMonth();
+        if ($from === null && $to === null) {
+            return 'All dates';
+        }
+        if ($from === null) {
+            return 'Through '.$to->format('d M Y');
+        }
+        if ($to === null) {
+            return 'From '.$from->format('d M Y');
+        }
 
-        if ($from->isSameMonth($to)) {
+        if ($from->isSameMonth($to) && $from->day === 1 && $to->day === $to->daysInMonth) {
             return $from->format('F Y');
         }
 
@@ -93,7 +109,7 @@ class LedgerController extends Controller
         ]);
     }
 
-    public function storeEntry(Request $request): RedirectResponse
+    public function storeEntry(Request $request, FinanceRecordPdfService $pdfs): RedirectResponse
     {
         $this->authorizeEdit($request);
 
@@ -119,12 +135,15 @@ class LedgerController extends Controller
         // The date is recorded automatically when the entry is captured.
         $data['entry_date'] = now()->toDateString();
         $data['created_by'] = $request->user()->id;
-        LedgerEntry::query()->create($data);
+        DB::transaction(function () use ($data, $pdfs): void {
+            $entry = LedgerEntry::query()->create($data);
+            $pdfs->get($entry, true);
+        });
 
         return back()->with('success', ucfirst($data['type']).' recorded.');
     }
 
-    public function updateEntry(Request $request, LedgerEntry $entry): RedirectResponse
+    public function updateEntry(Request $request, LedgerEntry $entry, FinanceRecordPdfService $pdfs): RedirectResponse
     {
         $this->authorizeEdit($request);
 
@@ -136,7 +155,10 @@ class LedgerController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $entry->update($data);
+        DB::transaction(function () use ($entry, $data, $pdfs): void {
+            $entry->update($data);
+            $pdfs->get($entry->fresh(), true);
+        });
 
         return back()->with('success', 'Entry updated.');
     }
@@ -185,6 +207,11 @@ class LedgerController extends Controller
                 return [
                     'name' => $invoice->client?->name ?? 'Unknown client',
                     'reference' => $invoice->invoice_number,
+                    'kind' => 'invoice',
+                    'source_id' => $invoice->id,
+                    'source_label' => 'Invoice',
+                    'source_status' => $invoice->status,
+                    'date_label' => 'Due',
                     'amount' => $total,
                     'balance' => $balance,
                     'status' => $this->status($total, $balance, $invoice->due_date),
@@ -217,6 +244,11 @@ class LedgerController extends Controller
                 return [
                     'name' => $purchase->supplier?->name ?? 'Unknown supplier',
                     'reference' => $purchase->purchase_number,
+                    'kind' => 'purchase',
+                    'source_id' => $purchase->id,
+                    'source_label' => 'Purchase',
+                    'source_status' => $purchase->status,
+                    'date_label' => 'Expected',
                     'amount' => $amount,
                     'balance' => $amount,
                     'status' => $purchase->expected_date && $purchase->expected_date->isPast()
@@ -236,6 +268,11 @@ class LedgerController extends Controller
             ->map(fn (Expense $expense): array => [
                 'name' => $expense->payee ?: 'Expense',
                 'reference' => $expense->expense_number,
+                'kind' => 'expense',
+                'source_id' => $expense->id,
+                'source_label' => 'Expense',
+                'source_status' => $expense->status,
+                'date_label' => 'Recorded',
                 'amount' => round((float) $expense->total_amount, 2),
                 'balance' => round((float) $expense->total_amount, 2),
                 'status' => 'Recorded',
@@ -263,6 +300,12 @@ class LedgerController extends Controller
             ->map(fn (LedgerEntry $entry): array => [
                 'name' => $entry->name,
                 'reference' => $entry->reference,
+                'kind' => 'ledger',
+                'source_id' => $entry->id,
+                'source_label' => 'Manual entry',
+                'date_label' => $entry->due_date ? 'Due' : 'Entered',
+                'display_date' => $entry->due_date ?? $entry->entry_date,
+                'proposed' => $entry->type === LedgerEntry::TYPE_CREDITOR ? $entry->proposed : null,
                 'amount' => round((float) $entry->amount, 2),
                 'balance' => round((float) $entry->balance, 2),
                 'status' => $entry->status,
@@ -293,7 +336,7 @@ class LedgerController extends Controller
 
     private function authorizeEdit(Request $request): void
     {
-        if (! $request->user()->canManageLedger()) {
+        if (! $request->user()->canManageLedger() || $request->user()->isReadOnly()) {
             abort(403);
         }
     }

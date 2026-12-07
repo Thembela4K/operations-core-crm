@@ -25,11 +25,15 @@
         .notes { margin-top: 14px; border: 1px solid #1a1a1a; padding: 8px; font-size: 9.5px; line-height: 1.5; }
         .footer { margin-top: 14px; border-top: 1px solid #1a1a1a; padding-top: 5px; font-size: 8px; color: #333; }
 
+        @if($pdfMode ?? false)
+        body { margin: 0; }
+        .head, .brand { display: block; }
+        @endif
         @media print { .toolbar { display: none; } html, body { width: 190mm; margin: 0; } }
     </style>
 </head>
 <body>
-    <div class="toolbar"><button onclick="window.print()">Print</button></div>
+    @unless($pdfMode ?? false)<div class="toolbar"><button onclick="window.print()">Print</button></div>@endunless
 
     <div class="head">
         <div class="brand">
@@ -39,13 +43,20 @@
             <div class="company">DATAMATICS ESWATINI</div>
         </div>
         <div style="text-align: right;">
-            <div style="font-size: 14px; font-weight: 700;">DEBTORS &amp; CREDITORS</div>
+            <div style="font-size: 14px; font-weight: 700;">{{ isset($recordType) ? strtoupper($recordType).' RECORD' : 'DEBTORS & CREDITORS' }}</div>
             <div style="font-size: 9px; color: #444;">
-                {{ $from || $to ? 'Period: '.($from?->format('d M Y') ?? 'start').' – '.($to?->format('d M Y') ?? 'today') : 'As at '.now()->format('d M Y') }}
+                @if(isset($recordType))
+                    Reference: {{ $recordReference }} | Status: {{ $recordStatus }}
+                    @if($recordDue) | Due: {{ $recordDue->format('d M Y') }} @endif
+                    @if($recordDate) | Figures as of {{ $recordDate->format('d M Y') }} @endif
+                @else
+                    {{ $from || $to ? 'Period: '.($from?->format('d M Y') ?? 'start').' – '.($to?->format('d M Y') ?? 'today') : 'As at '.now()->format('d M Y') }}
+                @endif
             </div>
         </div>
     </div>
 
+    @if(!isset($recordType) || $recordType === 'debtor')
     <div class="section-title">Debtors</div>
     <table>
         <thead>
@@ -78,6 +89,8 @@
         </tfoot>
     </table>
 
+    @endif
+    @if(!isset($recordType) || $recordType === 'creditor')
     <div class="section-title">Creditors</div>
     <table>
         <thead>
@@ -109,6 +122,8 @@
             </tr>
         </tfoot>
     </table>
+
+    @endif
 
     @if(filled($notes))
         <div class="notes">

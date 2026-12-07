@@ -32,7 +32,7 @@
             <button class="btn-secondary" type="submit">Upload Receipt</button>
         </form>
         <div class="mt-4">
-            @include('documents.preview-card', ['documents' => $expense->documents])
+            @include('documents.preview-card', ['documents' => $expense->documents->where('category', '!=', \App\Models\Document::CATEGORY_FINANCE_RECORD)])
         </div>
     </section>
 @endsection

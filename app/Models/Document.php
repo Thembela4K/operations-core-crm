@@ -29,6 +29,7 @@ class Document extends Model
     public const CATEGORY_REQUISITION_ATTACHMENT = 'requisition_attachment';
 
     public const CATEGORY_GENERATED_PDF = 'generated_pdf';
+    public const CATEGORY_FINANCE_RECORD = 'finance_record_pdf';
 
     public const CATEGORY_RECEIPT = 'receipt';
 
@@ -134,6 +135,8 @@ class Document extends Model
      */
     public function scopeVisibleTo($query, User $user)
     {
+        $query->where('category', '!=', self::CATEGORY_FINANCE_RECORD);
+
         if ($user->seesAllDepartments()) {
             return $query;
         }
