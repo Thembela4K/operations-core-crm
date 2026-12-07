@@ -45,7 +45,6 @@ class StatementController extends Controller
             'invoices' => $this->outstanding($client),
             'balance' => round((float) $this->outstanding($client)->sum('balance_due'), 2),
             'bank' => config('company.bank'),
-            'footer' => config('company.footer'),
         ]);
     }
 

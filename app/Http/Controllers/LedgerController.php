@@ -81,7 +81,6 @@ class LedgerController extends Controller
             'from' => $from,
             'to' => $to,
             'logo' => public_path('images/app-logo.png'),
-            'footer' => config('company.footer'),
         ]);
     }
 

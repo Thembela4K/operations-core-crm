@@ -117,8 +117,5 @@
         </div>
     @endif
 
-    <div class="footer">
-        Prepared {{ now()->format('d/m/Y H:i') }} · {{ $footer }}
-    </div>
 </body>
 </html>

@@ -250,7 +250,6 @@ class JobCardController extends Controller
             'client' => $jobCard->client,
             'contact' => $jobCard->client?->contacts?->first(),
             'bank' => config('company.bank'),
-            'footer' => config('company.footer'),
             'partsDefault' => config('company.job_card_parts_default'),
             'lines' => $lines,
             'subtotal' => $subtotal,

@@ -96,6 +96,5 @@
         Please arrange payment at your earliest convenience, or contact us should anything need to be queried.
     </p>
 
-    <div class="footer">{{ $footer }}</div>
 </body>
 </html>

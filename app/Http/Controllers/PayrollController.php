@@ -157,7 +157,6 @@ class PayrollController extends Controller
         return view('payroll.print', [
             'run' => $payroll->load(['lines', 'preparer']),
             'bank' => config('company.bank'),
-            'footer' => config('company.footer'),
         ]);
     }
 
