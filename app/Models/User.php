@@ -429,7 +429,7 @@ class User extends Authenticatable
      */
     public function canManageCompanyDocuments(): bool
     {
-        return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR);
+        return $this->canUploadDocuments();
     }
 
     /**

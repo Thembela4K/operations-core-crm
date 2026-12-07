@@ -13,7 +13,7 @@
             <p class="page-subtitle">{{ $tenderProposal->status }} | due {{ $tenderProposal->closing_date->toDateString() }}</p>
         </div>
         <div class="flex gap-2">
-            @if(auth()->user()->canUploadDocuments())
+            @if(auth()->check())
                 <a class="btn-secondary" href="{{ route('tender-proposals.edit', $tenderProposal) }}">Edit</a>
                 <form method="POST" action="{{ route('tender-proposals.destroy', $tenderProposal) }}" onsubmit="return confirm('Delete this tender proposal?')">
                     @csrf
