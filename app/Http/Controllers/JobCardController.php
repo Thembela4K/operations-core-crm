@@ -408,6 +408,13 @@ class JobCardController extends Controller
 
         $audit->record('created', $invoice, "Invoice {$invoice->invoice_number} created from job card {$jobCard->job_card_number}.");
 
+        // Attach the invoice PDF immediately, as with any other invoice.
+        try {
+            app(\App\Services\OfficialDocumentService::class)->invoice($invoice);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return redirect()->route('invoices.show', $invoice)->with('success', 'Invoice drafted from job card.');
     }
 

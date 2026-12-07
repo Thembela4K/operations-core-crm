@@ -29,7 +29,7 @@
     <section class="panel mt-6 overflow-hidden p-0">
         <div class="overflow-x-auto">
             <table class="data-table">
-                <thead><tr><th>Invoice</th><th>Source</th><th>Client</th><th>Status</th><th>Total</th><th>Paid</th><th>Balance</th><th>Due</th><th></th></tr></thead>
+                <thead><tr><th>Invoice</th><th>Source</th><th>Client</th><th>Status</th><th>Total</th><th>Paid</th><th>Balance</th><th>Due</th><th>PDF</th><th></th></tr></thead>
                 <tbody>
                     @forelse($invoices as $invoice)
                         <tr>
@@ -49,10 +49,18 @@
                             <td>E{{ number_format((float) $invoice->amount_paid, 2) }}</td>
                             <td>E{{ number_format((float) $invoice->balance_due, 2) }}</td>
                             <td>{{ $invoice->due_date->toFormattedDateString() }}</td>
+                            <td>
+                                @php($pdf = $invoice->documents->firstWhere('category', \App\Models\Document::CATEGORY_GENERATED_PDF))
+                                @if($pdf)
+                                    <a class="link" href="{{ route('documents.download', $pdf) }}" title="{{ $pdf->original_name }}">Download</a>
+                                @else
+                                    <a class="link" href="{{ route('invoices.pdf', $invoice) }}">Generate</a>
+                                @endif
+                            </td>
                             <td class="text-right"><a class="link" href="{{ route('invoices.show', $invoice) }}">Open</a></td>
                         </tr>
                     @empty
-                        <tr><td colspan="9"><p class="empty">No invoices yet.</p></td></tr>
+                        <tr><td colspan="10"><p class="empty">No invoices yet.</p></td></tr>
                     @endforelse
                 </tbody>
             </table>

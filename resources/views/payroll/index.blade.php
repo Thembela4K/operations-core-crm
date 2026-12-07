@@ -6,7 +6,16 @@
             <h1 class="page-title">Payroll</h1>
             <p class="page-subtitle">Monthly payroll with ENPF and Eswatini PAYE calculated per employee.</p>
         </div>
-        <a class="btn-primary" href="{{ route('payroll.create') }}">New Payroll Run</a>
+        <div class="flex flex-wrap items-end gap-2">
+            <form method="POST" action="{{ route('forwardings.store') }}">
+                @csrf
+                <input type="hidden" name="kind" value="payroll">
+                <input type="hidden" name="period" value="{{ now()->startOfMonth()->format('F Y') }}">
+                <input type="hidden" name="label" value="Payroll — {{ now()->startOfMonth()->format('F Y') }}">
+                <button class="btn-secondary" type="submit">Forward to Managing Director</button>
+            </form>
+            <a class="btn-primary" href="{{ route('payroll.create') }}">New Payroll Run</a>
+        </div>
     </div>
 
     <section class="panel mt-6 overflow-x-auto">

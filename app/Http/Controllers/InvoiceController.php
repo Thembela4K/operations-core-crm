@@ -22,7 +22,7 @@ class InvoiceController extends Controller
     {
         $invoices = Invoice::query()
             ->visibleTo($request->user())
-            ->with(['client', 'department', 'salesQuotation', 'jobCard'])
+            ->with(['client', 'documents', 'department', 'salesQuotation', 'jobCard'])
             ->when($request->filled('search'), function ($query) use ($request): void {
                 $search = $request->string('search')->toString();
                 $query->where(function ($inner) use ($search): void {
@@ -60,7 +60,7 @@ class InvoiceController extends Controller
         ]);
     }
 
-    public function store(Request $request, FinanceCalculatorService $calculator, FinanceNumberService $numbers, AccountingService $accounting): RedirectResponse
+    public function store(Request $request, FinanceCalculatorService $calculator, FinanceNumberService $numbers, AccountingService $accounting, \App\Services\OfficialDocumentService $documents): RedirectResponse
     {
         $this->authorizeManage($request);
 
@@ -77,6 +77,13 @@ class InvoiceController extends Controller
 
             return $invoice->fresh(['items']);
         });
+
+        // Every invoice carries its own PDF from the moment it exists.
+        try {
+            $documents->invoice($invoice);
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         if ($invoice->status === Invoice::STATUS_ISSUED) {
             $invoice->update(['issued_at' => $invoice->issued_at ?: now()]);

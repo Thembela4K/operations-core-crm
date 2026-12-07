@@ -40,7 +40,23 @@ class LedgerController extends Controller
             'canEdit' => $request->user()->canManageLedger(),
             'from' => $from,
             'to' => $to,
+            'periodLabel' => $this->periodLabel($from, $to),
         ]);
+    }
+
+    /**
+     * The month these figures belong to, in words.
+     */
+    private function periodLabel(?\Illuminate\Support\Carbon $from = null, ?\Illuminate\Support\Carbon $to = null): string
+    {
+        $from ??= now()->startOfMonth();
+        $to ??= $from->copy()->endOfMonth();
+
+        if ($from->isSameMonth($to)) {
+            return $from->format('F Y');
+        }
+
+        return $from->format('d M Y').' – '.$to->format('d M Y');
     }
 
     /**

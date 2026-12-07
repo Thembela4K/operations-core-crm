@@ -7,7 +7,16 @@
             <p class="page-subtitle">Operational and project spend — rent, internet, telecom, labour and procurement — recorded as worksheets by category, department and supplier.</p>
         </div>
         @if(auth()->user()->canManageExpenses())
-            <a class="btn-primary" href="{{ route('expenses.create') }}">New Expense</a>
+            <div class="flex flex-wrap items-end gap-2">
+                <form method="POST" action="{{ route('forwardings.store') }}">
+                    @csrf
+                    <input type="hidden" name="kind" value="expenses">
+                    <input type="hidden" name="period" value="{{ now()->startOfMonth()->format('F Y') }}">
+                    <input type="hidden" name="label" value="Expenses — {{ now()->startOfMonth()->format('F Y') }}">
+                    <button class="btn-secondary" type="submit">Forward to Managing Director</button>
+                </form>
+                <a class="btn-primary" href="{{ route('expenses.create') }}">New Expense</a>
+            </div>
         @endif
     </div>
 

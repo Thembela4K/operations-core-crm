@@ -5,7 +5,15 @@
         <div>
             <h1 class="page-title">Debtors &amp; Creditors</h1>
             <p class="page-subtitle">Who owes us, who we owe, and what is overdue.</p>
+            <p class="mt-1 text-sm font-semibold text-[#087fa9]">Period: {{ $periodLabel }}</p>
         </div>
+        <form method="POST" action="{{ route('forwardings.store') }}" class="flex items-end gap-2">
+            @csrf
+            <input type="hidden" name="kind" value="ledger">
+            <input type="hidden" name="period" value="{{ $periodLabel }}">
+            <input type="hidden" name="label" value="Debtors &amp; Creditors — {{ $periodLabel }}">
+            <button class="btn-secondary" type="submit">Forward to Managing Director</button>
+        </form>
     </div>
 
     @php($statuses = \App\Models\LedgerEntry::STATUSES)
@@ -20,6 +28,7 @@
             <input class="input" type="date" name="to" value="{{ optional($to)->format('Y-m-d') }}">
         </label>
         <button class="btn-secondary" type="submit">Filter</button>
+        <a class="btn-secondary" href="{{ route('ledger.index', ['from' => now()->startOfMonth()->toDateString(), 'to' => now()->endOfMonth()->toDateString()]) }}">This Month</a>
         @if($from || $to)
             <a class="btn-secondary" href="{{ route('ledger.index') }}">Clear</a>
         @endif

@@ -254,6 +254,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('statements/{client}/remind', [StatementController::class, 'remind'])->name('statements.remind');
         Route::get('debtors-creditors', [LedgerController::class, 'index'])->name('ledger.index');
         Route::get('debtors-creditors/print', [LedgerController::class, 'print'])->name('ledger.print');
+        Route::post('forwardings', [\App\Http\Controllers\ForwardingController::class, 'store'])->name('forwardings.store');
         Route::post('debtors-creditors', [LedgerController::class, 'storeEntry'])->name('ledger.entries.store');
         Route::put('debtors-creditors/{entry}', [LedgerController::class, 'updateEntry'])->name('ledger.entries.update');
         Route::delete('debtors-creditors/{entry}', [LedgerController::class, 'destroyEntry'])->name('ledger.entries.destroy');
