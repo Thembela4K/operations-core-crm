@@ -71,9 +71,13 @@
                         <tr>
                             <td>
                                 @if($document->isPreviewable())
-                                    <a class="link" href="{{ route('documents.preview', $document) }}" target="_blank" rel="noopener">
+                                    <button class="link text-left" type="button"
+                                            data-document-preview-open
+                                            data-preview-url="{{ route('documents.preview', $document) }}#toolbar=1&navpanes=0&view=FitH"
+                                            data-download-url="{{ route('documents.download', $document) }}"
+                                            data-title="{{ $document->original_name }}">
                                         <strong>{{ $document->title ?: $document->original_name }}</strong>
-                                    </a>
+                                    </button>
                                 @else
                                     <a class="link" href="{{ route('documents.download', $document) }}">
                                         <strong>{{ $document->title ?: $document->original_name }}</strong>
@@ -93,7 +97,11 @@
                             <td class="text-right">
                                 <div class="flex flex-wrap justify-end gap-2">
                                     @if($document->isPreviewable())
-                                        <a class="link" href="{{ route('documents.preview', $document) }}" target="_blank" rel="noopener">View</a>
+                                        <button class="link" type="button"
+                                                data-document-preview-open
+                                                data-preview-url="{{ route('documents.preview', $document) }}#toolbar=1&navpanes=0&view=FitH"
+                                                data-download-url="{{ route('documents.download', $document) }}"
+                                                data-title="{{ $document->original_name }}">View</button>
                                     @endif
                                     <a class="link" href="{{ route('documents.download', $document) }}">Download</a>
                                     @if($tab === 'company' && $canManageCompany)
@@ -117,5 +125,19 @@
             </table>
         </div>
         <div class="p-4">{{ $documents->links() }}</div>
+
+        <div class="document-preview-modal" hidden data-document-preview-modal>
+            <div class="document-preview-backdrop" data-document-preview-close></div>
+            <section class="document-preview-dialog" role="dialog" aria-modal="true" aria-label="Document preview">
+                <header class="document-preview-header">
+                    <span data-document-preview-title>Document preview</span>
+                    <div class="flex items-center gap-2">
+                        <a class="btn-secondary" href="#" data-document-preview-download>Download</a>
+                        <button class="btn-secondary" type="button" data-document-preview-close>Close</button>
+                    </div>
+                </header>
+                <iframe class="document-preview-frame" title="Document preview" data-document-preview-frame></iframe>
+            </section>
+        </div>
     </section>
 @endsection
