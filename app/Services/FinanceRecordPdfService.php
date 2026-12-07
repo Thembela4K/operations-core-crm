@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Storage;
 
 class FinanceRecordPdfService
 {
-    private const LETTERHEAD_TAG = 'finance-record-letterhead-v1:';
+    private const LETTERHEAD_TAG = 'finance-record-letterhead-v2:';
     public const MODELS = [
         'payroll' => PayrollRun::class,
         'ledger' => LedgerEntry::class,
@@ -91,7 +91,12 @@ class FinanceRecordPdfService
         $renderer->setPaper('a4', $landscape ? 'landscape' : 'portrait');
         $renderer->render();
 
-        return $renderer->output();
+        $bytes = $renderer->output();
+        unset($renderer);
+        // Dompdf holds cyclic page and canvas references until PHP collects them.
+        gc_collect_cycles();
+
+        return $bytes;
     }
 
     public function reference(Model $record): string

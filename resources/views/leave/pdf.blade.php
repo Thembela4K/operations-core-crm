@@ -6,6 +6,6 @@
     <style>@page { margin: 12mm; } body { margin: 0; }</style>
 </head>
 <body>
-    @include('leave.partials.datf025', ['leave' => $leave])
+    @include('leave.partials.datf025', ['leave' => $leave, 'pdfMode' => true])
 </body>
 </html>

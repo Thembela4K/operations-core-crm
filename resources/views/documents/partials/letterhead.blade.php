@@ -1,5 +1,10 @@
-@php($letterhead = public_path('images/document-letterhead.png'))
+@php
+    // Print is on white paper: embed the opaque copy to avoid allocating a PDF alpha mask.
+    $forPdf = $pdfMode ?? false;
+    $letterhead = public_path($forPdf ? 'images/document-letterhead-print.jpg' : 'images/document-letterhead.png');
+    $letterheadMime = $forPdf ? 'image/jpeg' : 'image/png';
+@endphp
 @if(is_file($letterhead))
-    <img data-document-letterhead src="data:image/png;base64,{{ base64_encode(file_get_contents($letterhead)) }}"
+    <img data-document-letterhead src="data:{{ $letterheadMime }};base64,{{ base64_encode(file_get_contents($letterhead)) }}"
          alt="Datamatics Eswatini letterhead" style="display:block; width:{{ $letterheadWidth ?? '100%' }}; height:auto; margin:0 0 12px; background:#fff;">
 @endif

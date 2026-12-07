@@ -11,7 +11,7 @@
     </style>
 </head>
 <body>
-    @include('documents.partials.letterhead')
+    @include('documents.partials.letterhead', ['pdfMode' => true])
     <h1>{{ $title }}</h1>
     @foreach($lines as $line)
         <p class="line">{{ $line === '' ? "\u{00A0}" : $line }}</p>
