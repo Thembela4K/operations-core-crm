@@ -227,6 +227,9 @@ class PayrollController extends Controller
         }
 
         foreach ($rows as $row) {
+            $extra = $payroll->deductionFor($row['user_id'] ? \App\Models\User::find($row['user_id']) : null, $row['gross']);
+            $row['other_deductions'] = round($row['other_deductions'] + $extra, 2);
+
             $result = $payroll->compute($row['gross'], $row['other_deductions']);
 
             $run->lines()->create($row + [

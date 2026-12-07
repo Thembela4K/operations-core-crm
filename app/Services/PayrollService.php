@@ -87,17 +87,19 @@ class PayrollService
      */
     public function bands(): array
     {
-        return config('company.payroll.bands');
+        $stored = \App\Models\PayrollSetting::get('paye_bands');
+
+        return is_array($stored) && $stored !== [] ? $stored : config('company.payroll.bands');
     }
 
     public function rebate(): float
     {
-        return (float) config('company.payroll.rebate');
+        return (float) (\App\Models\PayrollSetting::get('rebate') ?? config('company.payroll.rebate'));
     }
 
     public function enpfRate(): float
     {
-        return (float) config('company.payroll.enpf_rate');
+        return (float) (\App\Models\PayrollSetting::get('enpf_rate') ?? config('company.payroll.enpf_rate'));
     }
 
     public function enpfCap(): float
@@ -107,7 +109,7 @@ class PayrollService
 
     public function enpfEmployerRate(): float
     {
-        return (float) config('company.payroll.enpf_employer_rate');
+        return (float) (\App\Models\PayrollSetting::get('enpf_employer_rate') ?? config('company.payroll.enpf_employer_rate'));
     }
 
     /**
@@ -115,6 +117,27 @@ class PayrollService
      */
     public function enpfEarningsCap(): float
     {
-        return (float) config('company.payroll.enpf_earnings_cap');
+        return (float) (\App\Models\PayrollSetting::get('enpf_earnings_cap') ?? config('company.payroll.enpf_earnings_cap'));
+    }
+
+    /**
+     * Extra deductions that apply to this person, on top of whatever the run
+     * enters by hand.
+     */
+    public function deductionFor(?\App\Models\User $user, float $gross): float
+    {
+        if ($user === null) {
+            return 0.0;
+        }
+
+        $total = 0.0;
+
+        foreach (\App\Models\DeductionRule::query()->forUser($user)->get() as $rule) {
+            $total += $rule->basis === 'fixed'
+                ? (float) $rule->value
+                : $gross * ((float) $rule->value / 100);
+        }
+
+        return round($total, 2);
     }
 }

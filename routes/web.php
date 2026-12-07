@@ -274,6 +274,10 @@ Route::middleware('auth')->group(function (): void {
 
         // Payroll (director / business admin only, enforced in the controller).
         Route::get('payroll', [PayrollController::class, 'index'])->name('payroll.index');
+        Route::get('payroll/deductibles', [\App\Http\Controllers\PayrollSettingsController::class, 'index'])->name('payroll.deductibles');
+        Route::post('payroll/deductibles', [\App\Http\Controllers\PayrollSettingsController::class, 'update'])->name('payroll.deductibles.update');
+        Route::post('payroll/deductions', [\App\Http\Controllers\PayrollSettingsController::class, 'storeRule'])->name('payroll.deductions.store');
+        Route::delete('payroll/deductions/{rule}', [\App\Http\Controllers\PayrollSettingsController::class, 'destroyRule'])->name('payroll.deductions.destroy');
         Route::get('payroll/create', [PayrollController::class, 'create'])->name('payroll.create');
         Route::post('payroll', [PayrollController::class, 'store'])->name('payroll.store');
         Route::get('payroll/{payroll}', [PayrollController::class, 'show'])->name('payroll.show');

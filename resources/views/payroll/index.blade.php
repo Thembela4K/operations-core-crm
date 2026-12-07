@@ -14,6 +14,7 @@
                 <input type="hidden" name="label" value="Payroll — {{ now()->startOfMonth()->format('F Y') }}">
                 <button class="btn-secondary" type="submit">Forward to Managing Director</button>
             </form>
+            <a class="btn-secondary" href="{{ route('payroll.deductibles') }}">Deductibles</a>
             <a class="btn-primary" href="{{ route('payroll.create') }}">New Payroll Run</a>
         </div>
     </div>
