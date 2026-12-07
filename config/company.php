@@ -42,6 +42,13 @@ return [
         'enpf_monthly_cap' => (float) env('PAYROLL_ENPF_CAP', 430),
     ],
 
+    'invoice' => [
+        'vat_registration' => env('COMPANY_VAT_REGISTRATION'),
+        'payment_contact' => env('COMPANY_INVOICE_PAYMENT_CONTACT'),
+        'payment_email' => env('COMPANY_INVOICE_PAYMENT_EMAIL'),
+        'legal_name' => env('COMPANY_INVOICE_LEGAL_NAME'),
+    ],
+
     'email_signature' => [
         'company' => env('MAIL_SIGNATURE_COMPANY', 'Your Company'),
         'phone' => env('MAIL_SIGNATURE_PHONE'),

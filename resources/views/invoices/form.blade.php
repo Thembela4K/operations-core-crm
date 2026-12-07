@@ -18,7 +18,7 @@
             </label>
             <label>
                 <span class="label">Class</span>
-                <select class="input" name="department_id">
+                <select class="input" name="department_id" @disabled(auth()->user()->isItOfficer())>
                     <option value="">Unassigned</option>
                     @foreach($departments as $department)
                         <option value="{{ $department->id }}" @selected((int) old('department_id', $invoice->department_id) === $department->id)>{{ $department->name }}</option>
@@ -28,7 +28,7 @@
             <label>
                 <span class="label">Status</span>
                 <select class="input" name="status" required>
-                    @foreach([\App\Models\Invoice::STATUS_DRAFT, \App\Models\Invoice::STATUS_ISSUED] as $status)
+                    @foreach(auth()->user()->canManageFinance() ? [\App\Models\Invoice::STATUS_DRAFT, \App\Models\Invoice::STATUS_ISSUED] : [\App\Models\Invoice::STATUS_DRAFT] as $status)
                         <option value="{{ $status }}" @selected(old('status', $invoice->status) === $status)>{{ $status }}</option>
                     @endforeach
                 </select>
@@ -113,7 +113,7 @@
         <textarea class="input min-h-20" name="customer_message" placeholder="Shown on the printed invoice">{{ old('customer_message', $invoice->customer_message) }}</textarea>
     </label>
     <label>
-        <span class="label">Memo</span>
+        <span class="label">Internal memo (not printed)</span>
         <textarea class="input min-h-20" name="notes">{{ old('notes', $invoice->notes) }}</textarea>
     </label>
 </div>

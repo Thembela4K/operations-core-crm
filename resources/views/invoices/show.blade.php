@@ -9,9 +9,11 @@
         <div class="flex flex-wrap gap-2">
             <a class="btn-secondary" href="{{ route('invoices.print', $invoice) }}" target="_blank">Print</a>
             <a class="btn-secondary" href="{{ route('invoices.pdf', $invoice) }}">PDF</a>
+            @if($invoice->canBeEditedBy(auth()->user()))
+                <a class="btn-secondary" href="{{ route('invoices.edit', $invoice) }}">Edit</a>
+            @endif
             @if(auth()->user()->canManageFinance())
                 @if($invoice->canEditDraft())
-                    <a class="btn-secondary" href="{{ route('invoices.edit', $invoice) }}">Edit</a>
                     <form method="POST" action="{{ route('invoices.issue', $invoice) }}">@csrf<button class="btn-primary" type="submit">Issue</button></form>
                 @endif
                 @if($invoice->canMarkSent())

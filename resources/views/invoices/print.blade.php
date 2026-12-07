@@ -1,159 +1,156 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <title>{{ $invoice->invoice_number }}</title>
     <style>
+        @page { size: A4 portrait; margin: 10mm 11mm; }
         * { box-sizing: border-box; }
-        body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; margin: 26px; font-size: 12px; }
-        .toolbar { margin-bottom: 14px; }
-        .toolbar button { padding: 7px 14px; font-size: 12px; cursor: pointer; }
-
-        .company { font-size: 19px; font-weight: 700; letter-spacing: .4px; }
-        .company-meta { font-size: 10.5px; color: #444; line-height: 1.45; margin-top: 4px; }
-        .doc-title { font-size: 22px; font-weight: 700; text-align: right; letter-spacing: 1px; text-transform: uppercase; }
-
-        table { border-collapse: collapse; width: 100%; }
-        .head { border-bottom: 2px solid #1a1a1a; padding-bottom: 10px; margin-bottom: 0; }
-
-        .meta { border: 1px solid #1a1a1a; border-top: 0; }
-        .meta td { vertical-align: top; padding: 7px 9px; font-size: 11.5px; }
-        .meta .col { width: 50%; }
-        .meta .left-col { border-right: 1px solid #1a1a1a; }
-        .field { margin-bottom: 5px; }
-        .field:last-child { margin-bottom: 0; }
-        .field .k { display: inline-block; min-width: 74px; font-weight: 700; color: #333; }
-        .addr { margin: 2px 0 0 74px; line-height: 1.4; white-space: pre-line; }
-
-        .lines { margin-top: 14px; border: 1px solid #1a1a1a; }
-        .lines th {
-            background: #efefef; font-size: 10.5px; text-transform: uppercase; letter-spacing: .3px;
-            border-bottom: 1px solid #1a1a1a; border-right: 1px solid #9a9a9a; padding: 6px 8px; text-align: left;
-        }
-        .lines th:last-child, .lines td:last-child { border-right: 0; }
-        .lines td { border-bottom: 1px solid #dcdcdc; border-right: 1px solid #dcdcdc; padding: 6px 8px; vertical-align: top; }
-        .lines tbody tr:last-child td { border-bottom: 0; }
-        .num { text-align: right; white-space: nowrap; }
-        .col-qty { width: 58px; }
-        .col-rate { width: 88px; }
-        .col-amount { width: 100px; }
-        .desc { white-space: pre-line; }
-
-        .footer { margin-top: 14px; }
-        .footer td { vertical-align: top; padding: 0; }
-        .footer .msg { padding-right: 18px; }
-        .foot-label { font-weight: 700; font-size: 10.5px; text-transform: uppercase; letter-spacing: .3px; color: #333; margin-bottom: 3px; }
-        .foot-text { line-height: 1.45; white-space: pre-line; margin-bottom: 10px; }
-
-        .totals { border: 1px solid #1a1a1a; }
-        .totals td { padding: 6px 10px; font-size: 11.5px; border-bottom: 1px solid #dcdcdc; }
-        .totals tr:last-child td { border-bottom: 0; background: #efefef; font-size: 13px; font-weight: 700; }
-        .totals .lbl { text-align: right; font-weight: 600; width: 58%; }
-        .totals .amt { text-align: right; white-space: nowrap; width: 42%; }
-
-        @media print { .toolbar { display: none; } body { margin: 12mm; } }
+        body { margin: 0; color: #171717; background: #fff; font-family: DejaVu Sans, Arial, sans-serif; font-size: 9pt; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        th, td { padding: 5pt; vertical-align: top; overflow-wrap: break-word; }
+        .toolbar { margin-bottom: 12px; }
+        .letterhead { border-top: 4pt solid #181449; border-bottom: 5pt solid #26a5cf; }
+        .letterhead td { vertical-align: middle; padding: 9pt; }
+        .wordmark { text-align: right; color: #fff; background: #181449; font-size: 8pt; }
+        .company { font-size: 14pt; font-weight: bold; }
+        h1 { margin: 14pt 0 4pt; font-size: 20pt; text-align: center; }
+        .status { text-align: center; color: #713100; font-weight: bold; margin-bottom: 4pt; }
+        .details { margin: 15pt 0 20pt; }
+        .details > tbody > tr > td { padding: 0; }
+        .box th, .box td { border: 1px solid #222; }
+        .box th { font-weight: normal; text-align: left; }
+        .bill { min-height: 58pt; }
+        .bill-name { font-weight: bold; }
+        .address, .description { white-space: pre-line; }
+        .meta { font-size: 8pt; }
+        .meta td { text-align: center; }
+        .lines td, .lines th { border: 1px solid #222; }
+        .lines th { background: #e5e5e5; font-weight: normal; }
+        .lines thead { display: table-header-group; }
+        .lines tr { page-break-inside: avoid; }
+        .num { text-align: right; }
+        .no-wrap { white-space: nowrap; }
+        .totals { margin-top: 13pt; page-break-inside: avoid; }
+        .totals > tbody > tr > td { padding: 0; }
+        .payment, .summary th, .summary td { border: 1px solid #222; }
+        .payment { padding: 6pt; font-size: 8pt; }
+        .payment p { margin: 0; }
+        .section { font-weight: bold; margin-bottom: 4pt; }
+        .summary th { text-align: left; }
+        .summary .total { font-size: 12pt; background: #eee; }
+        .message { margin-top: 10pt; white-space: pre-line; }
+        @media screen { body { max-width: 188mm; margin: 18px auto; padding: 0 10px; } }
+        @media print { .toolbar { display: none; } body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
     </style>
 </head>
 <body>
-    <div class="toolbar"><button onclick="window.print()">Print / Save PDF</button></div>
-
-    <table class="head">
+    @php
+        $company = config('company.email_signature', []);
+        $bank = config('company.bank', []);
+        $vatRegistration = config('company.invoice.vat_registration');
+        $paymentContact = config('company.invoice.payment_contact');
+        $paymentEmail = config('company.invoice.payment_email');
+        $headerEmail = $paymentEmail ?: ($company['email'] ?? null);
+        $legalName = config('company.invoice.legal_name') ?: ($company['company'] ?? 'Datamatics Eswatini');
+        $logo = public_path('images/app-logo.png');
+        $money = fn ($value) => number_format((float) $value, 2);
+    @endphp
+    @unless($pdfMode ?? false)<div class="toolbar"><button onclick="window.print()">Print / Save PDF</button></div>@endunless
+    <table class="letterhead">
         <tr>
-            <td>
-                @if(file_exists(public_path('images/app-logo.png')))
-                    <img src="{{ asset('images/app-logo.png') }}" alt="" style="max-height:56px; max-width:180px; object-fit:contain; margin-bottom:6px; display:block;">
+            <td style="width: 33%;">
+                @if(is_file($logo))
+                    <img width="128" src="data:image/png;base64,{{ base64_encode(file_get_contents($logo)) }}" alt="Datamatics Eswatini">
                 @endif
-                <div class="company">{{ config('company.email_signature.company', 'Your Company') }}</div>
-                <div class="company-meta">
-                    @if(config('company.email_signature.address')){{ config('company.email_signature.address') }}<br>@endif
-                    @if(config('company.email_signature.phone'))Phone: {{ config('company.email_signature.phone') }}<br>@endif
-                    @if(config('company.email_signature.email')){{ config('company.email_signature.email') }}<br>@endif
-                    @if(config('company.email_signature.website')){{ config('company.email_signature.website') }}@endif
-                </div>
             </td>
-            <td style="text-align:right; vertical-align:top;">
-                <div class="doc-title">Invoice</div>
+            <td class="wordmark">
+                <div class="company">{{ $legalName }}</div>
+                @if(!empty($company['address']))<div class="address">{{ $company['address'] }}</div>@endif
+                @if(!empty($company['phone']))<div>Tel: {{ $company['phone'] }}</div>@endif
+                @if($headerEmail)<div>{{ $headerEmail }}</div>@endif
+                @if(!empty($company['website']))<div>{{ $company['website'] }}</div>@endif
             </td>
         </tr>
     </table>
 
-    <table class="meta">
+    <h1>Tax Invoice</h1>
+    @if(in_array($invoice->status, [\App\Models\Invoice::STATUS_DRAFT, \App\Models\Invoice::STATUS_CANCELLED], true))
+        <div class="status">{{ strtoupper($invoice->status) }} · NOT FOR PAYMENT</div>
+    @endif
+
+    <table class="details">
         <tr>
-            <td class="col left-col">
-                <div class="field"><span class="k">Customer:Job</span>{{ optional($invoice->client)->name }}</div>
-                <div class="field">
-                    <span class="k">Bill To</span>
-                    <span class="addr">{{ optional($invoice->client)->address ?: '' }}</span>
-                </div>
-                <div class="field">
-                    <span class="k">Ship To</span>
-                    <span class="addr">{{ $invoice->ship_to ?: (optional($invoice->client)->address ?: '—') }}</span>
-                </div>
+            <td style="width: 49%;">
+                <table class="box">
+                    <tr><th>Name/Address · Bill To</th></tr>
+                    <tr><td>
+                        <div class="bill">
+                            <div class="bill-name">{{ $invoice->client?->name }}</div>
+                            <div class="address">{{ $invoice->client?->address }}</div>
+                        </div>
+                        @if($invoice->ship_to)<div class="address"><strong>Ship To:</strong> {{ $invoice->ship_to }}</div>@endif
+                    </td></tr>
+                </table>
             </td>
-            <td class="col">
-                <div class="field"><span class="k">Date</span>{{ optional($invoice->issue_date)->toFormattedDateString() }}</div>
-                <div class="field"><span class="k">Invoice #</span><strong>{{ $invoice->invoice_number }}</strong></div>
-                <div class="field"><span class="k">P.O. No.</span>{{ $invoice->po_number ?: '—' }}</div>
-                <div class="field"><span class="k">Terms</span>{{ $invoice->terms ?: '—' }}</div>
-                <div class="field"><span class="k">Due Date</span>{{ optional($invoice->due_date)->toFormattedDateString() }}</div>
-                @if($invoice->ship_date || $invoice->ship_via)
-                    <div class="field"><span class="k">Ship</span>{{ optional($invoice->ship_date)->toFormattedDateString() ?: '' }}@if($invoice->ship_via) via {{ $invoice->ship_via }}@endif</div>
-                @endif
+            <td style="width: 12%;"></td>
+            <td style="width: 39%;">
+                <table class="box meta">
+                    <tr><td>Date</td><td>Invoice #</td></tr>
+                    <tr><td>{{ $invoice->issue_date?->format('Y/m/d') }}</td><td><strong>{{ $invoice->invoice_number }}</strong></td></tr>
+                    @if($vatRegistration)
+                        <tr><td>Company VAT Reg</td><td>{{ $vatRegistration }}</td></tr>
+                    @endif
+                    <tr><td>Due Date</td><td>{{ $invoice->due_date?->format('Y/m/d') }}</td></tr>
+                    @if($invoice->po_number)<tr><td>P.O. No.</td><td>{{ $invoice->po_number }}</td></tr>@endif
+                    @if($invoice->terms)<tr><td>Terms</td><td>{{ $invoice->terms }}</td></tr>@endif
+                    @if($invoice->ship_date || $invoice->ship_via)
+                        <tr><td>Shipping</td><td>{{ $invoice->ship_date?->format('Y/m/d') }} {{ $invoice->ship_via }}</td></tr>
+                    @endif
+                </table>
             </td>
         </tr>
     </table>
 
     <table class="lines">
         <thead>
-            <tr>
-                <th>Item</th>
-                <th>Description</th>
-                <th class="num col-qty">Qty</th>
-                <th class="num col-rate">Rate</th>
-                <th class="num col-amount">Amount</th>
-            </tr>
+            <tr><th style="width: 14%;">Item</th><th style="width: 44%;">Description</th><th style="width: 9%;">Qty</th><th style="width: 16%;">Rate</th><th style="width: 17%;">Amount</th></tr>
         </thead>
         <tbody>
             @foreach($invoice->items as $item)
                 <tr>
-                    <td>{{ optional($item->catalogItem)->name ?? '—' }}</td>
-                    <td class="desc">{{ $item->description }}</td>
-                    <td class="num">{{ rtrim(rtrim(number_format((float) $item->quantity, 2), '0'), '.') }}</td>
-                    <td class="num">E{{ number_format((float) $item->unit_price, 2) }}</td>
-                    <td class="num">E{{ number_format((float) $item->line_subtotal, 2) }}</td>
+                    <td>{{ $item->catalogItem?->name ?? '—' }}</td>
+                    <td class="description">{{ $item->description }}@if((float) $item->discount_amount > 0)<br><small>Discount: SZL {{ $money($item->discount_amount) }}</small>@endif</td>
+                    <td class="num">{{ rtrim(rtrim($money($item->quantity), '0'), '.') }}</td>
+                    <td class="num">{{ $money($item->unit_price) }}</td>
+                    <td class="num">{{ $money($item->line_subtotal) }}</td>
                 </tr>
             @endforeach
+            @if($invoice->items->count() <= 5)<tr aria-hidden="true"><td style="height: 140pt;"></td><td></td><td></td><td></td><td></td></tr>@endif
         </tbody>
     </table>
 
-    <table class="footer">
+    <table class="totals">
         <tr>
-            <td class="msg" style="width:58%;">
-                @if($invoice->customer_message)
-                    <div class="foot-label">Customer Message</div>
-                    <div class="foot-text">{{ $invoice->customer_message }}</div>
-                @endif
-                @if($invoice->notes)
-                    <div class="foot-label">Memo</div>
-                    <div class="foot-text">{{ $invoice->notes }}</div>
-                @endif
-                @if($invoice->jobCard || $invoice->salesQuotation)
-                    <div class="foot-text" style="font-size:10.5px; color:#555;">
-                        @if($invoice->salesQuotation)Quotation: {{ $invoice->salesQuotation->quotation_number }}<br>@endif
-                        @if($invoice->jobCard)Job Card: {{ $invoice->jobCard->job_card_number }}@endif
-                    </div>
-                @endif
+            <td style="width: 61%; padding-right: 8pt;">
+                <div class="payment">
+                    <div class="section">Payment details</div>
+                    @foreach(['name' => 'Name', 'bank' => 'Bank Name', 'branch_code' => 'Branch Code', 'branch' => 'Branch Name', 'account_number' => 'Account No.', 'account_type' => 'Type', 'swift' => 'SWIFT Code'] as $key => $label)
+                        @if(!empty($bank[$key]))<p>{{ $label }}: {{ $bank[$key] }}</p>@endif
+                    @endforeach
+                    @if($paymentContact)<p>Contact person: {{ $paymentContact }}</p>@endif
+                    @if($paymentEmail)<p>Send proof of payment to: {{ $paymentEmail }}</p>@endif
+                </div>
+                @if($invoice->customer_message)<div class="message"><strong>Customer Message:</strong> {{ $invoice->customer_message }}</div>@endif
             </td>
-            <td style="width:42%;">
-                <table class="totals">
-                    <tr><td class="lbl">Subtotal</td><td class="amt">E{{ number_format((float) $invoice->subtotal, 2) }}</td></tr>
-                    @if((float) $invoice->discount_total > 0)
-                        <tr><td class="lbl">Discount</td><td class="amt">-E{{ number_format((float) $invoice->discount_total, 2) }}</td></tr>
-                    @endif
-                    <tr><td class="lbl">VAT {{ $vatRate }}%</td><td class="amt">E{{ number_format((float) $invoice->vat_total, 2) }}</td></tr>
-                    <tr><td class="lbl">Total</td><td class="amt">E{{ number_format((float) $invoice->total, 2) }}</td></tr>
+            <td style="width: 39%;">
+                <table class="summary">
+                    <tr><th>Subtotal</th><td class="num no-wrap">SZL {{ $money($invoice->subtotal) }}</td></tr>
+                    <tr><th>VAT</th><td class="num no-wrap">SZL {{ $money($invoice->vat_total) }}</td></tr>
+                    <tr class="total"><th>Total</th><td class="num no-wrap" style="font-size: 9pt;">SZL {{ $money($invoice->total) }}</td></tr>
                     @if((float) $invoice->amount_paid > 0)
-                        <tr><td class="lbl">Amount Paid</td><td class="amt">E{{ number_format((float) $invoice->amount_paid, 2) }}</td></tr>
+                        <tr><th>Paid</th><td class="num no-wrap">SZL {{ $money($invoice->amount_paid) }}</td></tr>
+                        <tr><th>Balance due</th><td class="num no-wrap">SZL {{ $money($invoice->balance_due) }}</td></tr>
                     @endif
                 </table>
             </td>

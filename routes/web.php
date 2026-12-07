@@ -247,8 +247,13 @@ Route::middleware('auth')->group(function (): void {
     | Closed to department users. Reception administers; direction and analysis
     | may read.
     */
+    // Standalone invoice drafting does not grant access to the other finance modules.
+    Route::resource('invoices', InvoiceController::class)->except('destroy');
+    Route::get('invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
+    Route::get('invoices/{invoice}/pdf', [OfficialDocumentController::class, 'invoice'])->name('invoices.pdf');
+
     Route::middleware('module:finance')->group(function (): void {
-        Route::resource('invoices', InvoiceController::class);
+        Route::resource('invoices', InvoiceController::class)->only('destroy');
         Route::get('statements', [StatementController::class, 'index'])->name('statements.index');
         Route::get('statements/{client}', [StatementController::class, 'show'])->name('statements.show');
         Route::post('statements/{client}/remind', [StatementController::class, 'remind'])->name('statements.remind');
@@ -271,8 +276,6 @@ Route::middleware('auth')->group(function (): void {
         Route::post('debtors-creditors/notes', [LedgerController::class, 'saveNotes'])->name('ledger.notes');
         Route::post('invoices/{invoice}/issue', [InvoiceController::class, 'issue'])->name('invoices.issue');
         Route::post('invoices/{invoice}/mark-sent', [InvoiceController::class, 'markSent'])->name('invoices.mark-sent');
-        Route::get('invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
-        Route::get('invoices/{invoice}/pdf', [OfficialDocumentController::class, 'invoice'])->name('invoices.pdf');
         Route::post('invoices/{invoice}/payments', [PaymentController::class, 'store'])->name('payments.store');
         Route::get('payments/{payment}/pdf', [OfficialDocumentController::class, 'payment'])->name('payments.pdf');
 

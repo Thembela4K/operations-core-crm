@@ -305,6 +305,18 @@ class User extends Authenticatable
         return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR, self::ROLE_RECEPTION);
     }
 
+    public function canCreateInvoices(): bool
+    {
+        return $this->is_active && ! $this->isReadOnly()
+            && ($this->hasRole(self::ROLE_DIRECTOR, self::ROLE_RECEPTION, self::ROLE_BUSINESS_ADMIN)
+                || $this->isItOfficer());
+    }
+
+    public function canAccessInvoices(): bool
+    {
+        return $this->canAccessModule('finance') || $this->canCreateInvoices();
+    }
+
     public function canManageFinance(): bool
     {
         // Finance belongs to the front desk and the directors; the business

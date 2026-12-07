@@ -159,12 +159,21 @@ class Invoice extends Model
         return $this->morphMany(Document::class, 'documentable');
     }
 
+    public function canBeViewedBy(User $user): bool
+    {
+        return $user->canAccessInvoices()
+            && ($user->canAccessModule('finance') || $this->created_by === $user->id);
+    }
+
+    public function canBeEditedBy(User $user): bool
+    {
+        return $user->is_active && $this->canEditDraft() && ($user->canManageFinance()
+            || ($user->canCreateInvoices() && $this->created_by === $user->id
+                && $this->sales_quotation_id === null && $this->job_card_id === null));
+    }
+
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        if ($user->canViewReports()) {
-            return $query;
-        }
-
-        return $query->where('department_id', $user->department_id);
+        return $user->canAccessModule('finance') ? $query : $query->where('created_by', $user->id);
     }
 }

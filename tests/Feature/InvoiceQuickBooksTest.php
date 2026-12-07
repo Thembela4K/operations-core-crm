@@ -3,11 +3,14 @@
 namespace Tests\Feature;
 
 use App\Models\Client;
+use App\Models\Department;
+use App\Models\Document;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\User;
 use Database\Seeders\ChartOfAccountsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -124,13 +127,90 @@ class InvoiceQuickBooksTest extends TestCase
 
         $this->actingAs($this->admin())->get(route('invoices.print', $invoice))
             ->assertOk()
-            ->assertSee('Customer:Job')
+            ->assertSee('Tax Invoice')
             ->assertSee('Bill To')
-            ->assertSee('Ship To')
+            ->assertSee('NOT FOR PAYMENT')
+            ->assertSee('Payment details')
             ->assertSee('P.O. No.')
             ->assertSee('Customer Message')
             ->assertSee('PO-PRINT-1')
             ->assertSee('Printed message here');
+    }
+
+    public function test_four_roles_can_create_standalone_invoices_without_granting_it_or_business_admin_other_finance_access(): void
+    {
+        $it = Department::query()->create(['name' => 'IT', 'slug' => 'it', 'is_active' => true, 'is_it_department' => true]);
+        $client = $this->client();
+        $roles = [User::ROLE_RECEPTION, User::ROLE_DIRECTOR, User::ROLE_BUSINESS_ADMIN, User::ROLE_DEPARTMENT_USER];
+
+        foreach ($roles as $role) {
+            $actor = User::factory()->create([
+                'role' => $role,
+                'is_active' => true,
+                'department_id' => $role === User::ROLE_DEPARTMENT_USER ? $it->id : null,
+            ]);
+            $this->actingAs($actor)->get(route('invoices.index'))->assertOk()->assertSee('New Invoice');
+            $this->get(route('invoices.create'))->assertOk();
+            $payload = [
+                'client_id' => $client->id,
+                'status' => Invoice::STATUS_DRAFT,
+                'issue_date' => '2026-12-07',
+                'due_date' => '2027-01-06',
+                'items' => [['description' => 'Standalone service', 'quantity' => 1, 'unit_price' => 450]],
+            ];
+            $response = $this->post(route('invoices.store'), $payload);
+            $invoice = Invoice::query()->where('created_by', $actor->id)->sole();
+            $response->assertRedirect(route('invoices.show', $invoice));
+            $this->assertNull($invoice->sales_quotation_id);
+            $this->assertNull($invoice->job_card_id);
+            $this->get(route('invoices.show', $invoice))->assertOk();
+            $this->get(route('invoices.edit', $invoice))->assertOk();
+            $this->get(route('invoices.pdf', $invoice))->assertDownload();
+            if (in_array($role, [User::ROLE_BUSINESS_ADMIN, User::ROLE_DEPARTMENT_USER], true)) {
+                $this->get(route('ledger.index'))->assertForbidden();
+                $other = Invoice::query()->where('created_by', '<>', $actor->id)->firstOrFail();
+                $this->get(route('invoices.show', $other))->assertForbidden();
+                $this->get(route('invoices.pdf', $other))->assertForbidden();
+                $this->put(route('invoices.update', $other), $payload)->assertForbidden();
+            }
+            if ($role !== User::ROLE_RECEPTION) {
+                $this->postJson(route('invoices.store'), array_replace($payload, ['status' => Invoice::STATUS_ISSUED]))
+                    ->assertUnprocessable()->assertJsonValidationErrors('status');
+                $this->post(route('invoices.issue', $invoice))->assertForbidden();
+            }
+        }
+
+        $employee = User::factory()->create(['role' => User::ROLE_DEPARTMENT_USER, 'is_active' => true, 'department_id' => null]);
+        $this->actingAs($employee)->get(route('invoices.index'))->assertForbidden();
+        $this->get(route('invoices.create'))->assertForbidden();
+        $this->post(route('invoices.store'), [])->assertForbidden();
+
+        $md = User::factory()->create(['role' => User::ROLE_MANAGING_DIRECTOR, 'is_active' => true]);
+        $this->actingAs($md)->get(route('invoices.index'))->assertOk()->assertDontSee('New Invoice');
+        $this->post(route('invoices.store'), [])->assertForbidden();
+    }
+
+    public function test_a_saved_invoice_attaches_a_private_template_pdf_without_duplicating_it_on_download(): void
+    {
+        config(['company.invoice.vat_registration' => 'TEST-VAT', 'company.bank' => []]);
+
+        $this->actingAs($this->admin())->post(route('invoices.store'), [
+            'client_id' => $this->client()->id,
+            'status' => Invoice::STATUS_DRAFT,
+            'issue_date' => '2026-12-07',
+            'due_date' => '2027-01-06',
+            'notes' => 'Keep this internal',
+            'items' => [['description' => 'Template line item', 'quantity' => 1, 'unit_price' => 100, 'taxable' => 1]],
+        ])->assertSessionHasNoErrors();
+
+        $invoice = Invoice::query()->sole();
+        $pdf = $invoice->documents()->where('category', Document::CATEGORY_FINANCE_RECORD)->sole();
+        $this->assertStringStartsWith('%PDF-', Storage::disk('local')->get($pdf->path));
+        $this->get(route('invoices.pdf', $invoice))->assertDownload($pdf->original_name);
+        $this->assertSame(1, $invoice->documents()->count());
+        $this->get(route('invoices.print', $invoice))->assertOk()
+            ->assertSee('TEST-VAT')->assertSee('Template line item')->assertSee('SZL 115.00')
+            ->assertDontSee('Keep this internal');
     }
 
     private function admin(): User

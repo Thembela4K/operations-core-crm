@@ -24,7 +24,7 @@ class OfficialDocumentController extends Controller
 
     public function invoice(Request $request, Invoice $invoice, OfficialDocumentService $documents, AuditLogService $audit): StreamedResponse
     {
-        abort_unless($request->user()->canViewReports() || $invoice->department_id === $request->user()->department_id, 403);
+        abort_unless($invoice->canBeViewedBy($request->user()), 403);
         $document = $documents->invoice($invoice);
         $audit->record('pdf_generated', $invoice, "Generated PDF for {$invoice->invoice_number}.");
 

@@ -20,9 +20,11 @@ class InvoiceController extends Controller
 {
     public function index(Request $request): View
     {
+        abort_unless($request->user()->canAccessInvoices(), 403);
+
         $invoices = Invoice::query()
             ->visibleTo($request->user())
-            ->with(['client', 'documents', 'department', 'salesQuotation', 'jobCard'])
+            ->with(['client', 'department', 'salesQuotation', 'jobCard'])
             ->when($request->filled('search'), function ($query) use ($request): void {
                 $search = $request->string('search')->toString();
                 $query->where(function ($inner) use ($search): void {
@@ -44,17 +46,18 @@ class InvoiceController extends Controller
 
     public function create(Request $request): View
     {
-        $this->authorizeManage($request);
+        abort_unless($request->user()->canCreateInvoices(), 403);
 
         return view('invoices.create', [
             'invoice' => new Invoice([
                 'status' => Invoice::STATUS_DRAFT,
+                'department_id' => $request->user()->department_id,
                 'issue_date' => now(),
                 'due_date' => now()->addDays(30),
             ]),
             'clients' => Client::query()->where('is_active', true)->orderBy('name')->get(),
-            'departments' => Department::query()->where('is_active', true)->orderBy('name')->get(),
-            'catalogItems' => CatalogItem::query()->where('is_active', true)->with('department')->orderBy('name')->get(),
+            'departments' => Department::query()->where('is_active', true)->when($request->user()->isItOfficer(), fn ($query) => $query->whereKey($request->user()->department_id))->orderBy('name')->get(),
+            'catalogItems' => CatalogItem::query()->visibleTo($request->user())->where('is_active', true)->with('department')->orderBy('name')->get(),
             'vatRate' => app(FinanceCalculatorService::class)->vatRatePercent(),
             'paymentTerms' => Invoice::PAYMENT_TERMS,
         ]);
@@ -62,7 +65,7 @@ class InvoiceController extends Controller
 
     public function store(Request $request, FinanceCalculatorService $calculator, FinanceNumberService $numbers, AccountingService $accounting, \App\Services\OfficialDocumentService $documents): RedirectResponse
     {
-        $this->authorizeManage($request);
+        abort_unless($request->user()->canCreateInvoices(), 403);
 
         $data = $this->validated($request);
         $items = $this->validatedItems($request);
@@ -88,6 +91,9 @@ class InvoiceController extends Controller
             $documents->invoice($invoice);
         } catch (\Throwable $e) {
             report($e);
+
+            return redirect()->route('invoices.show', $invoice)
+                ->with('warning', 'Invoice saved, but the PDF could not be attached. Use the PDF button to retry.');
         }
 
         return redirect()->route('invoices.show', $invoice)->with('success', 'Invoice '.$invoice->invoice_number.' created.');
@@ -106,15 +112,13 @@ class InvoiceController extends Controller
 
     public function edit(Request $request, Invoice $invoice): View
     {
-        $this->authorizeManage($request);
-
-        abort_unless($invoice->canEditDraft(), 403, 'Only an unposted draft invoice can be edited.');
+        abort_unless($invoice->canBeEditedBy($request->user()), 403, 'Only an authorized user can edit this unposted draft.');
 
         return view('invoices.edit', [
             'invoice' => $invoice->load('items'),
             'clients' => Client::query()->where('is_active', true)->orderBy('name')->get(),
-            'departments' => Department::query()->where('is_active', true)->orderBy('name')->get(),
-            'catalogItems' => CatalogItem::query()->where('is_active', true)->with('department')->orderBy('name')->get(),
+            'departments' => Department::query()->where('is_active', true)->when($request->user()->isItOfficer(), fn ($query) => $query->whereKey($request->user()->department_id))->orderBy('name')->get(),
+            'catalogItems' => CatalogItem::query()->visibleTo($request->user())->where('is_active', true)->with('department')->orderBy('name')->get(),
             'vatRate' => app(FinanceCalculatorService::class)->vatRatePercent(),
             'paymentTerms' => Invoice::PAYMENT_TERMS,
         ]);
@@ -122,16 +126,14 @@ class InvoiceController extends Controller
 
     public function update(Request $request, Invoice $invoice, FinanceCalculatorService $calculator, AccountingService $accounting): RedirectResponse
     {
-        $this->authorizeManage($request);
-
-        abort_unless($invoice->canEditDraft(), 403, 'Only an unposted draft invoice can be edited.');
+        abort_unless($invoice->canBeEditedBy($request->user()), 403, 'Only an authorized user can edit this unposted draft.');
 
         $data = $this->validated($request, $invoice);
         $items = $this->validatedItems($request);
 
         DB::transaction(function () use ($invoice, $data, $items, $calculator, $accounting, $request): void {
             $locked = Invoice::query()->lockForUpdate()->findOrFail($invoice->id);
-            abort_unless($locked->canEditDraft(), 403, 'Only an unposted draft invoice can be edited.');
+            abort_unless($locked->canBeEditedBy($request->user()), 403, 'Only an authorized user can edit this unposted draft.');
             $locked->update($data);
             $calculator->syncInvoiceItems($locked, $items);
 
@@ -191,18 +193,19 @@ class InvoiceController extends Controller
         $this->authorizeView($request, $invoice);
 
         return view('invoices.print', [
-            'invoice' => $invoice->load(['client.contacts', 'department', 'salesQuotation', 'jobCard', 'items', 'payments']),
+            'invoice' => $invoice->load(['client', 'items.catalogItem', 'payments']),
             'vatRate' => app(FinanceCalculatorService::class)->vatRatePercent(),
         ]);
     }
 
     private function validated(Request $request, ?Invoice $invoice = null): array
     {
-        return $request->validate([
+        $actor = $request->user();
+        $data = $request->validate([
             'client_id' => ['required', 'exists:clients,id'],
             'department_id' => ['nullable', 'exists:departments,id'],
             'invoice_number' => ['nullable', 'string', 'max:40', Rule::unique('invoices', 'invoice_number')->ignore($invoice)],
-            'status' => ['required', Rule::in([Invoice::STATUS_DRAFT, Invoice::STATUS_ISSUED])],
+            'status' => ['required', Rule::in($actor->canManageFinance() ? [Invoice::STATUS_DRAFT, Invoice::STATUS_ISSUED] : [Invoice::STATUS_DRAFT])],
             'issue_date' => ['required', 'date'],
             'due_date' => ['required', 'date', 'after_or_equal:issue_date'],
             'po_number' => ['nullable', 'string', 'max:60'],
@@ -213,13 +216,23 @@ class InvoiceController extends Controller
             'customer_message' => ['nullable', 'string'],
             'notes' => ['nullable', 'string'],
         ]);
+
+        if ($actor->isItOfficer()) {
+            $data['department_id'] = $actor->department_id;
+        }
+
+        return $data;
     }
 
     private function validatedItems(Request $request): array
     {
         $data = $request->validate([
             'items' => ['required', 'array', 'min:1'],
-            'items.*.catalog_item_id' => ['nullable', 'exists:catalog_items,id'],
+            'items.*.catalog_item_id' => ['nullable', Rule::exists('catalog_items', 'id')->where(function ($query) use ($request): void {
+                if ($request->user()->isItOfficer()) {
+                    $query->where(fn ($items) => $items->whereNull('department_id')->orWhere('department_id', $request->user()->department_id));
+                }
+            })],
             'items.*.description' => ['required', 'string'],
             'items.*.quantity' => ['required', 'numeric', 'min:0.01'],
             'items.*.unit_price' => ['required', 'numeric', 'min:0'],
@@ -243,10 +256,6 @@ class InvoiceController extends Controller
 
     private function authorizeView(Request $request, Invoice $invoice): void
     {
-        if ($request->user()->canViewReports() || $invoice->department_id === $request->user()->department_id) {
-            return;
-        }
-
-        abort(403);
+        abort_unless($invoice->canBeViewedBy($request->user()), 403);
     }
 }

@@ -43,25 +43,7 @@ class OfficialDocumentService
 
     public function invoice(Invoice $invoice): Document
     {
-        $invoice->load(['client', 'items', 'payments', 'department']);
-        $lines = [
-            'DATAMATICS ESWATINI',
-            'Invoice: '.$invoice->invoice_number,
-            'Client: '.$invoice->client->name,
-            'Department: '.($invoice->department?->name ?: 'Unassigned'),
-            'Issue Date: '.$invoice->issue_date?->toDateString(),
-            'Due Date: '.$invoice->due_date?->toDateString(),
-            '',
-            'Items',
-        ];
-
-        foreach ($invoice->items as $item) {
-            $lines[] = $item->position.'. '.$item->description.' | Qty '.$item->quantity.' | Unit E'.$item->unit_price.' | Total E'.$item->line_total;
-        }
-
-        array_push($lines, '', 'Subtotal: E'.$invoice->subtotal, 'VAT 15%: E'.$invoice->vat_total, 'Total: E'.$invoice->total, 'Paid: E'.$invoice->amount_paid, 'Balance Due: E'.$invoice->balance_due, '', (string) $invoice->terms);
-
-        return $this->store($invoice, $invoice->invoice_number.'.pdf', $lines, 'Invoice PDF');
+        return app(FinanceRecordPdfService::class)->get($invoice, refresh: true);
     }
 
     public function payment(Payment $payment): Document
@@ -114,7 +96,8 @@ class OfficialDocumentService
 
     public function response(Document $document): StreamedResponse
     {
-        return Storage::download($document->path, $document->original_name, ['Content-Type' => 'application/pdf']);
+        return Storage::disk($document->category === Document::CATEGORY_FINANCE_RECORD ? 'local' : config('filesystems.default'))
+            ->download($document->path, $document->original_name, ['Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store']);
     }
 
     private function store(Model $record, string $name, array $lines, string $title, string $category = Document::CATEGORY_GENERATED_PDF): Document

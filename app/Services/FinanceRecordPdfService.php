@@ -38,7 +38,7 @@ class FinanceRecordPdfService
             $locked = $record->newQuery()->lockForUpdate()->findOrFail($record->getKey());
             $disk = Storage::disk('local');
 
-            if (! $refresh) {
+            if (! $refresh && ! ($locked instanceof Invoice)) {
                 $latest = $this->versions($locked)->latest('id')->first();
                 if ($latest && $disk->exists($latest->path)) {
                     return $latest;
@@ -109,7 +109,7 @@ class FinanceRecordPdfService
         return match (true) {
             $record instanceof PayrollRun => 'Payroll',
             $record instanceof LedgerEntry => ucfirst($record->type),
-            $record instanceof Invoice => 'Debtor',
+            $record instanceof Invoice => 'Invoice',
             $record instanceof Expense, $record instanceof PurchaseRecord => 'Creditor',
         };
     }
@@ -124,17 +124,16 @@ class FinanceRecordPdfService
             ]];
         }
 
+        if ($record instanceof Invoice) {
+            return ['invoices.print', ['invoice' => $record->load(['client', 'items.catalogItem']), 'pdfMode' => true]];
+        }
+
         $type = strtolower($this->typeLabel($record));
         $row = match (true) {
             $record instanceof LedgerEntry => [
                 'name' => $record->name, 'amount' => (float) $record->amount,
                 'balance' => (float) $record->balance, 'status' => $record->status,
                 'proposed' => (float) $record->proposed, 'due' => $record->due_date,
-            ],
-            $record instanceof Invoice => [
-                'name' => $record->client?->name ?? 'Unknown client',
-                'amount' => (float) $record->total, 'balance' => (float) $record->balance_due,
-                'status' => $record->status, 'due' => $record->due_date,
             ],
             $record instanceof PurchaseRecord => [
                 'name' => $record->supplier?->name ?? 'Unknown supplier',
