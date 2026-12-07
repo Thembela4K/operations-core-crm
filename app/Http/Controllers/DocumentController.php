@@ -365,6 +365,11 @@ class DocumentController extends Controller
 
     private function authorizeRecordMutation(Request $request, TenderProposal|Quotation|Submission|Expense|Requisition|CrmTask|SalesQuotation|Invoice|Payment $record): void
     {
+        // The Managing Director files documents without editing records.
+        if ($request->user()->isManagingDirector()) {
+            return;
+        }
+
         if ($record instanceof CrmTask) {
             if ($request->user()->canManage() || $record->department_id === $request->user()->department_id || $record->assigned_to === $request->user()->id || $record->created_by === $request->user()->id) {
                 return;

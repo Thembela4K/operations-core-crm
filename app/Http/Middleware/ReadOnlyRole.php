@@ -30,6 +30,7 @@ class ReadOnlyRole
         'requisitions.reject',
         'requisitions.release-funds',
         'requisitions.in-review',
+        'documents.store',
     ];
 
     public function handle(Request $request, Closure $next): Response

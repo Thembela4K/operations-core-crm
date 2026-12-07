@@ -249,6 +249,15 @@ class User extends Authenticatable
         return $this->role === self::ROLE_MANAGING_DIRECTOR;
     }
 
+    /**
+     * Attaching a document is allowed even for a read-only account: the
+     * Managing Director may file papers without editing the record itself.
+     */
+    public function canUploadDocuments(): bool
+    {
+        return true;
+    }
+
     public function isReadOnly(): bool
     {
         return $this->isManagingDirector();

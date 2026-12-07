@@ -13,7 +13,7 @@
             <p class="page-subtitle">{{ $quotation->status }} | due {{ $quotation->valid_until->toDateString() }}</p>
         </div>
         <div class="flex gap-2">
-            @if(auth()->user()->canManage())
+            @if(auth()->user()->canUploadDocuments())
                 <a class="btn-secondary" href="{{ route('quotations.edit', $quotation) }}">Edit</a>
                 <form method="POST" action="{{ route('quotations.convert', $quotation) }}">
                     @csrf
