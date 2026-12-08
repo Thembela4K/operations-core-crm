@@ -37,7 +37,8 @@ class AccountabilityController extends Controller
 
         $overdueInvoices = Invoice::query()
             ->with('client')
-            ->where('balance_due', '>', 0)
+            ->openReceivable()
+            ->whereDate('issue_date', '<=', $today)
             ->whereDate('due_date', '<', $today)
             ->get();
 
