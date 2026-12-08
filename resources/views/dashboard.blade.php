@@ -253,5 +253,95 @@
                 </ul>
             </section>
         @endif
+        @if(count($departmentDonut['segments']) > 0)
+            <section class="panel chart-panel" aria-labelledby="dashboard-dept-donut">
+                <div class="panel-heading">
+                    <h2 class="section-title" id="dashboard-dept-donut">Work distribution by department</h2>
+                    <span>Share of open work</span>
+                </div>
+                <div class="mt-5 flex flex-wrap items-center gap-6">
+                    <div class="relative grid h-40 w-40 shrink-0 place-items-center rounded-full" style="{{ $departmentDonut['style'] }}">
+                        <div class="grid h-24 w-24 place-items-center rounded-full bg-white text-center">
+                            <div>
+                                <strong class="block text-xl">{{ number_format($backlog['total']) }}</strong>
+                                <small class="text-xs text-neutral-500">open</small>
+                            </div>
+                        </div>
+                    </div>
+                    <ul class="min-w-0 flex-1 space-y-1.5 text-sm">
+                        @foreach($departmentDonut['segments'] as $segment)
+                            <li class="flex items-center justify-between gap-3">
+                                <span class="flex min-w-0 items-center gap-2">
+                                    <i class="inline-block h-2.5 w-2.5 rounded-full" style="background: {{ $segment['color'] }}"></i>
+                                    <span class="truncate">{{ $segment['label'] }}</span>
+                                </span>
+                                <strong class="shrink-0 tabular-nums">{{ number_format($segment['count']) }}</strong>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            </section>
+        @endif
+
+        <section class="panel chart-panel" aria-labelledby="dashboard-deadlines">
+            <div class="panel-heading">
+                <h2 class="section-title" id="dashboard-deadlines">Task deadlines</h2>
+                <a class="link text-sm" href="{{ route('tasks.index') }}">Week Plan</a>
+            </div>
+            <ul class="mt-3 space-y-2 text-sm">
+                @forelse($taskDeadlines as $task)
+                    <li class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-2">
+                        <a class="link min-w-0 truncate" href="{{ $task['url'] }}">{{ $task['title'] }}</a>
+                        <span class="shrink-0 text-xs font-semibold {{ $task['days'] < 0 ? 'text-rose-700' : ($task['days'] <= 2 ? 'text-amber-700' : 'text-neutral-500') }}">
+                            {{ $task['due']->format('d M') }}
+                            @if($task['days'] < 0)
+                                · {{ abs($task['days']) }}d late
+                            @elseif($task['days'] === 0)
+                                · today
+                            @else
+                                · in {{ $task['days'] }}d
+                            @endif
+                        </span>
+                    </li>
+                @empty
+                    <li class="text-neutral-500">No dated tasks open.</li>
+                @endforelse
+            </ul>
+        </section>
+
+        @if($user->isBusinessAdmin())
+            <section class="panel chart-panel" aria-labelledby="dashboard-performance">
+                <div class="panel-heading">
+                    <h2 class="section-title" id="dashboard-performance">Company performance</h2>
+                    <span>Proportions, not amounts</span>
+                </div>
+                <div class="mt-4 space-y-4">
+                    @foreach([
+                        ['label' => 'Collected of invoiced', 'value' => $performanceSnapshot['collection_rate'], 'tone' => '#0f766e'],
+                        ['label' => 'Expenses against invoiced', 'value' => $performanceSnapshot['expense_ratio'], 'tone' => '#be123c'],
+                        ['label' => 'Still outstanding', 'value' => $performanceSnapshot['outstanding_share'], 'tone' => '#d97706'],
+                    ] as $metric)
+                        <div>
+                            <div class="flex items-center justify-between text-sm">
+                                <span>{{ $metric['label'] }}</span>
+                                <strong class="tabular-nums">{{ number_format($metric['value'], 1) }}%</strong>
+                            </div>
+                            <div class="mt-1 h-2.5 overflow-hidden rounded-full bg-neutral-200">
+                                <div class="h-full rounded-full" style="width: {{ min(100, max(0, $metric['value'])) }}%; background: {{ $metric['tone'] }}"></div>
+                            </div>
+                        </div>
+                    @endforeach
+                    <p class="text-sm text-neutral-600">
+                        Billing this month
+                        <strong class="{{ $performanceSnapshot['growth'] < 0 ? 'text-rose-700' : 'text-emerald-700' }}">
+                            {{ $performanceSnapshot['growth'] > 0 ? 'up' : ($performanceSnapshot['growth'] < 0 ? 'down' : 'level') }}
+                            {{ number_format(abs($performanceSnapshot['growth']), 1) }}%
+                        </strong>
+                        against last month.
+                    </p>
+                </div>
+            </section>
+        @endif
+
     </div>
 @endsection

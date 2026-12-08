@@ -127,6 +127,9 @@ class DashboardAnalyticsService
             'departmentWorkload' => $departmentWorkload,
             'receivables' => $receivables,
             'actions' => array_slice($actions, 0, 6),
+            'departmentDonut' => $this->departmentDonut($departmentWorkload),
+            'performanceSnapshot' => $this->performanceSnapshot($user, $today),
+            'taskDeadlines' => $this->taskDeadlines($items),
             'deadlineCounts' => [
                 'Overdue' => $items->where('days_left', '<', 0)->count(),
                 'Due today' => $items->where('days_left', 0)->count(),
@@ -281,4 +284,85 @@ class DashboardAnalyticsService
     {
         return $start->format('j M').' – '.$end->format('j M Y');
     }
+
+    /**
+     * Company performance as proportions — for the business admin, who sees
+     * how the business is doing without individual amounts.
+     *
+     * @return array{collection_rate: float, expense_ratio: float, outstanding_share: float, growth: float}
+     */
+    private function performanceSnapshot(User $user, CarbonImmutable $today): array
+    {
+        $invoiced = (float) \App\Models\Invoice::query()->visibleTo($user)
+            ->whereNotIn('status', [\App\Models\Invoice::STATUS_DRAFT, \App\Models\Invoice::STATUS_CANCELLED])
+            ->sum('total');
+        $collected = (float) \App\Models\Invoice::query()->visibleTo($user)
+            ->whereNotIn('status', [\App\Models\Invoice::STATUS_DRAFT, \App\Models\Invoice::STATUS_CANCELLED])
+            ->sum('amount_paid');
+        $outstanding = (float) \App\Models\Invoice::query()->visibleTo($user)->openReceivable()->sum('balance_due');
+        $expenses = (float) \App\Models\Expense::query()->sum('amount');
+
+        $thisMonth = (float) \App\Models\Invoice::query()->visibleTo($user)
+            ->whereNotIn('status', [\App\Models\Invoice::STATUS_DRAFT, \App\Models\Invoice::STATUS_CANCELLED])
+            ->whereYear('issue_date', $today->year)->whereMonth('issue_date', $today->month)->sum('total');
+        $lastMonth = (float) \App\Models\Invoice::query()->visibleTo($user)
+            ->whereNotIn('status', [\App\Models\Invoice::STATUS_DRAFT, \App\Models\Invoice::STATUS_CANCELLED])
+            ->whereYear('issue_date', $today->subMonth()->year)->whereMonth('issue_date', $today->subMonth()->month)->sum('total');
+
+        return [
+            'collection_rate' => $invoiced > 0 ? round($collected / $invoiced * 100, 1) : 0.0,
+            'expense_ratio' => $invoiced > 0 ? round($expenses / $invoiced * 100, 1) : 0.0,
+            'outstanding_share' => $invoiced > 0 ? round($outstanding / $invoiced * 100, 1) : 0.0,
+            'growth' => $lastMonth > 0 ? round(($thisMonth - $lastMonth) / $lastMonth * 100, 1) : 0.0,
+        ];
+    }
+
+    /**
+     * The next task deadlines, so the dashboard shows when work is due.
+     *
+     * @return \Illuminate\Support\Collection<int, array{title: string, due: CarbonImmutable, days: int, url: string}>
+     */
+    private function taskDeadlines($items): \Illuminate\Support\Collection
+    {
+        return $items
+            ->filter(fn (array $item): bool => ($item['type'] ?? null) === 'Task')
+            ->take(6)
+            ->map(fn (array $item): array => [
+                'title' => $item['title'],
+                'due' => CarbonImmutable::parse($item['due_on']),
+                'days' => (int) $item['days_left'],
+                'url' => $item['portal_url'],
+            ])
+            ->values();
+    }
+
+    /**
+     * Donut data for the department split: segments and a ready-made gradient.
+     *
+     * @param  \Illuminate\Support\Collection  $workload
+     * @return array{style: string, segments: array<int, array{label: string, count: int, color: string}>}
+     */
+    private function departmentDonut($workload): array
+    {
+        $palette = ['#087aa5', '#0f766e', '#7c3aed', '#d97706', '#be123c', '#475569'];
+        $total = max(1, (int) $workload->sum(fn ($row) => $row['values']['count']));
+        $segments = [];
+        $stops = [];
+        $cursor = 0.0;
+
+        foreach ($workload->values() as $index => $row) {
+            $count = (int) $row['values']['count'];
+            $share = $count / $total * 100;
+            $color = $palette[$index % count($palette)];
+            $segments[] = ['label' => $row['label'], 'count' => $count, 'color' => $color];
+            $stops[] = $color.' '.round($cursor, 2).'% '.round($cursor + $share, 2).'%';
+            $cursor += $share;
+        }
+
+        return [
+            'style' => $stops === [] ? 'background: #e5e7eb' : 'background: conic-gradient('.implode(', ', $stops).')',
+            'segments' => $segments,
+        ];
+    }
+
 }
