@@ -268,10 +268,9 @@ class AccessControlTest extends TestCase
         $director = $this->user(User::ROLE_DIRECTOR);
         $directorResponse = $this->actingAs($director)->get('/');
         $directorResponse->assertOk();
-        // Directors get the grouped executive summary rather than the working view.
         $directorResponse->assertSee('Director Overview');
-        $directorResponse->assertSee('Waiting On You');
-        $directorResponse->assertSee('Income vs Expenses');
+        $directorResponse->assertSee('What needs attention');
+        $directorResponse->assertSee('Billing and collections');
     }
 
     public function test_client_financials_are_masked_from_department_users(): void

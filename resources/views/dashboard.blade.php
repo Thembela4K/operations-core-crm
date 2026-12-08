@@ -2,181 +2,218 @@
 
 @section('content')
     @php
-        $operationTotal = max(1, $tenderCount + $quotationCount + $requisitionCount);
-        $openOperations = $openTenders + $openQuotations + $openRequisitions;
-        $deadlineColors = ['Overdue' => 'bg-rose-700', 'Today' => 'bg-amber-600', 'Next 5 Days' => 'bg-[#087aa5]'];
-        $deadlineMax = max(1, $deadlineBands->max() ?? 0);
-        $assignmentTotal = max(1, $assignmentStatusCounts->sum());
-        $salesTotal = max(1, $salesQuotationStatusCounts->sum());
-        $invoiceStatusTotal = max(1, $invoiceStatusCounts->sum());
+        $user = auth()->user();
+        $format = $finance ? fn ($amount) => 'E'.number_format($amount, 2) : fn ($count) => number_format($count);
+        $workRows = collect($workload)->map(fn ($count, $label) => [
+            'label' => $label, 'values' => ['count' => $count],
+            'class' => $label === 'Blocked tasks' ? 'dashboard-series-danger' : null,
+        ]);
+        $colors = ['primary' => 'dashboard-series-primary', 'secondary' => 'dashboard-series-secondary'];
     @endphp
 
-
-
-
-    @if($todayMeetings->isNotEmpty() || $upcomingHolidays->isNotEmpty())
-        <section class="panel mt-6">
-            <div class="panel-heading">
-                <h2 class="section-title">Upcoming Meetings and Public Holidays</h2>
-                <span>{{ $todayMeetings->count() }} meeting{{ $todayMeetings->count() === 1 ? '' : 's' }}</span>
+    <div class="dashboard-overview space-y-5">
+        <header class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+                <h1 class="page-title">{{ $dashboardTitle }}</h1>
+                <p class="page-subtitle">{{ $today->format('l, j F Y') }}</p>
+                <a class="link mt-1 inline-block text-sm xl:hidden" href="#dashboard-actions">Jump to today’s priorities</a>
             </div>
+            <nav aria-label="Dashboard quick actions" class="flex flex-wrap gap-2">
+                @if($user->canAccessModule('approvals'))
+                    <a class="btn-primary" href="{{ route('approvals.index') }}">Approvals</a>
+                @elseif($finance && $user->canCreateInvoices())
+                    <a class="btn-primary" href="{{ route('invoices.create') }}">New invoice</a>
+                @endif
+                <a class="{{ $finance ? 'btn-secondary' : 'btn-primary' }}" href="{{ route('tasks.index') }}">Week Plan</a>
+                @if($user->canTriageItTickets())
+                    <a class="btn-secondary" href="{{ route('tickets.index', ['scope' => 'open']) }}">IT queue</a>
+                @elseif(! $finance)
+                    <a class="btn-secondary" href="{{ route('tickets.index', ['scope' => 'mine']) }}">My IT tickets</a>
+                @endif
+                @if($sppraUrl)
+                    <a class="btn-secondary" href="{{ $sppraUrl }}" target="_blank" rel="noopener noreferrer">SPPRA Tender Site</a>
+                @endif
+            </nav>
+        </header>
 
-            @if($todayMeetings->isNotEmpty())
-                <ul class="mt-3 space-y-2">
-                    @foreach($todayMeetings as $meeting)
-                        <li class="flex flex-wrap items-center justify-between gap-2 rounded border border-neutral-200 px-3 py-2 text-sm">
-                            <span>
-                                <strong>{{ $meeting->starts_at?->format('D d M, H:i') }}</strong>
-                                @if($meeting->ends_at) &ndash; {{ $meeting->ends_at->format('H:i') }} @endif
-                                {{ $meeting->title }}
-                                <span class="text-neutral-500">| {{ $meeting->type }}</span>
-                                @if($meeting->location)
-                                    <span class="text-neutral-500">| {{ $meeting->location }}</span>
-                                @elseif($meeting->meeting_link)
-                                    <span class="text-neutral-500">| Online</span>
+        <div class="dashboard-analysis grid gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
+            <section class="panel chart-panel dashboard-trend" aria-labelledby="dashboard-trend">
+                <div class="panel-heading">
+                    <h2 class="section-title" id="dashboard-trend">{{ $finance ? 'Billing and collections' : 'Completed work' }}</h2>
+                    <span>Last 7 complete days</span>
+                </div>
+                <div class="mt-3 text-sm text-neutral-600">
+                    <p>{{ $recentRange }} <span class="block sm:inline">vs {{ $previousRange }}</span></p>
+                    <p>{{ $finance ? 'Emalangeni (E)' : ($companyWorkload ? 'All departments' : 'Your work and visible department work') }}</p>
+                </div>
+                <dl class="mt-4 grid grid-cols-2 gap-3">
+                    @foreach($trend['series'] as $key => $series)
+                        @php($change = round($series['current'] - $series['previous'], 2))
+                        <div class="min-w-0 border-t border-neutral-200 pt-3">
+                            <dt class="flex items-center gap-2 text-sm font-semibold">
+                                <i class="{{ $colors[$key] }} size-2.5 shrink-0 rounded-full" aria-hidden="true"></i>{{ $series['label'] }}
+                            </dt>
+                            <dd class="mt-1 break-words text-2xl font-semibold tabular-nums">{{ $format($series['current']) }}</dd>
+                            <dd class="text-xs text-neutral-600">
+                                @if($change > 0)
+                                    Up {{ $format($change) }} from {{ $format($series['previous']) }}
+                                @elseif($change < 0)
+                                    Down {{ $format(abs($change)) }} from {{ $format($series['previous']) }}
+                                @else
+                                    {{ $series['current'] ? 'Same as previous period' : 'No activity in either period' }}
                                 @endif
-                            </span>
-                            <a class="link" href="{{ route('meetings.show', $meeting) }}">Open</a>
-                        </li>
+                            </dd>
+                        </div>
                     @endforeach
-                </ul>
-            @endif
+                </dl>
 
-            @if($upcomingHolidays->isNotEmpty())
-                <div class="mt-4 border-t border-neutral-200 pt-3">
-                    <p class="text-xs uppercase tracking-wide text-neutral-500">Public holidays</p>
-                    <ul class="mt-2 space-y-1 text-sm">
-                        @foreach($upcomingHolidays as $holiday)
-                            <li class="flex flex-wrap items-center justify-between gap-2">
-                                <span>
-                                    <strong>{{ $holiday->holiday_date?->format('D d M Y') }}</strong>
-                                    {{ $holiday->name }}
-                                </span>
-                                <span class="text-xs text-neutral-500">
-                                    {{ $holiday->holiday_date?->isToday() ? 'Today' : 'in '.max(1, (int) now()->startOfDay()->diffInDays($holiday->holiday_date->copy()->startOfDay())).' days' }}
-                                </span>
+                @if($trend['peak'] > 0)
+                    <div class="report-chart dashboard-daily-chart mt-5" aria-hidden="true">
+                        <div class="report-chart-axis text-right text-xs tabular-nums text-neutral-600">
+                            @foreach([1, .5, 0] as $tick)
+                                @php($tickValue = $trend['axis'] * $tick)
+                                <span>{{ number_format($tickValue, fmod($tickValue, 1) === 0.0 ? 0 : 2) }}</span>
+                            @endforeach
+                        </div>
+                        <div class="report-chart-plot">
+                            @foreach($trend['points'] as $day)
+                                <div class="min-w-0 flex-1 text-center">
+                                    <div class="report-bars">
+                                        @foreach($colors as $key => $color)
+                                            <span class="{{ $color }}" style="height: {{ $day[$key] / $trend['axis'] * 100 }}%"></span>
+                                        @endforeach
+                                    </div>
+                                    <span class="mt-2 block text-xs leading-tight text-neutral-600">{{ $day['label'] }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @else
+                    <p class="empty mt-4">{{ $finance ? 'No issued invoices or recorded collections in the latest seven complete days.' : 'No Week Plan entries or work assignments were completed in the latest seven complete days.' }}</p>
+                @endif
+
+                <details class="mt-4">
+                    <summary class="link cursor-pointer text-sm">Daily values and what counts</summary>
+                    <ul class="mt-2 space-y-1 text-sm text-neutral-600">
+                        @foreach($trend['series'] as $series)
+                            <li><strong>{{ $series['label'] }}</strong> · {{ $series['basis'] }}</li>
+                        @endforeach
+                    </ul>
+                    <div class="dashboard-table mt-3" tabindex="0" role="region" aria-label="Daily dashboard values">
+                        <table class="data-table">
+                            <thead><tr><th scope="col">Day</th>@foreach($trend['series'] as $series)<th scope="col" class="text-right">{{ $series['label'] }}</th>@endforeach</tr></thead>
+                            <tbody>
+                                @foreach($trend['points'] as $day)
+                                    <tr>
+                                        <th scope="row">{{ $day['label'] }}</th>
+                                        @foreach($trend['series'] as $key => $series)
+                                            <td class="text-right tabular-nums">{{ $format($day[$key]) }}</td>
+                                        @endforeach
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+                @if($finance)
+                    <a class="link mt-4 inline-block text-sm" href="{{ route('reports.index') }}">Open Company Reports</a>
+                @endif
+            </section>
+
+            <section class="panel chart-panel" aria-labelledby="dashboard-actions">
+                <div class="panel-heading">
+                    <h2 class="section-title scroll-mt-64" id="dashboard-actions">What needs attention</h2>
+                    <span>Today</span>
+                </div>
+                <dl class="mt-4 grid grid-cols-3 gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3">
+                    @foreach($deadlineCounts as $label => $count)
+                        <div>
+                            <dt class="text-xs text-neutral-600">{{ $label }}</dt>
+                            <dd class="mt-1 text-xl font-semibold tabular-nums">{{ $count }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+                @if(($receivables['count'] ?? 0) > 0)
+                    <p class="mt-3 text-sm"><strong>{{ $format($receivables['amount']) }}</strong> outstanding across {{ $receivables['count'] }} overdue {{ Str::plural('invoice', $receivables['count']) }}</p>
+                @endif
+                @if($actions)
+                    <ul class="mt-3 divide-y divide-neutral-100">
+                        @foreach($actions as $action)
+                            <li>
+                                <a class="dashboard-action flex flex-wrap items-start justify-between gap-x-3 gap-y-1 rounded px-2 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2" href="{{ $action['url'] }}">
+                                    <span class="min-w-0">
+                                        <strong class="block wrap-anywhere font-semibold">{{ $action['title'] }}</strong>
+                                        <small class="block wrap-anywhere text-xs text-neutral-600">{{ $action['note'] }}</small>
+                                    </span>
+                                    <span class="dashboard-action-state dashboard-state-{{ $action['tone'] }}">{{ $action['status'] }}</span>
+                                </a>
                             </li>
                         @endforeach
                     </ul>
+                @else
+                    <p class="empty mt-4">Nothing urgent in your visible work and action queues.</p>
+                @endif
+                <a class="link mt-3 inline-block text-sm" href="{{ route('tasks.index') }}">Open Week Plan</a>
+            </section>
+        </div>
+
+        <div class="grid gap-5 {{ $companyWorkload && $departmentWorkload->isNotEmpty() ? 'xl:grid-cols-2' : '' }}">
+            <section class="panel chart-panel" aria-labelledby="dashboard-workload">
+                <div class="panel-heading">
+                    <h2 class="section-title" id="dashboard-workload">Open work by stage</h2>
+                    <span>{{ $companyWorkload ? 'All departments' : 'Your visible work' }}</span>
                 </div>
+                @if(array_sum($workload))
+                    <p class="my-3 text-sm text-neutral-600">{{ number_format(array_sum($workload)) }} open Week Plan entries and work assignments.</p>
+                    @include('reports.partials.horizontal-chart', [
+                        'chartLabel' => 'Open work by stage',
+                        'chartRows' => $workRows,
+                        'chartSeries' => ['count' => ['label' => 'Open work', 'class' => 'dashboard-series-primary']],
+                    ])
+                @else
+                    <p class="empty mt-4">No open Week Plan entries or work assignments in this scope.</p>
+                @endif
+            </section>
+
+            @if($companyWorkload && $departmentWorkload->isNotEmpty())
+                <section class="panel chart-panel" aria-labelledby="dashboard-departments">
+                    <div class="panel-heading">
+                        <h2 class="section-title" id="dashboard-departments">Department workload</h2>
+                        <span>Open tasks and work assignments</span>
+                    </div>
+                    <p class="my-3 text-sm text-neutral-600">Up to five departments ranked by open work.</p>
+                    @include('reports.partials.horizontal-chart', [
+                        'chartLabel' => 'Open work by department',
+                        'chartRows' => $departmentWorkload,
+                        'chartSeries' => ['count' => ['label' => 'Open work', 'class' => 'dashboard-series-secondary']],
+                    ])
+                </section>
             @endif
-        </section>
-    @endif
+        </div>
 
-    <div class="mt-6 grid gap-6 xl:grid-cols-3">
-        <section class="panel chart-panel">
-            <div class="panel-heading">
-                <h2 class="section-title">Deadline Pressure</h2>
-                <span>{{ $deadlineBands->sum() }} urgent</span>
-            </div>
-            <div class="deadline-chart">
-                @foreach($deadlineBands as $label => $count)
-                    @php($height = max(8, ($count / $deadlineMax) * 100))
-                    <div class="deadline-column stat-tooltip" data-tooltip="{{ $label }}: {{ $count }} deadline items" tabindex="0">
-                        <div class="deadline-bar">
-                            <i class="{{ $deadlineColors[$label] }}" style="height: {{ $height }}%"></i>
-                        </div>
-                        <strong>{{ $count }}</strong>
-                        <span>{{ $label }}</span>
-                    </div>
-                @endforeach
-            </div>
-        </section>
-
-        <section class="panel chart-panel">
-            <div class="panel-heading">
-                <h2 class="section-title">Department Workload</h2>
-                <span>Active assignments</span>
-            </div>
-            <div class="bar-stack mt-5">
-                @forelse($departmentWorkload as $row)
-                    <div class="bar-row stat-tooltip" data-tooltip="{{ $row['department'] }}: {{ $row['count'] }} active assignments" tabindex="0">
-                        <div class="bar-row-meta">
-                            <span>{{ $row['department'] }}</span>
-                            <strong>{{ $row['count'] }}</strong>
-                        </div>
-                        <div class="bar-track">
-                            <i style="width: {{ max(4, ($row['count'] / $maxDepartmentWorkload) * 100) }}%; background: #087aa5"></i>
-                        </div>
-                    </div>
-                @empty
-                    <p class="empty">No assignments yet.</p>
-                @endforelse
-            </div>
-        </section>
-
-        <section class="panel chart-panel">
-            <div class="panel-heading">
-                <h2 class="section-title">Assignment Workflow</h2>
-                <span>{{ $assignmentStatusCounts->sum() }} assignments</span>
-            </div>
-            <div class="workflow-grid">
-                @forelse($assignmentStatusCounts as $status => $count)
-                    <div class="stat-tooltip" data-tooltip="{{ $status ?: 'Unspecified' }}: {{ $count }} assignments, {{ round(($count / $assignmentTotal) * 100) }}%" tabindex="0">
-                        <span>{{ $status ?: 'Unspecified' }}</span>
-                        <strong>{{ $count }}</strong>
-                        <div class="metric-line metric-line-teal"><i style="width: {{ max(4, ($count / $assignmentTotal) * 100) }}%"></i></div>
-                    </div>
-                @empty
-                    <p class="empty">No assignment activity yet.</p>
-                @endforelse
-            </div>
-        </section>
-    </div>
-
-    <div class="mt-6 grid gap-6 xl:grid-cols-2">
-        <section class="panel compact-list" id="unread-assignments">
-            <div class="panel-heading">
-                <h2 class="section-title">Unread Assignments</h2>
-                <span>{{ $unreadAssignments }}</span>
-            </div>
-            <div class="mt-4 divide-y divide-neutral-100">
-                @forelse($unreadAssignmentList as $assignment)
-                    @php($record = $assignment->assignable)
-                    @php($route = match (true) {
-                        $record instanceof \App\Models\TenderProposal => route('tender-proposals.show', $record),
-                        $record instanceof \App\Models\Quotation => route('quotations.show', $record),
-                        default => route('meetings.index'),
-                    })
-                    <a class="list-row" href="{{ $route }}">
-                        <span>
-                            <strong>{{ $record->tender_reference ?? $record->quotation_code ?? $assignment->label() }}</strong>
-                            <small>{{ $record->title ?? $record->opportunity ?? $assignment->assignee_name }}</small>
-                        </span>
-                        <em>{{ $assignment->department?->name ?? 'No department' }}</em>
-                    </a>
-                @empty
-                    <p class="empty">No unread assignments.</p>
-                @endforelse
-            </div>
-        </section>
-
-        <section class="panel compact-list">
-            <div class="panel-heading">
-                <h2 class="section-title">Upcoming Deadlines</h2>
-                <span>{{ $upcomingItems->count() }}</span>
-            </div>
-            <div class="mt-4 divide-y divide-neutral-100">
-                @forelse($upcomingItems as $item)
-                    <a class="list-row" href="{{ $item['portal_url'] ?? '#' }}">
-                        <span>
-                            <strong>{{ $item['reference'] }}</strong>
-                            <small>{{ $item['type'] ?? 'Deadline' }} &middot; {{ $item['title'] }}</small>
-                        </span>
-                        <em>
-                            @if($item['days_left'] < 0)
-                                {{ abs($item['days_left']) }}d overdue
-                            @elseif($item['days_left'] === 0)
-                                Today
-                            @else
-                                {{ $item['days_left'] }} {{ $item['days_left'] === 1 ? 'day' : 'days' }}
-                            @endif
-                        </em>
-                    </a>
-                @empty
-                    <p class="empty">No urgent deadlines.</p>
-                @endforelse
-            </div>
-        </section>
+        @if($todayMeetings->isNotEmpty() || $upcomingHolidays->isNotEmpty())
+            <section class="panel chart-panel" aria-labelledby="dashboard-calendar">
+                <div class="panel-heading">
+                    <h2 class="section-title" id="dashboard-calendar">Upcoming Meetings and Public Holidays</h2>
+                    <a class="link text-sm" href="{{ route('meetings.index') }}">Open meetings</a>
+                </div>
+                <ul class="mt-3 divide-y divide-neutral-100">
+                    @foreach($todayMeetings as $meeting)
+                        <li>
+                            <a class="list-row" href="{{ route('meetings.show', $meeting) }}">
+                                <span><strong>{{ $meeting->title }}</strong><small>{{ $meeting->starts_at?->format('D d M, H:i') }} · {{ $meeting->location ?: $meeting->type }}</small></span>
+                                <em>Meeting</em>
+                            </a>
+                        </li>
+                    @endforeach
+                    @foreach($upcomingHolidays as $holiday)
+                        <li class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                            <span>{{ $holiday->name }}</span>
+                            <time datetime="{{ $holiday->holiday_date->format('Y-m-d') }}" class="text-xs text-neutral-600">{{ $holiday->holiday_date->format('D d M') }}</time>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
     </div>
 @endsection

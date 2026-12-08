@@ -56,7 +56,8 @@
                 [
                     'key' => 'dashboard',
                     'label' => 'Dashboard',
-                    'meta' => 'Executive view',
+                    'meta' => $user->canSeeCompanyDeadlines() ? 'Company overview'
+                        : ($user->canAccessModule('finance') ? 'Billing and work' : 'Personal work'),
                     'route' => route('dashboard'),
                     'visible' => true,
                     'icon' => 'dashboard',

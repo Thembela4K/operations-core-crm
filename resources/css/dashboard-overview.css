@@ -1,0 +1,45 @@
+.dashboard-overview {
+    --report-grid-line: var(--brand-line-soft);
+    --dashboard-primary: var(--brand-blue);
+    --dashboard-secondary: var(--brand-teal);
+    --dashboard-danger: #be123c;
+    --dashboard-warning: #854d0e;
+}
+
+[data-theme='dark'] .dashboard-overview {
+    --report-grid-line: var(--night-border);
+    --dashboard-primary: #56b6e8;
+    --dashboard-secondary: #4fcab2;
+    --dashboard-danger: #fb7185;
+    --dashboard-warning: #fcd78c;
+}
+
+.dashboard-series-primary { background-color: var(--dashboard-primary); }
+.dashboard-series-secondary { background-color: var(--dashboard-secondary); }
+.dashboard-series-danger { background-color: var(--dashboard-danger); }
+
+.dashboard-daily-chart { --plot-height: 10rem; }
+.dashboard-daily-chart .report-chart-plot {
+    background-image: repeating-linear-gradient(to bottom, var(--report-grid-line) 0 1px, transparent 1px 50%);
+}
+
+.dashboard-overview .bar-row-meta span { overflow-wrap: anywhere; white-space: normal; }
+.dashboard-overview .bar-row-meta strong { flex-shrink: 0; }
+.dashboard-table { overflow-x: auto; }
+.dashboard-table .data-table { min-width: 0; }
+.dashboard-table .data-table tbody th { background-color: transparent; color: inherit; text-transform: none; }
+.dashboard-action:hover { background-color: var(--brand-line-soft); }
+[data-theme='dark'] .dashboard-action:hover { background-color: var(--night-raised); }
+
+.dashboard-action-state {
+    flex: 0 0 auto;
+    border-radius: .375rem;
+    background: var(--brand-line-soft);
+    padding: .15rem .45rem;
+    font-size: .75rem;
+    font-weight: 600;
+}
+
+.dashboard-state-danger { color: var(--dashboard-danger); }
+.dashboard-state-warning { color: var(--dashboard-warning); }
+.dashboard-action:focus-visible { outline-color: var(--dashboard-primary); }
