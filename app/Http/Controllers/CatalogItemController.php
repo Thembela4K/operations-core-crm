@@ -54,9 +54,9 @@ class CatalogItemController extends Controller
     {
         $this->authorizeItemMutation($request);
 
-        $data = $this->validated($request);
+        $data = $this->validated($request, $catalogItem ?? null);
         $data['created_by'] = $request->user()->id;
-        $data['department_id'] = $request->user()->canManageFinance() ? $data['department_id'] : $request->user()->department_id;
+        $data['department_id'] = $request->user()->canManageFinance() ? ($data['department_id'] ?? null) : $request->user()->department_id;
 
         CatalogItem::query()->create($data);
 
@@ -93,12 +93,13 @@ class CatalogItemController extends Controller
         return redirect()->route('catalog-items.index')->with('success', 'Catalog item deleted.');
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, ?CatalogItem $catalogItem = null): array
     {
         return $request->validate([
             'department_id' => ['nullable', 'exists:departments,id'],
             'type' => ['required', Rule::in(array_keys(CatalogItem::TYPES))],
             'name' => ['required', 'string', 'max:255'],
+            'code' => ['nullable', 'string', 'max:30', Rule::unique('catalog_items', 'code')->ignore($catalogItem)],
             'description' => ['nullable', 'string'],
             'unit_price' => ['required', 'numeric', 'min:0'],
             'taxable' => ['nullable', 'boolean'],

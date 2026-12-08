@@ -22,6 +22,7 @@ class CatalogItem extends Model
         'created_by',
         'type',
         'name',
+        'code',
         'description',
         'unit_price',
         'taxable',

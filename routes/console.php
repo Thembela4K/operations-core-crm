@@ -121,6 +121,7 @@ Artisan::command('assistant:index-documents', function (DocumentTextExtractor $e
 
 Schedule::command('reminders:send-due')->dailyAt('08:00');
 Schedule::command('crm:send-daily-notifications')->dailyAt('08:15');
+Schedule::command('invoices:remind-due')->dailyAt('08:30');
 
 Artisan::command('crm:send-management-reminders', function (ManagementObligationService $obligations): int {
     $count = $obligations->notify();

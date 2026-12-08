@@ -260,6 +260,8 @@ Route::middleware('auth')->group(function (): void {
 
     Route::middleware('module:finance')->group(function (): void {
         Route::resource('invoices', InvoiceController::class)->only('destroy');
+        Route::resource('catalog-items', \App\Http\Controllers\CatalogItemController::class)->except(['show']);
+
         Route::get('statements', [StatementController::class, 'index'])->name('statements.index');
         Route::get('statements/{client}', [StatementController::class, 'show'])->name('statements.show');
         Route::post('statements/{client}/remind', [StatementController::class, 'remind'])->name('statements.remind');

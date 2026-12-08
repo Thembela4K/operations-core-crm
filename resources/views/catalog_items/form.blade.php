@@ -7,6 +7,7 @@
             @endforeach
         </select>
     </label>
+    <label><span class="label">Item Code</span><input class="input" name="code" value="{{ old('code', $item->code) }}" placeholder="e.g. LAP-001" maxlength="30"></label>
     <label class="md:col-span-2"><span class="label">Item Name</span><input class="input" name="name" value="{{ old('name', $item->name) }}" required></label>
     <label>
         <span class="label">Department</span>

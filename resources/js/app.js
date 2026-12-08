@@ -436,6 +436,31 @@ document.addEventListener('click', (event) => {
     }
 });
 
+document.addEventListener('input', (event) => {
+    const codeBox = event.target.closest('[data-catalog-code]');
+
+    if (! codeBox) {
+        return;
+    }
+
+    const row = codeBox.closest('[data-line-item-row]');
+    const select = row?.querySelector('[data-catalog-select]');
+    const typed = codeBox.value.trim().toLowerCase();
+
+    if (! select || typed === '') {
+        return;
+    }
+
+    const match = Array.from(select.options).find(
+        (option) => (option.dataset.code || '').toLowerCase() === typed,
+    );
+
+    if (match) {
+        select.value = match.value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+});
+
 document.addEventListener('change', (event) => {
     const catalogSelect = event.target.closest('[data-catalog-select]');
 

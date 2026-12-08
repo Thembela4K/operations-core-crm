@@ -24,17 +24,19 @@
                             <button class="btn-secondary px-2 py-1" type="button" data-line-drag-handle title="Drag to reorder">::</button>
                         </td>
                         <td>
+                            <input class="input mb-1" placeholder="Item code — type it to fill the line" data-catalog-code>
                             <select class="input mb-2" name="items[{{ $index }}][catalog_item_id]" data-catalog-select>
                                 <option value="">Custom line item</option>
                                 @foreach($catalogItems as $catalogItem)
                                     <option
                                         value="{{ $catalogItem->id }}"
+                                        data-code="{{ $catalogItem->code }}"
                                         data-description="{{ $catalogItem->description ?: $catalogItem->name }}"
                                         data-price="{{ $catalogItem->unit_price }}"
                                         data-taxable="{{ $catalogItem->taxable ? 1 : 0 }}"
                                         @selected((int) ($item['catalog_item_id'] ?? 0) === $catalogItem->id)
                                     >
-                                        {{ $catalogItem->name }} | {{ $catalogItem->department?->name ?? 'Shared' }}
+                                        @if($catalogItem->code)[{{ $catalogItem->code }}] @endif{{ $catalogItem->name }} | {{ $catalogItem->department?->name ?? 'Shared' }}
                                     </option>
                                 @endforeach
                             </select>
