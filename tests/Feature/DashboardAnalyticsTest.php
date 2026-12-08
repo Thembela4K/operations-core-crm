@@ -94,7 +94,7 @@ class DashboardAnalyticsTest extends TestCase
         $this->assertSame('11 Jun – 8 Sep 2026', $quarter['priorRange']);
         $this->assertSame(6, count($quarter['points']));
         $year = $this->get(route('dashboard', ['finance_range' => '12m']))->assertOk()
-            ->assertSee('12 complete months')->viewData('directorTrend');
+            ->viewData('directorTrend');
         $this->assertSame('1 Dec 2025 – 30 Nov 2026', $year['currentRange']);
         $this->assertSame('1 Dec 2024 – 30 Nov 2025', $year['priorRange']);
         $this->assertCount(12, $year['points']);

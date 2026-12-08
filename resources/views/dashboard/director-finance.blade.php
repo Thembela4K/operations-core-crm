@@ -31,11 +31,6 @@
         <span title="{{ $directorTrend['currentRange'] }} vs {{ $directorTrend['priorRange'] }}">{{ $directorTrend['bucket'] }}</span>
     </div>
     <form method="GET" action="{{ route('dashboard') }}" class="mt-4 flex flex-wrap items-end gap-3" aria-label="Director finance period">
-        @foreach($directorTrend['options'] as $value => $option)
-            <button class="{{ $directorTrend['range'] === $value ? 'btn-primary' : 'btn-secondary' }}" type="submit"
-                    name="finance_range" value="{{ $value }}" aria-pressed="{{ $directorTrend['range'] === $value ? 'true' : 'false' }}">{{ $option }}</button>
-        @endforeach
-
         <label class="w-44">
             <span class="label">Specific month</span>
             <input class="input" type="month" name="finance_month"
