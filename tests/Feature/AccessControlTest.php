@@ -50,7 +50,7 @@ class AccessControlTest extends TestCase
         ]);
     }
 
-    public function test_reception_reaches_finance_and_operations(): void
+    public function test_reception_reaches_finance_and_operations_but_not_tenders(): void
     {
         $user = $this->user(User::ROLE_RECEPTION, 'Admin (Reception)');
 
@@ -64,7 +64,7 @@ class AccessControlTest extends TestCase
             '/suppliers' => 403,
             '/purchases' => 200,
             '/requisitions' => 200,
-            '/tender-proposals' => 200,
+            '/tender-proposals' => 403,
             '/approvals' => 403,
             '/reports' => 200,
             '/documents' => 200,

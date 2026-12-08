@@ -15,7 +15,7 @@ class TenderProgressTest extends TestCase
 
     public function test_management_can_update_tender_status_and_progress(): void
     {
-        $reception = $this->user('Reception', 'reception@example.com', User::ROLE_RECEPTION);
+        $reception = $this->user('Admin', 'admin@example.com', User::ROLE_BUSINESS_ADMIN);
         $tender = $this->tender($reception);
 
         $this->actingAs($reception)
@@ -33,7 +33,7 @@ class TenderProgressTest extends TestCase
 
     public function test_assigned_department_user_can_update_progress_but_not_status(): void
     {
-        $reception = $this->user('Reception', 'reception@example.com', User::ROLE_RECEPTION);
+        $reception = $this->user('Admin', 'admin@example.com', User::ROLE_BUSINESS_ADMIN);
         $department = $this->department('MIS Department');
         $departmentUser = $this->user('MIS User', 'mis@example.com', User::ROLE_DEPARTMENT_USER, $department);
 
@@ -69,7 +69,7 @@ class TenderProgressTest extends TestCase
 
     public function test_tender_edit_form_updates_priority_risk_budget_and_progress(): void
     {
-        $reception = $this->user('Reception', 'reception@example.com', User::ROLE_RECEPTION);
+        $reception = $this->user('Admin', 'admin@example.com', User::ROLE_BUSINESS_ADMIN);
         $tender = $this->tender($reception);
 
         $this->actingAs($reception)
@@ -103,7 +103,7 @@ class TenderProgressTest extends TestCase
 
     public function test_progress_is_validated_between_zero_and_one_hundred(): void
     {
-        $reception = $this->user('Reception', 'reception@example.com', User::ROLE_RECEPTION);
+        $reception = $this->user('Admin', 'admin@example.com', User::ROLE_BUSINESS_ADMIN);
         $tender = $this->tender($reception);
 
         $this->actingAs($reception)

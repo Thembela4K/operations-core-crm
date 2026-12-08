@@ -26,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureRole::class,
             'module' => EnsureModuleAccess::class,
             'deny.department' => \App\Http\Middleware\DenyDepartments::class,
+            'deny.role' => \App\Http\Middleware\DenyRoles::class,
             'readonly.role' => \App\Http\Middleware\ReadOnlyRole::class,
         ]);
     })

@@ -35,7 +35,7 @@ class OperationsCreateRouteTest extends TestCase
             'name' => 'Front Desk',
             'email' => 'frontdesk@example.com',
             'password' => 'password',
-            'role' => User::ROLE_RECEPTION,
+            'role' => User::ROLE_BUSINESS_ADMIN,
             'is_active' => true,
         ]);
 

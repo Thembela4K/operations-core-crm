@@ -232,8 +232,11 @@ Route::middleware('auth')->group(function (): void {
         Route::post('requisitions/{requisition}/release-funds', [RequisitionController::class, 'releaseFunds'])->name('requisitions.release-funds');
         Route::post('requisitions/{requisition}/cancel', [RequisitionController::class, 'cancel'])->name('requisitions.cancel');
 
-        Route::resource('tender-proposals', TenderProposalController::class)->except(['create', 'store', 'destroy'])->whereNumber('tender_proposal');
-        Route::post('tender-proposals/{tender_proposal}/progress', [TenderProposalController::class, 'updateProgress'])->name('tender-proposals.progress');
+        // Tenders are not the front desk's work.
+        Route::middleware('deny.role:'.User::ROLE_RECEPTION)->group(function (): void {
+            Route::resource('tender-proposals', TenderProposalController::class)->except(['create', 'store', 'destroy'])->whereNumber('tender_proposal');
+            Route::post('tender-proposals/{tender_proposal}/progress', [TenderProposalController::class, 'updateProgress'])->name('tender-proposals.progress');
+        });
         Route::resource('quotations', QuotationController::class)->except(['create', 'store', 'destroy'])->whereNumber('quotation');
 
         Route::get('submissions', [SubmissionController::class, 'index'])->name('submissions.index');
@@ -345,13 +348,16 @@ Route::middleware('auth')->group(function (): void {
     | Operations intake — reception and admin only
     |--------------------------------------------------------------------------
     */
-    Route::middleware('role:'.User::ROLE_BUSINESS_ADMIN.','.User::ROLE_RECEPTION)->group(function (): void {
+    Route::middleware('role:'.User::ROLE_BUSINESS_ADMIN.','.User::ROLE_DIRECTOR)->group(function (): void {
         Route::get('tender-proposals/create', [TenderProposalController::class, 'create'])->name('tender-proposals.create');
         Route::post('tender-proposals', [TenderProposalController::class, 'store'])->name('tender-proposals.store');
         Route::delete('tender-proposals/{tender_proposal}', [TenderProposalController::class, 'destroy'])->name('tender-proposals.destroy');
         Route::post('tender-proposals/{tender_proposal}/assign', [TenderProposalController::class, 'assign'])->name('tender-proposals.assign');
         Route::post('tender-proposals/{tender_proposal}/share', [TenderProposalController::class, 'share'])->name('tender-proposals.share');
         Route::post('tender-proposals/{tender_proposal}/status', [TenderProposalController::class, 'moveStatus'])->name('tender-proposals.status');
+    });
+
+    Route::middleware('role:'.User::ROLE_BUSINESS_ADMIN.','.User::ROLE_RECEPTION)->group(function (): void {
 
         Route::get('quotations/create', [QuotationController::class, 'create'])->name('quotations.create');
         Route::post('quotations', [QuotationController::class, 'store'])->name('quotations.store');

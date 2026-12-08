@@ -21,10 +21,10 @@ class TenderProposalWorkflowTest extends TestCase
         Storage::fake('local');
 
         $reception = User::query()->create([
-            'name' => 'Reception',
-            'email' => 'reception@example.com',
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
             'password' => 'password',
-            'role' => User::ROLE_RECEPTION,
+            'role' => User::ROLE_BUSINESS_ADMIN,
             'is_active' => true,
         ]);
 
