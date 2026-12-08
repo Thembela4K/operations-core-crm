@@ -138,7 +138,10 @@
                     'key' => 'operations',
                     'label' => 'Operations',
                     'meta' => 'Tender and request workflow',
-                    'route' => $layoutNextUnreadTenderUrl ?? route('tender-proposals.index'),
+                    // The front desk does not work tenders, so Operations lands them on quotations.
+                    'route' => $user->hasRole(\App\Models\User::ROLE_RECEPTION)
+                        ? route('quotations.index')
+                        : ($layoutNextUnreadTenderUrl ?? route('tender-proposals.index')),
                     'visible' => $user->canAccessModule('operations'),
                     'icon' => 'operations',
                     'badge' => $unreadOperationsCount ?: null,
