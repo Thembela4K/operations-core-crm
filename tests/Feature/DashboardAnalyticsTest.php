@@ -93,6 +93,14 @@ class DashboardAnalyticsTest extends TestCase
         $this->assertSame('9 Sep – 7 Dec 2026', $quarter['currentRange']);
         $this->assertSame('11 Jun – 8 Sep 2026', $quarter['priorRange']);
         $this->assertSame(6, count($quarter['points']));
+        $year = $this->get(route('dashboard', ['finance_range' => '12m']))->assertOk()
+            ->assertSee('12 complete months')->viewData('directorTrend');
+        $this->assertSame('1 Dec 2025 – 30 Nov 2026', $year['currentRange']);
+        $this->assertSame('1 Dec 2024 – 30 Nov 2025', $year['priorRange']);
+        $this->assertCount(12, $year['points']);
+        $this->assertSame(350.0, $year['current']['receipts']);
+        $this->assertSame(999.0, $year['prior']['receipts']);
+        $this->assertTrue($year['hasPriorRecords']);
     }
 
     public function test_work_dashboard_excludes_unrelated_records_and_displays_real_deadline_links(): void
@@ -141,12 +149,13 @@ class DashboardAnalyticsTest extends TestCase
 
         $this->actingAs($director)->get(route('dashboard'))->assertOk()
             ->assertSee('Requisitions awaiting approval')->assertDontSee('Funds to release')
-            ->assertSee('No collected cash or recorded expenses in this period.');
+            ->assertSee('No collected cash or recorded expenses in this period.')
+            ->assertSee('No recorded activity in the previous period');
         $this->actingAs($this->user(User::ROLE_MANAGING_DIRECTOR))->get(route('dashboard'))->assertOk()
             ->assertSee('Funds to release')->assertSee('Cash collected vs recorded expenses')
             ->assertDontSee('Requisitions awaiting approval')->assertDontSee('New invoice');
         foreach ([User::ROLE_RECEPTION, User::ROLE_BUSINESS_ADMIN, User::ROLE_DEPARTMENT_USER] as $role) {
-            $this->actingAs($this->user($role))->get(route('dashboard', ['finance_range' => '30d']))->assertOk()
+            $this->actingAs($this->user($role))->get(route('dashboard', ['finance_range' => '12m']))->assertOk()
                 ->assertDontSee('finance_range')->assertDontSee('Cash collected vs recorded expenses')
                 ->assertDontSee('Funds to release')->assertViewHas('directorTrend', null);
         }

@@ -14,6 +14,7 @@ class DirectorDashboardFinance
 {
     public const RANGES = [
         '6m' => '6 complete months',
+        '12m' => '12 complete months',
         '90d' => '90 complete days',
         '30d' => '30 complete days',
     ];
@@ -27,9 +28,10 @@ class DirectorDashboardFinance
 
         $range = isset(self::RANGES[$range]) ? $range : '6m';
         $days = match ($range) { '30d' => 30, '90d' => 90, default => null };
+        $months = $range === '12m' ? 12 : 6;
         $end = $days ? $today : $today->startOfMonth();
-        $start = $days ? $end->subDays($days) : $end->subMonths(6);
-        $previous = $days ? $start->subDays($days) : $start->subMonths(6);
+        $start = $days ? $end->subDays($days) : $end->subMonths($months);
+        $previous = $days ? $start->subDays($days) : $start->subMonths($months);
 
         $invoices = Invoice::query()->visibleTo($user)->whereNotIn('status', [Invoice::STATUS_DRAFT, Invoice::STATUS_CANCELLED]);
         $sources = [
@@ -53,6 +55,8 @@ class DirectorDashboardFinance
         }
         $current = $this->totals($sources, $start, $end);
         $prior = $this->totals($sources, $previous, $start);
+        $hasPriorRecords = collect($sources)->contains(fn (Collection $rows) => $rows->isNotEmpty()
+            && $rows->keys()->min() < $start->toDateString());
         $values = collect($points)->flatMap(fn (array $point) => [$point['receipts'], $point['expenses']])->push(0);
         $magnitude = 10 ** floor(log10(max(1, $values->max() - $values->min())));
         $step = $magnitude / 2;
@@ -62,7 +66,7 @@ class DirectorDashboardFinance
         return [
             'range' => $range, 'options' => self::RANGES, 'bucket' => $days ? intdiv($days, 6).'-day intervals' : 'By month',
             'currentRange' => $this->window($start, $end), 'priorRange' => $this->window($previous, $start),
-            'current' => $current, 'prior' => $prior, 'points' => $points,
+            'current' => $current, 'prior' => $prior, 'points' => $points, 'hasPriorRecords' => $hasPriorRecords,
             'lower' => $lower, 'upper' => $upper,
             'undercovered' => collect($points)->filter(fn (array $point) => $point['receipts'] < $point['expenses'])->count(),
             'active' => $values->contains(fn ($value) => $value != 0),
