@@ -46,6 +46,7 @@ class DirectorDashboardFinance
             $values = $this->totals($sources, $day, $next);
             $points[] = [
                 'label' => $days ? $day->format('j M').'–'.$next->subDay()->format('j M') : $day->format('M'),
+                'shortLabel' => $days ? $day->format('j M') : $day->format('M'),
                 'range' => $this->window($day, $next),
                 'receipts' => $values['receipts'], 'expenses' => $values['expenses'],
             ];
@@ -70,7 +71,7 @@ class DirectorDashboardFinance
 
     private function daily(Builder $query, string $date, string $amount, CarbonImmutable $from, CarbonImmutable $until): Collection
     {
-        return $query->toBase()->where($date, '>=', $from->toDateString())->where($date, '<', $until->toDateString())
+        return (clone $query)->toBase()->where($date, '>=', $from->toDateString())->where($date, '<', $until->toDateString())
             ->selectRaw("DATE({$date}) as day, SUM({$amount}) as amount")->groupByRaw("DATE({$date})")->pluck('amount', 'day');
     }
 

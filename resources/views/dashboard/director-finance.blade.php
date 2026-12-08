@@ -19,10 +19,10 @@
     </form>
     <p class="mt-3 text-sm text-neutral-600">{{ $directorTrend['currentRange'] }} <span class="block sm:inline">vs {{ $directorTrend['priorRange'] }}</span></p>
 
-    <dl class="mt-4 grid gap-3 sm:grid-cols-3">
+    <dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         @foreach($label as $key => $name)
             @php($delta = round($directorTrend['current'][$key] - $directorTrend['prior'][$key], 2))
-            <div class="min-w-0 border-t border-neutral-200 pt-2">
+            <div class="min-w-0 border-t border-neutral-200 pt-2 {{ $key === 'difference' ? 'col-span-2 sm:col-span-1' : '' }}">
                 <dt class="flex items-center gap-2 text-sm font-semibold">
                     @if(isset($series[$key]))<i class="dashboard-line-key {{ $series[$key] }}" aria-hidden="true"></i>@endif
                     {{ $name }}
@@ -61,7 +61,10 @@
                     @foreach($series as $key => $color)
                         <span class="dashboard-line-point {{ $color }}" style="left:{{ $offsetX($index) }}%;top:{{ $offsetY($point[$key]) }}%"></span>
                     @endforeach
-                    <span class="dashboard-line-date text-xs text-neutral-600" style="left:{{ $offsetX($index) }}%">{{ $point['label'] }}</span>
+                    <span class="dashboard-line-date text-xs text-neutral-600" style="left:{{ $offsetX($index) }}%">
+                        <span class="sm:hidden">{{ $point['shortLabel'] }}</span>
+                        <span class="hidden sm:inline">{{ $point['label'] }}</span>
+                    </span>
                 @endforeach
             </div>
         </figure>
@@ -85,10 +88,10 @@
         <p class="mt-2 text-sm text-neutral-600">
             Cash collected uses invoice payments by payment date, including collections on older invoices. Draft and cancelled invoices are excluded.
             Recorded expenses include Recorded and Paid entries by expense date. An expense date can differ from when it was paid.
-            Purchase orders, payroll and requisitions are excluded as separate sources to avoid counting the same spending twice.
+            Purchase records, payroll and requisitions are excluded as separate sources to avoid counting the same spending twice.
             The difference is cash collected minus recorded expenses. Bank cash flow and profit require separate reporting.
         </p>
-        <div class="dashboard-table mt-3" tabindex="0" role="region" aria-label="Exact director finance scores">
+        <div class="dashboard-table mt-3" tabindex="0" role="region" aria-label="Exact director finance values">
             <table class="data-table">
                 <thead><tr><th scope="col">Period</th>@foreach($label as $name)<th scope="col" class="text-right">{{ $name }}</th>@endforeach</tr></thead>
                 <tbody>
@@ -109,5 +112,8 @@
             </table>
         </div>
     </details>
-    <a class="link mt-3 inline-block text-sm" href="{{ route('reports.index') }}">Open Company Reports</a>
+    <div class="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+        <a class="link" href="{{ route('reports.index') }}">Open Company Reports</a>
+        <a class="link" href="{{ route('expenses.index') }}">Open expense register</a>
+    </div>
 </section>
