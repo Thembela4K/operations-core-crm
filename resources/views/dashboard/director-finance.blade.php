@@ -4,12 +4,31 @@
     $series = ['receipts' => 'dashboard-line-receipts', 'expenses' => 'dashboard-line-expenses'];
     $offsetX = fn ($index) => $index * 100 / (count($directorTrend['points']) - 1);
     $offsetY = fn ($value) => ($directorTrend['upper'] - $value) * 100 / ($directorTrend['upper'] - $directorTrend['lower']);
+    $curve = function (string $key) use ($directorTrend, $offsetX, $offsetY): string {
+        $points = collect($directorTrend['points'])->values();
+
+        if ($points->count() < 2) {
+            return '';
+        }
+
+        $coords = $points->map(fn ($point, $index) => [$offsetX($index), $offsetY($point[$key])])->all();
+        $path = 'M '.$coords[0][0].','.$coords[0][1];
+
+        for ($i = 0; $i < count($coords) - 1; $i++) {
+            [$x0, $y0] = $coords[$i];
+            [$x1, $y1] = $coords[$i + 1];
+            $mid = ($x0 + $x1) / 2;
+            $path .= ' C '.$mid.','.$y0.' '.$mid.','.$y1.' '.$x1.','.$y1;
+        }
+
+        return $path;
+    };
 @endphp
 
 <section class="panel chart-panel" aria-labelledby="director-finance-heading">
     <div class="panel-heading">
         <h2 class="section-title" id="director-finance-heading">Cash collected vs recorded expenses</h2>
-        <span>{{ $directorTrend['bucket'] }} · Emalangeni (E)</span>
+        <span title="{{ $directorTrend['currentRange'] }} vs {{ $directorTrend['priorRange'] }}">{{ $directorTrend['bucket'] }}</span>
     </div>
     <form method="GET" action="{{ route('dashboard') }}" class="mt-4 flex flex-wrap gap-2" aria-label="Director finance period">
         @foreach($directorTrend['options'] as $value => $option)
@@ -17,7 +36,6 @@
                     name="finance_range" value="{{ $value }}" aria-pressed="{{ $directorTrend['range'] === $value ? 'true' : 'false' }}">{{ $option }}</button>
         @endforeach
     </form>
-    <p class="mt-3 text-sm text-neutral-600">{{ $directorTrend['currentRange'] }} <span class="block sm:inline">vs {{ $directorTrend['priorRange'] }}</span></p>
 
     <dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         @foreach($label as $key => $name)
@@ -55,8 +73,8 @@
                         <line class="dashboard-zero-line" x1="0" x2="100" y1="{{ $offsetY(0) }}" y2="{{ $offsetY(0) }}" vector-effect="non-scaling-stroke" />
                     @endif
                     @foreach($series as $key => $color)
-                        <polyline class="{{ $color }}" fill="none" vector-effect="non-scaling-stroke"
-                                  points="{{ collect($directorTrend['points'])->map(fn ($point, $index) => $offsetX($index).','.$offsetY($point[$key]))->implode(' ') }}" />
+                        <path class="{{ $color }}" fill="none" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"
+                              d="{{ $curve($key) }}" />
                     @endforeach
                 </svg>
                 @foreach($directorTrend['points'] as $index => $point)

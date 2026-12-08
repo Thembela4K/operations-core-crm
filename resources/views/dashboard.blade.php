@@ -44,11 +44,7 @@
             <section class="panel chart-panel dashboard-trend" aria-labelledby="dashboard-trend">
                 <div class="panel-heading">
                     <h2 class="section-title" id="dashboard-trend">{{ $finance ? 'Billing and collections' : 'Completed work' }}</h2>
-                    <span>Last 7 complete days</span>
-                </div>
-                <div class="mt-3 text-sm text-neutral-600">
-                    <p>{{ $recentRange }} <span class="block sm:inline">vs {{ $previousRange }}</span></p>
-                    <p>{{ $finance ? 'Emalangeni (E)' : ($companyWorkload ? 'All departments' : 'Your work and visible department work') }}</p>
+                    <span title="{{ $recentRange }} vs {{ $previousRange }}">{{ $recentRange }}</span>
                 </div>
                 <dl class="mt-4 grid grid-cols-2 gap-3">
                     @foreach($trend['series'] as $key => $series)
@@ -169,9 +165,6 @@
                     <span>{{ $companyWorkload ? 'All departments' : 'Your visible work' }}</span>
                 </div>
                 @if($backlog['total'])
-                    <p class="my-3 text-sm text-neutral-600">
-                        <strong>{{ number_format($backlog['overdue'] / $backlog['total'] * 100) }}%</strong> of {{ number_format($backlog['total']) }} open entries and work assignments are past a recorded due date.
-                    </p>
                     @include('reports.partials.horizontal-chart', [
                         'chartLabel' => 'Open work by due date',
                         'chartRows' => $workRows,
@@ -192,10 +185,6 @@
                         <h2 class="section-title" id="dashboard-departments">Department workload</h2>
                         <span>Open tasks and work assignments</span>
                     </div>
-                    <p class="my-3 text-sm text-neutral-600">
-                        {{ $largestDepartment['label'] }} holds {{ number_format($largestDepartment['values']['count'] / $backlog['total'] * 100) }}% of all open work.
-                        Showing up to five departments.
-                    </p>
                     @include('reports.partials.horizontal-chart', [
                         'chartLabel' => 'Open work by department',
                         'chartRows' => $departmentWorkload,
@@ -211,9 +200,8 @@
                 <section class="panel chart-panel" aria-labelledby="dashboard-throughput">
                     <div class="panel-heading">
                         <h2 class="section-title" id="dashboard-throughput">Completed work</h2>
-                        <span>Last 7 complete days</span>
+                        <span>{{ $recentRange }}</span>
                     </div>
-                    <p class="my-3 text-sm text-neutral-600">{{ $recentRange }} vs {{ $previousRange }}</p>
                     @include('reports.partials.horizontal-chart', [
                         'chartLabel' => 'Completed work in both periods',
                         'chartRows' => collect($workTrend['series'])->map(fn ($series) => [
