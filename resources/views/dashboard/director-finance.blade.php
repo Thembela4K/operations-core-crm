@@ -46,15 +46,6 @@
                     {{ $name }}
                 </dt>
                 <dd class="mt-1 break-words text-xl font-semibold tabular-nums">{{ $money($directorTrend['current'][$key]) }}</dd>
-                <dd class="text-xs text-neutral-600">
-                    @if(! $directorTrend['hasPriorRecords'])
-                        No recorded activity in the previous period
-                    @elseif($delta === 0.0)
-                        {{ $directorTrend['current'][$key] == 0 ? 'E0.00 in both periods' : 'Same as previous period' }}
-                    @else
-                        {{ $delta > 0 ? 'Up' : 'Down' }} {{ $money(abs($delta)) }} from {{ $money($directorTrend['prior'][$key]) }}
-                    @endif
-                </dd>
             </div>
         @endforeach
     </dl>
@@ -90,23 +81,10 @@
                 @endforeach
             </div>
         </figure>
-        <p class="mt-4 text-sm text-neutral-600">
-            @if($directorTrend['undercovered'])
-                Recorded expenses exceeded collections in {{ $directorTrend['undercovered'] }} of {{ count($directorTrend['points']) }} intervals.
-            @else
-                Collections met or exceeded recorded expenses in every interval.
-            @endif
-        </p>
     @else
         <p class="empty mt-4">No collected cash or recorded expenses in this period. Try another range or open the finance registers.</p>
     @endif
 
-    <p class="mt-2 text-sm text-neutral-600">
-        Invoiced sales were <strong>{{ $money($directorTrend['current']['billed']) }}</strong> by issue date
-        @if($directorTrend['hasPriorRecords'])
-            (previously {{ $money($directorTrend['prior']['billed']) }})
-        @endif
-    </p>
     <details class="mt-3">
         <summary class="link cursor-pointer text-sm">Exact values and how these figures are counted</summary>
         <p class="mt-2 text-sm text-neutral-600">

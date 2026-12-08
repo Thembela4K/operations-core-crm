@@ -150,7 +150,7 @@ class DashboardAnalyticsTest extends TestCase
         $this->actingAs($director)->get(route('dashboard'))->assertOk()
             ->assertSee('Requisitions awaiting approval')->assertDontSee('Funds to release')
             ->assertSee('No collected cash or recorded expenses in this period.')
-            ->assertSee('No recorded activity in the previous period');
+            ->assertDontSee('Recorded expenses exceeded collections');
         $this->actingAs($this->user(User::ROLE_MANAGING_DIRECTOR))->get(route('dashboard'))->assertOk()
             ->assertSee('Funds to release')->assertSee('Cash collected vs recorded expenses')
             ->assertDontSee('Requisitions awaiting approval')->assertDontSee('New invoice');
