@@ -43,3 +43,44 @@
 .dashboard-state-danger { color: var(--dashboard-danger); }
 .dashboard-state-warning { color: var(--dashboard-warning); }
 .dashboard-action:focus-visible { outline-color: var(--dashboard-primary); }
+
+.dashboard-line-chart {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .6rem;
+    padding: .4rem 1.5rem 2.15rem 0;
+}
+
+.dashboard-line-axis { position: relative; min-width: 3.5rem; text-align: right; }
+.dashboard-line-axis span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
+.dashboard-line-plot {
+    position: relative;
+    height: 11rem;
+    border-bottom: 1px solid var(--report-grid-line);
+    background: repeating-linear-gradient(to bottom, var(--report-grid-line) 0 1px, transparent 1px 25%);
+}
+.dashboard-line-plot svg { width: 100%; height: 100%; overflow: visible; }
+.dashboard-line-plot polyline { stroke: var(--line-color); stroke-width: 2.5px; stroke-linejoin: round; stroke-linecap: round; }
+.dashboard-zero-line { stroke: var(--dashboard-previous, #64748b); stroke-width: 1px; }
+.dashboard-line-receipts { --line-color: var(--dashboard-primary); }
+.dashboard-line-expenses { --line-color: var(--dashboard-warning); }
+.dashboard-line-plot .dashboard-line-expenses { stroke-dasharray: 5 4; }
+.dashboard-line-key { flex: 0 0 1.15rem; border-top: 2px solid var(--line-color); }
+.dashboard-line-key.dashboard-line-expenses { border-top-style: dashed; }
+.dashboard-line-point {
+    position: absolute;
+    width: .4rem;
+    height: .4rem;
+    transform: translate(-50%, -50%);
+    background: var(--line-color);
+    border-radius: 100%;
+}
+.dashboard-line-point.dashboard-line-expenses { border-radius: 0; }
+.dashboard-line-date {
+    position: absolute;
+    top: calc(100% + .45rem);
+    width: clamp(2.5rem, 13%, 5rem);
+    transform: translateX(-50%);
+    text-align: center;
+    line-height: 1.15;
+}

@@ -26,9 +26,13 @@ class TaskController extends Controller
 {
     public function index(Request $request): View
     {
+        $queue = $request->string('work_queue')->toString();
         $tasks = CrmTask::query()
             ->visibleTo($request->user())
             ->with(['department', 'assignee', 'creator', 'taskable'])
+            ->when($queue === 'blocked', fn ($query) => $query->dashboardWork($request->user())->where('status', CrmTask::STATUS_BLOCKED))
+            ->when($queue === 'overdue', fn ($query) => $query->dashboardWork($request->user())->openWork()
+                ->where('due_date', '<', today()->toDateString()))
             ->when($request->filled('search'), function ($query) use ($request): void {
                 $search = $request->string('search')->toString();
                 $query->where(function ($inner) use ($search): void {

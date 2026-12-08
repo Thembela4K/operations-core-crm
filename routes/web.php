@@ -402,6 +402,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('team', [UserController::class, 'store'])->name('team.store');
 
     Route::middleware('module:admin')->group(function (): void {
+        Route::get('management/controls', [\App\Http\Controllers\ManagementControlsController::class, 'index'])->name('management.controls');
         Route::resource('departments', DepartmentController::class);
         Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
 

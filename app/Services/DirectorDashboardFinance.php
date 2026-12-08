@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Expense;
+use App\Models\Invoice;
+use App\Models\Payment;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+
+class DirectorDashboardFinance
+{
+    public const RANGES = [
+        '6m' => '6 complete months',
+        '90d' => '90 complete days',
+        '30d' => '30 complete days',
+    ];
+
+    public function build(User $user, CarbonImmutable $today, string $range): ?array
+    {
+        if (! in_array($user->role, [User::ROLE_DIRECTOR, User::ROLE_MANAGING_DIRECTOR], true)
+            || ! $user->canAccessModule('finance')) {
+            return null;
+        }
+
+        $range = isset(self::RANGES[$range]) ? $range : '6m';
+        $days = match ($range) { '30d' => 30, '90d' => 90, default => null };
+        $end = $days ? $today : $today->startOfMonth();
+        $start = $days ? $end->subDays($days) : $end->subMonths(6);
+        $previous = $days ? $start->subDays($days) : $start->subMonths(6);
+
+        $invoices = Invoice::query()->visibleTo($user)->whereNotIn('status', [Invoice::STATUS_DRAFT, Invoice::STATUS_CANCELLED]);
+        $sources = [
+            'receipts' => $this->daily(Payment::query()->whereIn('invoice_id', (clone $invoices)->select('id')),
+                'payment_date', 'amount', $previous, $end),
+            'expenses' => $this->daily(Expense::query()->visibleTo($user)->whereIn('status', ['Recorded', 'Paid']),
+                'expense_date', 'total_amount', $previous, $end),
+            'billed' => $this->daily($invoices, 'issue_date', 'total', $previous, $end),
+        ];
+
+        $points = [];
+        for ($day = $start; $day->lt($end); $day = $next) {
+            $next = $days ? $day->addDays(intdiv($days, 6)) : $day->addMonth();
+            $values = $this->totals($sources, $day, $next);
+            $points[] = [
+                'label' => $days ? $day->format('j M').'–'.$next->subDay()->format('j M') : $day->format('M'),
+                'range' => $this->window($day, $next),
+                'receipts' => $values['receipts'], 'expenses' => $values['expenses'],
+            ];
+        }
+        $current = $this->totals($sources, $start, $end);
+        $prior = $this->totals($sources, $previous, $start);
+        $values = collect($points)->flatMap(fn (array $point) => [$point['receipts'], $point['expenses']])->push(0);
+        $magnitude = 10 ** floor(log10(max(1, $values->max() - $values->min())));
+        $step = $magnitude / 2;
+        $lower = floor($values->min() / $step) * $step;
+        $upper = max($lower + $step, ceil($values->max() / $step) * $step);
+
+        return [
+            'range' => $range, 'options' => self::RANGES, 'bucket' => $days ? intdiv($days, 6).'-day intervals' : 'By month',
+            'currentRange' => $this->window($start, $end), 'priorRange' => $this->window($previous, $start),
+            'current' => $current, 'prior' => $prior, 'points' => $points,
+            'lower' => $lower, 'upper' => $upper,
+            'undercovered' => collect($points)->filter(fn (array $point) => $point['receipts'] < $point['expenses'])->count(),
+            'active' => $values->contains(fn ($value) => $value != 0),
+        ];
+    }
+
+    private function daily(Builder $query, string $date, string $amount, CarbonImmutable $from, CarbonImmutable $until): Collection
+    {
+        return $query->toBase()->where($date, '>=', $from->toDateString())->where($date, '<', $until->toDateString())
+            ->selectRaw("DATE({$date}) as day, SUM({$amount}) as amount")->groupByRaw("DATE({$date})")->pluck('amount', 'day');
+    }
+
+    private function totals(array $sources, CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        $from = $start->toDateString();
+        $until = $end->toDateString();
+        $totals = array_map(fn (Collection $rows) => round((float) $rows
+            ->filter(fn ($amount, $day) => $day >= $from && $day < $until)->sum(), 2), $sources);
+        $totals['difference'] = round($totals['receipts'] - $totals['expenses'], 2);
+
+        return $totals;
+    }
+
+    private function window(CarbonImmutable $start, CarbonImmutable $end): string
+    {
+        $last = $end->subDay();
+
+        return $start->format($start->year === $last->year ? 'j M' : 'j M Y').' – '.$last->format('j M Y');
+    }
+}

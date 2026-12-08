@@ -108,6 +108,26 @@ class CrmTask extends Model
         });
     }
 
+    public function scopeDashboardWork(Builder $query, User $user): Builder
+    {
+        $query->visibleTo($user);
+        if ($user->canSeeCompanyDeadlines()) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $scope) use ($user): void {
+            $scope->where('assigned_to', $user->id)->orWhere('created_by', $user->id);
+            if ($user->department_id !== null) {
+                $scope->orWhere('department_id', $user->department_id);
+            }
+        });
+    }
+
+    public function scopeOpenWork(Builder $query): Builder
+    {
+        return $query->whereIn('status', [self::STATUS_TO_DO, self::STATUS_IN_PROGRESS, self::STATUS_BLOCKED]);
+    }
+
     public function isClosed(): bool
     {
         return in_array($this->status, [self::STATUS_DONE, self::STATUS_CANCELLED], true);

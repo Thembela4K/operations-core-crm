@@ -14,6 +14,7 @@ class DashboardController extends Controller
     public function __invoke(Request $request, DashboardAnalyticsService $analytics, AttendanceReminderService $attendance): View
     {
         $user = $request->user();
+        $financeRange = $request->query('finance_range', '6m');
         $attendancePrompt = ! $attendance->hasArrivalToday($user)
             && ! $attendance->onApprovedLeave($user)
             && ! $attendance->alreadyPromptedToday($user);
@@ -23,7 +24,7 @@ class DashboardController extends Controller
         }
 
         return view('dashboard', [
-            ...$analytics->build($user),
+            ...$analytics->build($user, is_string($financeRange) ? $financeRange : '6m'),
             'todayMeetings' => Meeting::query()->visibleTo($user)->upcomingForDashboard()->with('creator')->get(),
             'upcomingHolidays' => PublicHoliday::query()->where('is_active', true)
                 ->where('holiday_date', '>=', today()->toDateString())->orderBy('holiday_date')->limit(3)->get(),

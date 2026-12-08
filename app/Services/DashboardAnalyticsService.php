@@ -18,9 +18,13 @@ use Illuminate\Support\Collection;
 
 class DashboardAnalyticsService
 {
-    public function __construct(private DeadlineService $deadlines, private ReminderService $reminders) {}
+    public function __construct(
+        private DeadlineService $deadlines,
+        private ReminderService $reminders,
+        private DirectorDashboardFinance $directorFinance,
+    ) {}
 
-    public function build(User $user): array
+    public function build(User $user, string $financeRange = '6m'): array
     {
         $today = today()->toImmutable();
         // Compare complete calendar days so an unfinished day does not depress the trend.
@@ -28,17 +32,17 @@ class DashboardAnalyticsService
         $previous = $today->subDays(14);
         $company = $user->canSeeCompanyDeadlines();
         $finance = $user->canAccessModule('finance');
-        $tasks = CrmTask::query()->visibleTo($user);
+        $directorTrend = $this->directorFinance->build($user, $today, $financeRange);
+        $tasks = CrmTask::query()->dashboardWork($user);
         $assignments = Assignment::query()->visibleTo($user)->where('kind', Assignment::KIND_WORK);
         if (! $company) {
-            $this->teamWork($tasks, $user, 'assigned_to');
-            $this->teamWork($assignments, $user, 'assigned_user_id');
+            $this->teamAssignments($assignments, $user);
         }
         if ($user->hasRole(User::ROLE_RECEPTION)) {
             $assignments->where(fn (Builder $query) => $query->whereNull('assignable_type')->orWhere('assignable_type', '!=', TenderProposal::class));
         }
 
-        $openTasks = (clone $tasks)->whereIn('status', [CrmTask::STATUS_TO_DO, CrmTask::STATUS_IN_PROGRESS, CrmTask::STATUS_BLOCKED]);
+        $openTasks = (clone $tasks)->openWork();
         $openAssignments = (clone $assignments)->whereIn('workflow_status', Assignment::OPEN_STATUSES);
         $taskStages = (clone $openTasks)->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
         $assignmentStages = (clone $openAssignments)->selectRaw('workflow_status, COUNT(*) as total')
@@ -52,16 +56,25 @@ class DashboardAnalyticsService
         $items = $this->deadlineItems($user);
         $actions = $this->approvalActions($user);
         $receivables = null;
+        $workTrend = $this->trend([
+            'primary' => ['label' => 'Week Plan entries', 'basis' => 'Tasks marked done with a completion date',
+                'daily' => $this->daily((clone $tasks)->where('status', CrmTask::STATUS_DONE), 'completed_at', $previous, $today)],
+            'secondary' => ['label' => 'Assignments', 'basis' => 'Work assignments marked completed',
+                'daily' => $this->daily((clone $assignments)->where('workflow_status', 'Completed'), 'completed_at', $previous, $today)],
+        ], $recent, $today, false);
+        $trend = $workTrend;
 
-        if ($finance) {
+        if ($finance && $directorTrend === null) {
             $billedInvoices = Invoice::query()->visibleTo($user)->whereNotIn('status', [Invoice::STATUS_DRAFT, Invoice::STATUS_CANCELLED]);
-            $series = [
+            $trend = $this->trend([
                 'primary' => ['label' => 'Invoiced sales', 'basis' => 'Invoice issue date · includes VAT',
                     'daily' => $this->daily($billedInvoices, 'issue_date', $previous, $today, 'SUM(total)')],
                 'secondary' => ['label' => 'Cash collected', 'basis' => 'Payment date · includes payments on older invoices',
                     'daily' => $this->daily(Payment::query()->whereIn('invoice_id', (clone $billedInvoices)->select('id')),
                         'payment_date', $previous, $today, 'SUM(amount)')],
-            ];
+            ], $recent, $today, true);
+        }
+        if ($finance) {
             $overdue = Invoice::query()->openReceivable()->visibleTo($user)
                 ->whereDate('issue_date', '<=', $today)->whereDate('due_date', '<', $today);
             $receivables = ['amount' => (float) (clone $overdue)->sum('balance_due'), 'count' => (clone $overdue)->count()];
@@ -75,13 +88,6 @@ class DashboardAnalyticsService
                     ];
                 }
             }
-        } else {
-            $series = [
-                'primary' => ['label' => 'Week Plan entries', 'basis' => 'Tasks marked done with a completion date',
-                    'daily' => $this->daily($tasks->where('status', CrmTask::STATUS_DONE), 'completed_at', $previous, $today)],
-                'secondary' => ['label' => 'Assignments', 'basis' => 'Work assignments marked completed',
-                    'daily' => $this->daily($assignments->where('workflow_status', 'Completed'), 'completed_at', $previous, $today)],
-            ];
         }
 
         $actions = array_merge($actions, $items->take(4)->map(fn (array $item) => [
@@ -95,6 +101,7 @@ class DashboardAnalyticsService
             'url' => $item['portal_url'],
         ])->all());
 
+        $backlog = $this->backlog($openTasks, $openAssignments, $today);
         $departmentWorkload = $company
             ? $this->departmentWorkload($openTasks, $openAssignments)
             : collect();
@@ -110,10 +117,13 @@ class DashboardAnalyticsService
             'finance' => $finance,
             'companyWorkload' => $company,
             'today' => $today,
-            'trend' => $this->trend($series, $recent, $today, $finance),
+            'trend' => $trend,
+            'directorTrend' => $directorTrend,
+            'workTrend' => $workTrend,
             'recentRange' => $this->dateRange($recent, $today->subDay()),
             'previousRange' => $this->dateRange($previous, $recent->subDay()),
             'workload' => $workload,
+            'backlog' => $backlog,
             'departmentWorkload' => $departmentWorkload,
             'receivables' => $receivables,
             'actions' => array_slice($actions, 0, 6),
@@ -125,14 +135,46 @@ class DashboardAnalyticsService
         ];
     }
 
-    private function teamWork(Builder $query, User $user, string $assignee): void
+    private function teamAssignments(Builder $query, User $user): void
     {
-        $query->where(function (Builder $scope) use ($user, $assignee): void {
-            $scope->where($assignee, $user->id)->orWhere('created_by', $user->id);
+        $query->where(function (Builder $scope) use ($user): void {
+            $scope->where('assigned_user_id', $user->id)->orWhere('created_by', $user->id);
             if ($user->department_id !== null) {
                 $scope->orWhere('department_id', $user->department_id);
             }
         });
+    }
+
+    private function backlog(Builder $tasks, Builder $assignments, CarbonImmutable $today): array
+    {
+        $todayDate = $today->toDateString();
+        $weekAgo = $today->subDays(7)->toDateString();
+        $bands = [
+            '8+ days overdue' => 0,
+            '1–7 days overdue' => 0,
+            'Due today or later' => 0,
+            'No due date' => 0,
+        ];
+        $overdueTasks = 0;
+        foreach ([$tasks, $assignments] as $query) {
+            $row = (clone $query)->toBase()->selectRaw(
+                'SUM(CASE WHEN due_date < ? THEN 1 ELSE 0 END) AS older,
+                 SUM(CASE WHEN due_date >= ? AND due_date < ? THEN 1 ELSE 0 END) AS recent,
+                 SUM(CASE WHEN due_date >= ? THEN 1 ELSE 0 END) AS upcoming,
+                 SUM(CASE WHEN due_date IS NULL THEN 1 ELSE 0 END) AS undated',
+                [$weekAgo, $weekAgo, $todayDate, $todayDate],
+            )->first();
+            if ($query === $tasks) {
+                $overdueTasks = (int) $row->older + (int) $row->recent;
+            }
+            $bands['8+ days overdue'] += (int) $row->older;
+            $bands['1–7 days overdue'] += (int) $row->recent;
+            $bands['Due today or later'] += (int) $row->upcoming;
+            $bands['No due date'] += (int) $row->undated;
+        }
+
+        return ['bands' => $bands, 'overdue' => $bands['8+ days overdue'] + $bands['1–7 days overdue'],
+            'overdueTasks' => $overdueTasks, 'total' => array_sum($bands)];
     }
 
     private function deadlineItems(User $user): Collection
@@ -196,7 +238,10 @@ class DashboardAnalyticsService
         $top = $counts->sortDesc()->take(5);
         $names = Department::query()->whereKey($top->keys()->filter(fn ($id) => is_int($id))->all())->pluck('name', 'id');
 
-        return $top->map(fn ($count, $key) => ['label' => $names[$key] ?? 'Unassigned', 'values' => ['count' => $count]])->values();
+        return $top->map(fn ($count, $key) => [
+            'label' => $names[$key] ?? 'Unassigned', 'values' => ['count' => $count],
+            'departmentId' => is_int($key) ? $key : null,
+        ])->values();
     }
 
     private function daily(Builder $query, string $date, CarbonImmutable $from, CarbonImmutable $until, string $aggregate = 'COUNT(*)'): Collection

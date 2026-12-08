@@ -4,11 +4,12 @@
     @php
         $user = auth()->user();
         $format = $finance ? fn ($amount) => 'E'.number_format($amount, 2) : fn ($count) => number_format($count);
-        $workRows = collect($workload)->map(fn ($count, $label) => [
+        $workRows = collect($backlog['bands'])->map(fn ($count, $label) => [
             'label' => $label, 'values' => ['count' => $count],
-            'class' => $label === 'Blocked tasks' ? 'dashboard-series-danger' : null,
+            'class' => str_contains($label, 'overdue') ? 'dashboard-series-danger' : null,
         ]);
         $colors = ['primary' => 'dashboard-series-primary', 'secondary' => 'dashboard-series-secondary'];
+        $largestDepartment = $departmentWorkload->first();
     @endphp
 
     <div class="dashboard-overview space-y-5">
@@ -37,6 +38,9 @@
         </header>
 
         <div class="dashboard-analysis grid gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
+            @if($directorTrend)
+                @include('dashboard.director-finance')
+            @else
             <section class="panel chart-panel dashboard-trend" aria-labelledby="dashboard-trend">
                 <div class="panel-heading">
                     <h2 class="section-title" id="dashboard-trend">{{ $finance ? 'Billing and collections' : 'Completed work' }}</h2>
@@ -119,6 +123,7 @@
                     <a class="link mt-4 inline-block text-sm" href="{{ route('reports.index') }}">Open Company Reports</a>
                 @endif
             </section>
+            @endif
 
             <section class="panel chart-panel" aria-labelledby="dashboard-actions">
                 <div class="panel-heading">
@@ -157,35 +162,68 @@
             </section>
         </div>
 
-        <div class="grid gap-5 {{ $companyWorkload && $departmentWorkload->isNotEmpty() ? 'xl:grid-cols-2' : '' }}">
+        <div class="grid gap-5 {{ $companyWorkload && $departmentWorkload->isNotEmpty() ? ($finance ? 'xl:grid-cols-3' : 'xl:grid-cols-2') : ($finance ? 'xl:grid-cols-2' : '') }}">
             <section class="panel chart-panel" aria-labelledby="dashboard-workload">
                 <div class="panel-heading">
-                    <h2 class="section-title" id="dashboard-workload">Open work by stage</h2>
+                    <h2 class="section-title" id="dashboard-workload">Open work by due date</h2>
                     <span>{{ $companyWorkload ? 'All departments' : 'Your visible work' }}</span>
                 </div>
-                @if(array_sum($workload))
-                    <p class="my-3 text-sm text-neutral-600">{{ number_format(array_sum($workload)) }} open Week Plan entries and work assignments.</p>
+                @if($backlog['total'])
+                    <p class="my-3 text-sm text-neutral-600">
+                        <strong>{{ number_format($backlog['overdue'] / $backlog['total'] * 100) }}%</strong> of {{ number_format($backlog['total']) }} open entries and work assignments are past a recorded due date.
+                    </p>
                     @include('reports.partials.horizontal-chart', [
-                        'chartLabel' => 'Open work by stage',
+                        'chartLabel' => 'Open work by due date',
                         'chartRows' => $workRows,
                         'chartSeries' => ['count' => ['label' => 'Open work', 'class' => 'dashboard-series-primary']],
                     ])
+                    <div class="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                        <a class="link" href="{{ route('tasks.index', ['work_queue' => 'blocked']) }}">{{ $workload['Blocked tasks'] }} blocked Week Plan {{ Str::plural('entry', $workload['Blocked tasks']) }}</a>
+                        <a class="link" href="{{ route('tasks.index', ['work_queue' => 'overdue']) }}">{{ $backlog['overdueTasks'] }} overdue Week Plan {{ Str::plural('entry', $backlog['overdueTasks']) }}</a>
+                    </div>
                 @else
                     <p class="empty mt-4">No open Week Plan entries or work assignments in this scope.</p>
                 @endif
             </section>
 
-            @if($companyWorkload && $departmentWorkload->isNotEmpty())
+            @if($largestDepartment)
                 <section class="panel chart-panel" aria-labelledby="dashboard-departments">
                     <div class="panel-heading">
                         <h2 class="section-title" id="dashboard-departments">Department workload</h2>
                         <span>Open tasks and work assignments</span>
                     </div>
-                    <p class="my-3 text-sm text-neutral-600">Up to five departments ranked by open work.</p>
+                    <p class="my-3 text-sm text-neutral-600">
+                        {{ $largestDepartment['label'] }} holds {{ number_format($largestDepartment['values']['count'] / $backlog['total'] * 100) }}% of all open work.
+                        Showing up to five departments.
+                    </p>
                     @include('reports.partials.horizontal-chart', [
                         'chartLabel' => 'Open work by department',
                         'chartRows' => $departmentWorkload,
                         'chartSeries' => ['count' => ['label' => 'Open work', 'class' => 'dashboard-series-secondary']],
+                    ])
+                    @if($largestDepartment['departmentId'])
+                        <a class="link mt-4 inline-block text-sm" href="{{ route('tasks.index', ['department_id' => $largestDepartment['departmentId']]) }}">Open Week Plan for {{ $largestDepartment['label'] }}</a>
+                    @endif
+                </section>
+            @endif
+
+            @if($finance)
+                <section class="panel chart-panel" aria-labelledby="dashboard-throughput">
+                    <div class="panel-heading">
+                        <h2 class="section-title" id="dashboard-throughput">Completed work</h2>
+                        <span>Last 7 complete days</span>
+                    </div>
+                    <p class="my-3 text-sm text-neutral-600">{{ $recentRange }} vs {{ $previousRange }}</p>
+                    @include('reports.partials.horizontal-chart', [
+                        'chartLabel' => 'Completed work in both periods',
+                        'chartRows' => collect($workTrend['series'])->map(fn ($series) => [
+                            'label' => $series['label'],
+                            'values' => ['current' => $series['current'], 'previous' => $series['previous']],
+                        ]),
+                        'chartSeries' => [
+                            'current' => ['label' => 'Selected period', 'class' => 'dashboard-series-primary'],
+                            'previous' => ['label' => 'Previous period', 'class' => 'dashboard-series-secondary'],
+                        ],
                     ])
                 </section>
             @endif
