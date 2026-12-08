@@ -19,19 +19,32 @@ class DirectorDashboardFinance
         '30d' => '30 complete days',
     ];
 
-    public function build(User $user, CarbonImmutable $today, string $range): ?array
+    public function build(User $user, CarbonImmutable $today, string $range, ?CarbonImmutable $from = null, ?CarbonImmutable $to = null): ?array
     {
         if (! in_array($user->role, [User::ROLE_DIRECTOR, User::ROLE_MANAGING_DIRECTOR], true)
             || ! $user->canAccessModule('finance')) {
             return null;
         }
 
-        $range = isset(self::RANGES[$range]) ? $range : '6m';
-        $days = match ($range) { '30d' => 30, '90d' => 90, default => null };
-        $months = $range === '12m' ? 12 : 6;
-        $end = $days ? $today : $today->startOfMonth();
-        $start = $days ? $end->subDays($days) : $end->subMonths($months);
-        $previous = $days ? $start->subDays($days) : $start->subMonths($months);
+        $custom = $from !== null && $to !== null && $from->lt($to);
+
+        if ($custom) {
+            $range = 'custom';
+            $start = $from->startOfDay();
+            $end = $to->addDay()->startOfDay();
+            $span = $start->diffInDays($end);
+            $previous = $start->subDays($span);
+            $step = $span <= 62 ? max(1, (int) ceil($span / 6)) : null;
+            $days = $step;
+        } else {
+            $range = isset(self::RANGES[$range]) ? $range : '6m';
+            $days = match ($range) { '30d' => 30, '90d' => 90, default => null };
+            $months = $range === '12m' ? 12 : 6;
+            $end = $days ? $today : $today->startOfMonth();
+            $start = $days ? $end->subDays($days) : $end->subMonths($months);
+            $previous = $days ? $start->subDays($days) : $start->subMonths($months);
+            $step = $days ? intdiv($days, 6) : null;
+        }
 
         $invoices = Invoice::query()->visibleTo($user)->whereNotIn('status', [Invoice::STATUS_DRAFT, Invoice::STATUS_CANCELLED]);
         $sources = [
@@ -44,7 +57,8 @@ class DirectorDashboardFinance
 
         $points = [];
         for ($day = $start; $day->lt($end); $day = $next) {
-            $next = $days ? $day->addDays(intdiv($days, 6)) : $day->addMonth();
+            $candidate = $step ? $day->addDays($step) : $day->addMonth();
+            $next = $candidate->lt($end) ? $candidate : $end;
             $values = $this->totals($sources, $day, $next);
             $points[] = [
                 'label' => $days ? $day->format('j M').'–'.$next->subDay()->format('j M') : $day->format('M'),
@@ -64,7 +78,8 @@ class DirectorDashboardFinance
         $upper = max($lower + $step, ceil($values->max() / $step) * $step);
 
         return [
-            'range' => $range, 'options' => self::RANGES, 'bucket' => $days ? intdiv($days, 6).'-day intervals' : 'By month',
+            'range' => $range, 'options' => self::RANGES,
+            'bucket' => $step ? '6 intervals' : 'By month',
             'currentRange' => $this->window($start, $end), 'priorRange' => $this->window($previous, $start),
             'current' => $current, 'prior' => $prior, 'points' => $points, 'hasPriorRecords' => $hasPriorRecords,
             'lower' => $lower, 'upper' => $upper,

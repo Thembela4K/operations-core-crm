@@ -30,11 +30,26 @@
         <h2 class="section-title" id="director-finance-heading">Cash collected vs recorded expenses</h2>
         <span title="{{ $directorTrend['currentRange'] }} vs {{ $directorTrend['priorRange'] }}">{{ $directorTrend['bucket'] }}</span>
     </div>
-    <form method="GET" action="{{ route('dashboard') }}" class="mt-4 flex flex-wrap gap-2" aria-label="Director finance period">
+    <form method="GET" action="{{ route('dashboard') }}" class="mt-4 flex flex-wrap items-end gap-3" aria-label="Director finance period">
         @foreach($directorTrend['options'] as $value => $option)
             <button class="{{ $directorTrend['range'] === $value ? 'btn-primary' : 'btn-secondary' }}" type="submit"
                     name="finance_range" value="{{ $value }}" aria-pressed="{{ $directorTrend['range'] === $value ? 'true' : 'false' }}">{{ $option }}</button>
         @endforeach
+
+        <label class="w-44">
+            <span class="label">Specific month</span>
+            <input class="input" type="month" name="finance_month"
+                   value="{{ $directorTrend['range'] === 'custom' ? '' : ($directorTrend['range'] === '6m' ? '' : '') }}">
+        </label>
+        <label class="w-36">
+            <span class="label">From</span>
+            <input class="input" type="date" name="finance_from" value="{{ request('finance_from') }}">
+        </label>
+        <label class="w-36">
+            <span class="label">To</span>
+            <input class="input" type="date" name="finance_to" value="{{ request('finance_to') }}">
+        </label>
+        <button class="btn-secondary" type="submit">Apply</button>
     </form>
 
     <dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
