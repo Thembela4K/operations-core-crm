@@ -89,6 +89,31 @@
         </table>
     </section>
 
+    @if($run->status === \App\Models\PayrollRun::STATUS_FINALISED)
+        <section id="payroll-obligations" class="panel mt-6 space-y-4">
+            <h2 class="section-title">Payroll obligations</h2>
+            <p class="text-sm text-neutral-600">Enter confirmed due dates and record completed settlements with a payment reference. ENPF includes employee and employer contributions.</p>
+            @foreach($run->obligationAmounts() as $kind => $amount)
+                @continue($amount <= 0)
+                @php($obligation = $run->obligations->firstWhere('kind', $kind))
+                <div class="rounded border p-3">
+                    <h3 class="font-semibold">{{ \App\Models\PayrollObligation::LABELS[$kind] }} · E{{ number_format($amount, 2) }}</h3>
+                    <p class="text-sm">Due {{ $obligation?->due_on?->format('d M Y') ?? 'date pending' }}. {{ $obligation?->settled_on ? 'Settled '.$obligation->settled_on->format('d M Y').' · '.$obligation->settlement_reference : 'Outstanding' }}</p>
+                    @if(auth()->user()->role === \App\Models\User::ROLE_DIRECTOR)
+                        <form class="mt-2 grid gap-2 md:grid-cols-4 md:items-end" method="POST" action="{{ route('payroll.obligations.update', [$run, $kind]) }}">
+                            @csrf
+                            @method('PUT')
+                            <label><span class="label">Due date</span><input class="input" type="date" name="due_on" value="{{ $obligation?->due_on?->toDateString() }}"></label>
+                            <label><span class="label">Settlement date</span><input class="input" type="date" name="settled_on" max="{{ today()->toDateString() }}" value="{{ $obligation?->settled_on?->toDateString() }}"></label>
+                            <label><span class="label">Settlement reference</span><input class="input" name="settlement_reference" maxlength="120" value="{{ $obligation?->settlement_reference }}"></label>
+                            <button class="btn-secondary" type="submit">Save {{ \App\Models\PayrollObligation::LABELS[$kind] }}</button>
+                        </form>
+                    @endif
+                </div>
+            @endforeach
+        </section>
+    @endif
+
     @if($run->notes)
         <section class="panel mt-6">
             <h2 class="section-title">Notes</h2>

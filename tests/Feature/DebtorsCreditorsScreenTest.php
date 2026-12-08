@@ -43,6 +43,7 @@ class DebtorsCreditorsScreenTest extends TestCase
         $page = $this->actingAs($director)->get(route('ledger.index'))->assertOk()
             ->assertSee('Still to collect')->assertSee('Remaining balance')
             ->assertSee('Proposed: E20.00', false)
+            ->assertSee('Purchase and expense PDFs')
             ->assertSee('Print full ledger')
             ->assertDontSee(route('forwardings.store'), false);
         $md = $this->employee(User::ROLE_MANAGING_DIRECTOR);
@@ -71,16 +72,16 @@ class DebtorsCreditorsScreenTest extends TestCase
             'type' => 'creditor', 'name' => 'Test creditor', 'amount' => 200, 'proposed' => 50,
         ])->assertSessionHasNoErrors();
         $entry = LedgerEntry::query()->sole();
-        $this->assertSame('150.00', $entry->balance);
+        $this->assertSame('200.00', $entry->balance);
         $pdfs = app(FinanceRecordPdfService::class);
         $first = $pdfs->versions($entry)->sole();
         $firstBytes = Storage::disk('local')->get($first->path);
         $this->assertStringStartsWith('%PDF-', $firstBytes);
 
         $this->put(route('ledger.entries.update', $entry), [
-            'amount' => 200, 'proposed' => 60, 'balance' => 140, 'status' => 'Part paid',
+            'amount' => 200, 'proposed' => 60, 'confirmed_paid' => 30,
         ])->assertSessionHasNoErrors();
-        $this->assertSame('140.00', $entry->fresh()->balance);
+        $this->assertSame('170.00', $entry->fresh()->balance);
         $this->assertSame(2, $pdfs->versions($entry)->count());
         $latest = $pdfs->versions($entry)->latest('id')->firstOrFail();
         $this->assertNotSame($first->path, $latest->path);

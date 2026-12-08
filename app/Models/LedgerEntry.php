@@ -21,6 +21,7 @@ class LedgerEntry extends Model
         'reference',
         'amount',
         'proposed',
+        'confirmed_paid',
         'balance',
         'status',
         'entry_date',
@@ -34,10 +35,24 @@ class LedgerEntry extends Model
         return [
             'amount' => 'decimal:2',
             'proposed' => 'decimal:2',
+            'confirmed_paid' => 'decimal:2',
             'balance' => 'decimal:2',
             'entry_date' => 'date',
             'due_date' => 'date',
         ];
+    }
+
+    public function outstandingBalance(): float
+    {
+        if (in_array($this->status, ['Paid', 'Written off'], true)) {
+            return 0.0;
+        }
+
+        if ($this->type === self::TYPE_DEBTOR && $this->confirmed_paid === null) {
+            return (float) $this->balance;
+        }
+
+        return round(max(0, (float) $this->amount - (float) $this->confirmed_paid), 2);
     }
 
     public function creator(): BelongsTo

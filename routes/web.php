@@ -18,6 +18,8 @@ use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\JobCardController;
 use App\Http\Controllers\LeaveController;
 use App\Http\Controllers\LedgerController;
+use App\Http\Controllers\ManagementReportController;
+use App\Http\Controllers\PayrollObligationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OfficialDocumentController;
 use App\Http\Controllers\OperationsAssistantController;
@@ -299,6 +301,7 @@ Route::middleware('auth')->group(function (): void {
         Route::put('payroll/{payroll}', [PayrollController::class, 'update'])->name('payroll.update');
         Route::post('payroll/{payroll}/finalise', [PayrollController::class, 'finalise'])->name('payroll.finalise');
         Route::get('payroll/{payroll}/print', [PayrollController::class, 'print'])->name('payroll.print');
+        Route::put('payroll/{payroll}/obligations/{kind}', PayrollObligationController::class)->name('payroll.obligations.update');
     });
 
     /*
@@ -320,6 +323,7 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('module:reports')->group(function (): void {
         Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('reports/accountability', [AccountabilityController::class, 'index'])->name('reports.accountability');
+        Route::get('reports/management', ManagementReportController::class)->name('reports.management');
     });
 
     /*

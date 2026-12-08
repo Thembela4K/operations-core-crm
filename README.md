@@ -156,6 +156,16 @@ For scheduled reminders, configure cron to run Laravel's scheduler:
 
 The app schedules `reminders:send-due` daily at 08:00.
 
+### Management controls
+
+Open **Reports → Management Controls** to review receivables, recorded supplier liabilities, payroll obligations and pending leave counts. The report distinguishes overdue balances, balances due today or within seven days, and records with missing due dates. Balances at least 30 days overdue are shown separately. These are operational reporting windows.
+
+Enter verified supplier liabilities in **Debtors & Creditors** using their payment terms. Enter the cumulative amount actually paid from payment evidence. Proposed payments are planning figures. Existing unpaid creditor entries without a confirmed payment amount show the full liability until reconciled. Previously closed entries retain their closed status. Purchase and expense records remain in their own modules. Their delivery or entry dates are separate from payment due dates, and this change leaves existing accounting journals intact.
+
+From a finalised payroll, a Director can save separate dates and settlement references for net wages, PAYE and combined employee and employer ENPF. Use verified dates and record settlement after the payment has occurred. The adjustment history is audited against each obligation.
+
+The scheduler runs `crm:send-management-reminders` at 08:15 in the application's time zone. It creates one actionable in-app summary per eligible Director or Managing Director per day. The Windows START launcher starts MariaDB and the web server. Run the scheduler separately using `php artisan schedule:work` with the same PHP and environment as the application, or configure the cron entry above on the host.
+
 ## Hostinger Manual Upload
 
 1. Run `composer install --no-dev --optimize-autoloader`.

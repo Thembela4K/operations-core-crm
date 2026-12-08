@@ -11,6 +11,7 @@ class CrmNotification extends Model
     protected $fillable = [
         'user_id',
         'type',
+        'dedupe_key',
         'title',
         'body',
         'action_url',

@@ -172,6 +172,12 @@ class Invoice extends Model
                 && $this->sales_quotation_id === null && $this->job_card_id === null));
     }
 
+    public function scopeOpenReceivable(Builder $query): Builder
+    {
+        return $query->whereIn('status', [self::STATUS_ISSUED, self::STATUS_SENT, self::STATUS_PARTIALLY_PAID, self::STATUS_OVERDUE])
+            ->where('balance_due', '>', 0);
+    }
+
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
         return $user->canAccessModule('finance') ? $query : $query->where('created_by', $user->id);

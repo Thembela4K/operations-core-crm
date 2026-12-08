@@ -35,7 +35,7 @@
         @if($from || $to)
             <a class="btn-secondary" href="{{ route('ledger.index') }}">Clear filters</a>
         @endif
-        <p class="w-full text-sm text-neutral-600">Choose a month or use a custom date range. Automatic rows follow their due, expected or expense date; manual entries follow the date recorded.</p>
+        <p class="w-full text-sm text-neutral-600">Choose a month or use a custom date range. Invoices follow their due date and manual entries follow the date recorded.</p>
     </form>
 
     @if($selectedMonth)
@@ -57,10 +57,6 @@
     @elseif($canEdit)
         <p class="mt-4 text-sm text-neutral-600">Select and apply a month above to forward Debtors &amp; Creditors together.</p>
     @endif
-
-    @php
-        $statuses = \App\Models\LedgerEntry::STATUSES;
-    @endphp
 
     @foreach([
         ['title' => 'Debtors', 'subtitle' => 'People and organisations that owe us.', 'party' => 'Customer / payer', 'rows' => $debtors, 'total' => $debtorTotal, 'balance' => $debtorBalance, 'type' => 'debtor', 'balance_label' => 'Still to collect', 'empty' => 'No debtor entries for these filters.'],
@@ -97,7 +93,7 @@
                                 $date = $row['display_date'] ?? $row['due'];
                                 $caption = $row['reference'] ?: $row['name'];
                             @endphp
-                            <tr>
+                            <tr @if($row['entry']) id="ledger-entry-{{ $row['entry']->id }}" @endif>
                                 <td>
                                     <strong>{{ $row['name'] }}</strong>
                                     <span class="block text-xs text-neutral-600">{{ $row['source_label'] }}{{ $row['reference'] ? ' · '.$row['reference'] : '' }}</span>
@@ -119,6 +115,9 @@
                                 <td class="text-right tabular-nums">E{{ number_format($row['amount'], 2) }}</td>
                                 <td class="text-right tabular-nums">
                                     <strong>E{{ number_format($row['balance'], 2) }}</strong>
+                                    @if($row['entry']?->confirmed_paid !== null)
+                                        <span class="block text-xs text-neutral-600">Confirmed paid E{{ number_format((float) $row['entry']->confirmed_paid, 2) }}</span>
+                                    @endif
                                     @if(($row['proposed'] ?? 0) > 0)
                                         <span class="block text-xs text-neutral-600">Proposed: E{{ number_format((float) $row['proposed'], 2) }}</span>
                                     @endif
@@ -138,11 +137,11 @@
                                                 @if($section['type'] === 'creditor')
                                                     <label><span class="label">Proposed payment (E)</span><input class="input" type="number" step="0.01" min="0" name="proposed" value="{{ $row['entry']->proposed ?? 0 }}"></label>
                                                 @endif
-                                                <label><span class="label">Remaining balance (E)</span><input class="input" type="number" step="0.01" min="0" name="balance" value="{{ $row['entry']->balance }}" required></label>
-                                                <label><span class="label">Status</span><select class="input" name="status">
-                                                    @foreach($statuses as $status)
-                                                        <option value="{{ $status }}" @selected($row['entry']->status === $status)>{{ $status }}</option>
-                                                    @endforeach
+                                                <label><span class="label">Total confirmed payments (E)</span><input class="input" type="number" step="0.01" min="0" name="confirmed_paid" value="{{ $row['entry']->confirmed_paid ?? ($section['type'] === 'debtor' ? max(0, (float) $row['entry']->amount - (float) $row['entry']->balance) : '') }}"></label>
+                                                <label><span class="label">Due date</span><input class="input" type="date" name="due_date" value="{{ $row['entry']->due_date?->toDateString() }}"></label>
+                                                <label><span class="label">Disposition</span><select class="input" name="status">
+                                                    <option value="Outstanding">Track balance</option>
+                                                    <option value="Written off" @selected($row['entry']->status === 'Written off')>Written off</option>
                                                 </select></label>
                                                 <label><span class="label">Notes</span><textarea class="input" name="notes" maxlength="1000">{{ $row['entry']->notes }}</textarea></label>
                                                 <button class="btn-secondary" type="submit">Save entry</button>
@@ -182,7 +181,7 @@
                         @php
                             $isRetry = old('type') === $section['type'];
                         @endphp
-                        <p class="mb-2 text-sm text-neutral-600">Use for an amount not already listed from an invoice, purchase or expense.</p>
+                        <p class="mb-2 text-sm text-neutral-600">Record a verified liability or receivable once. Use the payment terms for the due date and check the supplier invoice or payment evidence before recording a balance.</p>
                         <div class="grid gap-3 md:grid-cols-4">
                             <label><span class="label">{{ $section['party'] }}</span><input class="input" name="name" value="{{ $isRetry ? old('name') : '' }}" maxlength="160" required></label>
                             <label><span class="label">Reference (optional)</span><input class="input" name="reference" value="{{ $isRetry ? old('reference') : '' }}" maxlength="80"></label>
@@ -190,15 +189,8 @@
                             <label><span class="label">Due date (optional)</span><input class="input" type="date" name="due_date" value="{{ $isRetry ? old('due_date') : '' }}"></label>
                             @if($section['type'] === 'creditor')
                                 <label><span class="label">Proposed payment (E)</span><input class="input" type="number" step="0.01" min="0" name="proposed" value="{{ $isRetry ? old('proposed', 0) : 0 }}" required></label>
-                                <p class="text-sm text-neutral-600 md:col-span-3">For manually added creditors, remaining balance is original amount minus proposed payment.</p>
-                            @else
-                                <label><span class="label">Still to collect (E)</span><input class="input" type="number" step="0.01" min="0" name="balance" value="{{ $isRetry ? old('balance') : '' }}" required></label>
-                                <label><span class="label">Status</span><select class="input" name="status">
-                                    @foreach($statuses as $status)
-                                        <option value="{{ $status }}" @selected($isRetry && old('status') === $status)>{{ $status }}</option>
-                                    @endforeach
-                                </select></label>
                             @endif
+                            <label><span class="label">Total confirmed payments (E)</span><input class="input" type="number" step="0.01" min="0" name="confirmed_paid" value="{{ $isRetry ? old('confirmed_paid') : '' }}"></label>
                         </div>
                         <div class="mt-3 flex justify-end">
                             <button class="btn-secondary" type="submit">Save {{ $section['type'] }}</button>
@@ -208,6 +200,18 @@
             @endif
         </section>
     @endforeach
+
+    @if($sourceDocuments->isNotEmpty())
+        <details class="panel mt-6">
+            <summary class="cursor-pointer font-semibold">Purchase and expense PDFs</summary>
+            <p class="my-2 text-sm text-neutral-600">Reference documents for this period. Recorded liabilities determine the creditor balance.</p>
+            <ul class="space-y-1">
+                @foreach($sourceDocuments as $source)
+                    <li><a class="link" href="{{ route('finance-records.pdf', ['kind' => $source['kind'], 'record' => $source['id']]) }}" target="_blank" rel="noopener">{{ ucfirst($source['kind']) }} {{ $source['reference'] }}</a></li>
+                @endforeach
+            </ul>
+        </details>
+    @endif
 
     <section class="panel mt-6">
         <div class="panel-heading">

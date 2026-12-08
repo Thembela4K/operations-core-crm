@@ -5,7 +5,6 @@ use App\Models\AttendanceRecord;
 use App\Models\CrmNotification;
 use App\Models\CrmTask;
 use App\Models\Document;
-use App\Models\Invoice;
 use App\Models\Requisition;
 use App\Models\SalesQuotation;
 use App\Services\AttendanceReminderService;
@@ -13,6 +12,7 @@ use App\Services\Assistant\DocumentTextExtractor;
 use App\Services\ReminderService;
 use App\Services\CrmNotificationService;
 use App\Services\LocalMailMirror;
+use App\Services\ManagementObligationService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Mail;
@@ -84,14 +84,6 @@ Artisan::command('crm:send-daily-notifications', function (): int {
             $count += $notifications->notifyApprovers('requisition_pending', "Requisition {$requisition->requisition_number} needs action", $requisition->title, route('requisitions.show', $requisition));
         });
 
-    Invoice::query()
-        ->whereNotIn('status', [Invoice::STATUS_PAID, Invoice::STATUS_CANCELLED])
-        ->whereDate('due_date', '<=', now()->toDateString())
-        ->get()
-        ->each(function (Invoice $invoice) use (&$count, $notifications): void {
-            $count += $notifications->notifyApprovers('invoice_due', "Invoice {$invoice->invoice_number} is due or overdue", 'Outstanding balance E'.$invoice->balance_due, route('invoices.show', $invoice));
-        });
-
     if (\Illuminate\Support\Facades\Route::has('attendance.index')) {
         AttendanceRecord::query()
             ->with('user')
@@ -129,6 +121,15 @@ Artisan::command('assistant:index-documents', function (DocumentTextExtractor $e
 
 Schedule::command('reminders:send-due')->dailyAt('08:00');
 Schedule::command('crm:send-daily-notifications')->dailyAt('08:15');
+
+Artisan::command('crm:send-management-reminders', function (ManagementObligationService $obligations): int {
+    $count = $obligations->notify();
+    $this->info("{$count} internal management reminders created.");
+
+    return self::SUCCESS;
+})->purpose('Create due and overdue management reminders inside the CRM');
+
+Schedule::command('crm:send-management-reminders')->dailyAt('08:15');
 
 /*
 | Attendance reminders (report 5.3 / 5.4): a morning nudge, then a clock-out

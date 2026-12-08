@@ -48,6 +48,20 @@ class PayrollRun extends Model
         return $this->hasMany(PayrollLine::class)->orderBy('position');
     }
 
+    public function obligations(): HasMany
+    {
+        return $this->hasMany(PayrollObligation::class);
+    }
+
+    public function obligationAmounts(): array
+    {
+        return [
+            'net' => (float) $this->net_total,
+            'paye' => (float) $this->paye_total,
+            'enpf' => round((float) $this->enpf_total + (float) $this->employer_enpf_total, 2),
+        ];
+    }
+
     public function preparer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'prepared_by');

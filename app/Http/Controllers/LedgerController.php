@@ -4,13 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\AppSetting;
 use App\Models\Document;
-use App\Models\Forwarding;
-use App\Models\User;
-use App\Services\CrmNotificationService;
 use App\Models\Expense;
+use App\Models\Forwarding;
 use App\Models\Invoice;
 use App\Models\LedgerEntry;
 use App\Models\PurchaseRecord;
+use App\Models\User;
+use App\Services\AuditLogService;
+use App\Services\CrmNotificationService;
 use App\Services\FinanceRecordPdfService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,6 +58,7 @@ class LedgerController extends Controller
             'debtorBalance' => round($debtors->sum('balance'), 2),
             'creditorTotal' => round($creditors->sum('amount'), 2),
             'creditorBalance' => round($creditors->sum('balance'), 2),
+            'sourceDocuments' => $this->sourceDocuments($from, $to),
             'notes' => AppSetting::valueFor(self::NOTES_KEY, ''),
             'canEdit' => $request->user()->canManageLedger() && ! $request->user()->isReadOnly(),
             'from' => $from,
@@ -216,20 +218,17 @@ class LedgerController extends Controller
             'type' => ['required', 'in:debtor,creditor'],
             'name' => ['required', 'string', 'max:160'],
             'reference' => ['nullable', 'string', 'max:80'],
-            'amount' => ['required', 'numeric', 'min:0'],
+            'amount' => ['required', 'numeric', 'min:0', 'max:9999999999999.99'],
             'proposed' => ['nullable', 'numeric', 'min:0'],
-            'balance' => ['nullable', 'numeric', 'min:0'],
+            'balance' => ['nullable', 'numeric', 'min:0', 'lte:amount'],
+            'confirmed_paid' => ['nullable', 'numeric', 'min:0', 'lte:amount'],
             'status' => ['nullable', 'in:'.implode(',', LedgerEntry::STATUSES)],
             'entry_date' => ['nullable', 'date'],
             'due_date' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        // A creditor's balance is whatever the proposal does not cover.
-        if (($data['type'] ?? null) === LedgerEntry::TYPE_CREDITOR) {
-            $data['proposed'] = round((float) ($data['proposed'] ?? 0), 2);
-            $data['balance'] = round(max(0, (float) $data['amount'] - $data['proposed']), 2);
-        }
+        $data = $this->paymentFields($data, $data['type']);
 
         // The date is recorded automatically when the entry is captured.
         $data['entry_date'] = now()->toDateString();
@@ -242,20 +241,28 @@ class LedgerController extends Controller
         return back()->with('success', ucfirst($data['type']).' recorded.');
     }
 
-    public function updateEntry(Request $request, LedgerEntry $entry, FinanceRecordPdfService $pdfs): RedirectResponse
+    public function updateEntry(Request $request, LedgerEntry $entry, FinanceRecordPdfService $pdfs, AuditLogService $audit): RedirectResponse
     {
         $this->authorizeEdit($request);
 
         $data = $request->validate([
-            'amount' => ['required', 'numeric', 'min:0'],
+            'amount' => ['required', 'numeric', 'min:0', 'max:9999999999999.99'],
             'proposed' => ['nullable', 'numeric', 'min:0'],
-            'balance' => ['nullable', 'numeric', 'min:0'],
+            'balance' => ['nullable', 'numeric', 'min:0', 'lte:amount'],
+            'confirmed_paid' => ['nullable', 'numeric', 'min:0', 'lte:amount'],
             'status' => ['nullable', 'in:'.implode(',', LedgerEntry::STATUSES)],
+            'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        DB::transaction(function () use ($entry, $data, $pdfs): void {
-            $entry->update($data);
+        DB::transaction(function () use ($entry, $data, $pdfs, $audit): void {
+            $entry = LedgerEntry::query()->lockForUpdate()->findOrFail($entry->id);
+            $fields = $this->paymentFields($data, $entry->type, $entry);
+            $before = $entry->only(['confirmed_paid', 'balance', 'status', 'due_date']);
+            $entry->update($fields);
+            if ($entry->wasChanged(array_keys($before))) {
+                $audit->record('ledger_payment_updated', $entry, 'Ledger balance or due date updated', $before, $entry->only(array_keys($before)));
+            }
             $pdfs->get($entry->fresh(), true);
         });
 
@@ -293,8 +300,7 @@ class LedgerController extends Controller
     {
         $derived = Invoice::query()
             ->with('client')
-            ->whereNotIn('status', [Invoice::STATUS_CANCELLED])
-            ->where('balance_due', '>', 0)
+            ->openReceivable()
             ->when($from, fn ($query) => $query->whereDate('due_date', '>=', $from))
             ->when($to, fn ($query) => $query->whereDate('due_date', '<=', $to))
             ->orderBy('due_date')
@@ -322,41 +328,20 @@ class LedgerController extends Controller
         return $derived->concat($this->manualEntries(LedgerEntry::TYPE_DEBTOR, $from, $to))->values();
     }
 
-    /**
-     * People we owe money to: supplier purchases, recorded expenses, and
-     * anything recorded by hand.
-     *
-     * @return Collection<int, array<string, mixed>>
-     */
     private function creditors($from = null, $to = null): Collection
     {
+        return $this->manualEntries(LedgerEntry::TYPE_CREDITOR, $from, $to);
+    }
+
+    private function sourceDocuments($from, $to): Collection
+    {
         $purchases = PurchaseRecord::query()
-            ->with('supplier')
             ->where('status', '!=', 'Paid')
             ->when($from, fn ($query) => $query->whereDate('expected_date', '>=', $from))
             ->when($to, fn ($query) => $query->whereDate('expected_date', '<=', $to))
             ->orderBy('expected_date')
             ->get()
-            ->map(function (PurchaseRecord $purchase): array {
-                $amount = round((float) $purchase->amount, 2);
-
-                return [
-                    'name' => $purchase->supplier?->name ?? 'Unknown supplier',
-                    'reference' => $purchase->purchase_number,
-                    'kind' => 'purchase',
-                    'source_id' => $purchase->id,
-                    'source_label' => 'Purchase',
-                    'source_status' => $purchase->status,
-                    'date_label' => 'Expected',
-                    'amount' => $amount,
-                    'balance' => $amount,
-                    'status' => $purchase->expected_date && $purchase->expected_date->isPast()
-                        ? 'Overdue'
-                        : 'Outstanding',
-                    'due' => $purchase->expected_date,
-                    'entry' => null,
-                ];
-            });
+            ->map(fn (PurchaseRecord $record) => ['kind' => 'purchase', 'id' => $record->id, 'reference' => $record->purchase_number]);
 
         $expenses = Expense::query()
             ->whereIn('status', ['Pending', 'Recorded'])
@@ -364,25 +349,36 @@ class LedgerController extends Controller
             ->when($to, fn ($query) => $query->whereDate('expense_date', '<=', $to))
             ->orderBy('expense_date')
             ->get()
-            ->map(fn (Expense $expense): array => [
-                'name' => $expense->payee ?: 'Expense',
-                'reference' => $expense->expense_number,
-                'kind' => 'expense',
-                'source_id' => $expense->id,
-                'source_label' => 'Expense',
-                'source_status' => $expense->status,
-                'date_label' => 'Recorded',
-                'amount' => round((float) $expense->total_amount, 2),
-                'balance' => round((float) $expense->total_amount, 2),
-                'status' => 'Recorded',
-                'due' => $expense->expense_date,
-                'entry' => null,
-            ]);
+            ->map(fn (Expense $record) => ['kind' => 'expense', 'id' => $record->id, 'reference' => $record->expense_number]);
 
-        return $purchases
-            ->concat($expenses)
-            ->concat($this->manualEntries(LedgerEntry::TYPE_CREDITOR, $from, $to))
-            ->values();
+        return $purchases->concat($expenses);
+    }
+
+    private function paymentFields(array $data, string $type, ?LedgerEntry $entry = null): array
+    {
+        $amount = round((float) $data['amount'], 2);
+        $confirmed = $data['confirmed_paid'] ?? $entry?->confirmed_paid;
+        if ($confirmed === null && $type === LedgerEntry::TYPE_DEBTOR && $entry?->status !== 'Paid') {
+            $confirmed = max(0, $amount - (float) ($data['balance'] ?? $entry?->balance ?? $amount));
+        }
+
+        $confirmed = $confirmed === null ? null : round((float) $confirmed, 2);
+        if ($confirmed !== null && $confirmed > $amount) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['confirmed_paid' => 'Confirmed payments cannot exceed the original amount.']);
+        }
+
+        $writtenOff = ($data['status'] ?? $entry?->status) === 'Written off';
+        $legacyPaid = $confirmed === null && $entry?->status === 'Paid';
+        $balance = $writtenOff || $legacyPaid ? 0.0 : round($amount - ($confirmed ?? 0), 2);
+        $data['confirmed_paid'] = $confirmed;
+        $data['balance'] = $balance;
+        $data['status'] = $writtenOff ? 'Written off' : match (true) {
+            $balance <= 0 => 'Paid',
+            $balance < $amount => 'Part paid',
+            default => 'Outstanding',
+        };
+
+        return $data;
     }
 
     /**
@@ -406,8 +402,8 @@ class LedgerController extends Controller
                 'display_date' => $entry->due_date ?? $entry->entry_date,
                 'proposed' => $entry->type === LedgerEntry::TYPE_CREDITOR ? $entry->proposed : null,
                 'amount' => round((float) $entry->amount, 2),
-                'balance' => round((float) $entry->balance, 2),
-                'status' => $entry->status,
+                'balance' => $entry->outstandingBalance(),
+                'status' => in_array($entry->status, ['Written off', 'Paid'], true) ? $entry->status : $this->status((float) $entry->amount, $entry->outstandingBalance(), $entry->due_date),
                 'due' => $entry->due_date,
                 'entry' => $entry,
             ]);
@@ -422,7 +418,7 @@ class LedgerController extends Controller
         }
 
         // Past its date, whatever has been paid so far, is still overdue.
-        if ($dueDate !== null && $dueDate->isPast()) {
+        if ($dueDate !== null && $dueDate->lt(today())) {
             return 'Overdue';
         }
 

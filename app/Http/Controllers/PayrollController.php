@@ -89,7 +89,7 @@ class PayrollController extends Controller
         $this->authorizeManage($request);
 
         return view('payroll.show', [
-            'run' => $payroll->load(['lines.user', 'preparer']),
+            'run' => $payroll->load(['lines.user', 'preparer', 'obligations']),
         ]);
     }
 

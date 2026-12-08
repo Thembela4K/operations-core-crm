@@ -245,6 +245,7 @@
                 'reports' => [
                     ['label' => 'Company Reports', 'route' => route('reports.index'), 'active' => request()->routeIs('reports.index'), 'visible' => $user->canViewReports(), 'badge' => null],
                     ['label' => 'Accountability', 'route' => route('reports.accountability'), 'active' => request()->routeIs('reports.accountability'), 'visible' => $user->canViewReports(), 'badge' => null],
+                    ['label' => 'Management Controls', 'route' => route('reports.management'), 'active' => request()->routeIs('reports.management'), 'visible' => $user->canManagePayroll() && $user->canManageLedger(), 'badge' => null],
                 ],
                 'team' => [
                     ['label' => 'Add Team Member', 'route' => route('team.create'), 'active' => request()->routeIs('team.*'), 'visible' => true, 'badge' => null],

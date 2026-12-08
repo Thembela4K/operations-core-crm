@@ -138,7 +138,7 @@ class FinanceRecordPdfService
         $row = match (true) {
             $record instanceof LedgerEntry => [
                 'name' => $record->name, 'amount' => (float) $record->amount,
-                'balance' => (float) $record->balance, 'status' => $record->status,
+                'balance' => $record->outstandingBalance(), 'status' => $record->status,
                 'proposed' => (float) $record->proposed, 'due' => $record->due_date,
             ],
             $record instanceof PurchaseRecord => [
