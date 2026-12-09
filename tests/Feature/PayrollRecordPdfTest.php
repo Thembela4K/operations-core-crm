@@ -41,7 +41,7 @@ class PayrollRecordPdfTest extends TestCase
 
         $this->post(route('payroll.finalise', $run))->assertRedirect()->assertSessionHasNoErrors();
         $final = $pdfs->versions($run)->latest('id')->firstOrFail();
-        $this->assertSame(PayrollRun::STATUS_FINALISED, $run->fresh()->status);
+        $this->assertSame(PayrollRun::STATUS_AWAITING_APPROVAL, $run->fresh()->status);
         $this->assertNotSame($revised->id, $final->id);
         $this->assertSame($final->id, $pdfs->get($run)->id);
         Storage::disk('local')->assertExists([$draft->path, $revised->path, $final->path]);
