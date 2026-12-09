@@ -108,6 +108,30 @@ class PayslipTest extends TestCase
 
         $this->actingAs($employee)->get(route('payslips.print', $slip))->assertOk()->assertSee('Net pay');
     }
+
+    public function test_a_payslip_without_a_payroll_line_is_never_printed_or_listed(): void
+    {
+        $admin = $this->user('Admin', 'admin.empty@example.com', User::ROLE_BUSINESS_ADMIN);
+        $employee = $this->user('Officer', 'officer.empty@example.com', User::ROLE_DEPARTMENT_USER);
+
+        $run = PayrollRun::query()->create([
+            'reference' => 'PAY-EMPTY-1', 'period_month' => '2026-10-01', 'status' => PayrollRun::STATUS_FINALISED,
+            'prepared_by' => $admin->id, 'gross_total' => 0, 'enpf_total' => 0,
+            'employer_enpf_total' => 0, 'paye_total' => 0, 'deductions_total' => 0, 'net_total' => 0,
+        ]);
+
+        // A slip with no matching payroll line.
+        $slip = PayslipRequest::query()->create([
+            'user_id' => $employee->id, 'payroll_run_id' => $run->id,
+            'status' => PayslipRequest::STATUS_APPROVED, 'requested_at' => now(),
+        ]);
+
+        $this->actingAs($employee)->get(route('payslips.print', $slip))->assertNotFound();
+        $this->actingAs($admin)->get(route('payslips.index'))->assertOk()->assertDontSee('PAY-EMPTY-1');
+
+        $this->artisan('payslips:backfill --prune')->assertSuccessful();
+        $this->assertSame(0, PayslipRequest::query()->count());
+    }
     private function finalisedRun(User $admin, User $employee, string $status = PayrollRun::STATUS_FINALISED): PayrollRun
     {
         $run = PayrollRun::query()->create([

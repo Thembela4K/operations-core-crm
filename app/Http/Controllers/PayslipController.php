@@ -25,6 +25,11 @@ class PayslipController extends Controller
         $requests = PayslipRequest::query()
             ->with(['user', 'run', 'decider'])
             ->when(! $approver, fn ($query) => $query->where('user_id', $user->id))
+            // A slip only makes sense when the run has a line for that person.
+            ->whereExists(fn ($query) => $query->selectRaw('1')
+                ->from('payroll_lines')
+                ->whereColumn('payroll_lines.payroll_run_id', 'payslip_requests.payroll_run_id')
+                ->whereColumn('payroll_lines.user_id', 'payslip_requests.user_id'))
             ->latest('requested_at')
             ->get();
 
@@ -127,7 +132,10 @@ class PayslipController extends Controller
         $line = PayrollLine::query()
             ->where('payroll_run_id', $payslip->payroll_run_id)
             ->where('user_id', $payslip->user_id)
-            ->firstOrFail();
+            ->first();
+
+        // A payslip must be backed by a payroll line; never render an empty slip.
+        abort_if($line === null, 404, 'This payslip has no payroll data.');
 
         return view('payslips.print', [
             'payslip' => $payslip->load(['user.department', 'run', 'decider']),

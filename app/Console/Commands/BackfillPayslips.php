@@ -13,7 +13,7 @@ use Illuminate\Console\Command;
  */
 class BackfillPayslips extends Command
 {
-    protected $signature = 'payslips:backfill';
+    protected $signature = 'payslips:backfill {--prune : Remove payslips that have no payroll line}';
 
     protected $description = 'Create approved payslips for active employees on finalised payroll runs';
 
@@ -44,6 +44,17 @@ class BackfillPayslips extends Command
                     }
                 }
             });
+
+        if ($this->option('prune')) {
+            $orphans = \App\Models\PayslipRequest::query()
+                ->whereNotExists(fn ($query) => $query->selectRaw('1')
+                    ->from('payroll_lines')
+                    ->whereColumn('payroll_lines.payroll_run_id', 'payslip_requests.payroll_run_id')
+                    ->whereColumn('payroll_lines.user_id', 'payslip_requests.user_id'))
+                ->delete();
+
+            $this->info("Empty payslips removed: {$orphans}");
+        }
 
         $this->info("Payslips created: {$created}");
 
