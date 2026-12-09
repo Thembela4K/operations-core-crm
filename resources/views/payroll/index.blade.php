@@ -32,7 +32,11 @@
                 @forelse($runs as $run)
                     <tr>
                         <td><a class="link" href="{{ route('payroll.show', $run) }}">{{ $run->reference }}</a></td>
-                        <td>{{ $run->monthLabel() }}</td>
+                        <td>{{ $run->monthLabel() }}
+                            @if($run->awaitsApproval())
+                                <span class="mt-1 block text-xs font-semibold text-amber-700">Awaiting MD approval</span>
+                            @endif
+                        </td>
                         <td>{{ $run->lines_count }}</td>
                         <td class="text-right">E{{ number_format((float) $run->gross_total, 2) }}</td>
                         <td class="text-right">E{{ number_format((float) $run->paye_total, 2) }}</td>

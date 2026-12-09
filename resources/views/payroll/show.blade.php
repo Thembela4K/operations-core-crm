@@ -6,6 +6,7 @@
             <h1 class="page-title">{{ $run->reference }} — {{ $run->monthLabel() }}</h1>
             <p class="page-subtitle">
                 {{ $run->lines->count() }} people | {{ $run->status }}
+                @if($run->approver) | approved by {{ $run->approver->name }} on {{ $run->approved_at?->format('d M Y') }} @endif
                 @if($run->preparer) | prepared by {{ $run->preparer->name }} @endif
             </p>
         </div>
@@ -22,7 +23,14 @@
                 <a class="btn-secondary" href="{{ route('payroll.edit', $run) }}">Edit</a>
                 <form method="POST" action="{{ route('payroll.finalise', $run) }}">
                     @csrf
-                    <button class="btn-primary" type="submit">Finalise</button>
+                    <button class="btn-primary" type="submit">Submit for approval</button>
+                </form>
+            @endif
+            @if($run->awaitsApproval() && auth()->user()->isManagingDirector())
+                <form method="POST" action="{{ route('payroll.approve', $run) }}"
+                      onsubmit="return confirm('Approve this payroll and issue the payslips?')">
+                    @csrf
+                    <button class="btn-primary" type="submit">Approve payroll</button>
                 </form>
             @endif
             <a class="btn-secondary" href="{{ route('payroll.index') }}">All runs</a>

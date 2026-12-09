@@ -318,6 +318,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('payroll/{payroll}/edit', [PayrollController::class, 'edit'])->name('payroll.edit');
         Route::put('payroll/{payroll}', [PayrollController::class, 'update'])->name('payroll.update');
         Route::post('payroll/{payroll}/finalise', [PayrollController::class, 'finalise'])->name('payroll.finalise');
+        Route::post('payroll/{payroll}/approve', [PayrollController::class, 'approvePayroll'])->name('payroll.approve');
         Route::get('payroll/{payroll}/print', [PayrollController::class, 'print'])->name('payroll.print');
         Route::put('payroll/{payroll}/obligations/{kind}', PayrollObligationController::class)->name('payroll.obligations.update');
     });

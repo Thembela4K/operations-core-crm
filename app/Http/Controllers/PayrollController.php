@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PayslipRequest;
+use Illuminate\Support\Facades\Mail;
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
 use App\Models\ExternalPayee;
@@ -26,7 +28,7 @@ class PayrollController extends Controller
 {
     public function index(Request $request): View
     {
-        $this->authorizeManage($request);
+        $this->authorizeView($request);
 
         return view('payroll.index', [
             'runs' => PayrollRun::query()
@@ -86,7 +88,7 @@ class PayrollController extends Controller
 
     public function show(Request $request, PayrollRun $payroll): View
     {
-        $this->authorizeManage($request);
+        $this->authorizeView($request);
 
         return view('payroll.show', [
             'run' => $payroll->load(['lines.user', 'preparer', 'obligations']),
@@ -156,36 +158,84 @@ class PayrollController extends Controller
                 return 'Review the one-off deductions in this older draft before finalising it.';
             }
 
-            $locked->update([
-                'status' => PayrollRun::STATUS_FINALISED,
-                'finalised_at' => now(),
-            ]);
-            $audit->record('payroll_finalised', $locked, "Payroll {$locked->reference} finalised.");
+            $audit->record('payroll_submitted', $locked, "Payroll {$locked->reference} submitted for approval.");
             $pdfs->get($locked, refresh: true);
 
-            // Every active employee on the run gets a payslip, but it still needs
-            // the business to approve it before it can be printed.
-            $staffIds = $locked->lines()->whereNotNull('user_id')->where('is_external', false)->pluck('user_id')->unique();
-            $activeIds = \App\Models\User::query()->whereIn('id', $staffIds)->where('is_active', true)->pluck('id');
+            $locked->update([
+                'status' => PayrollRun::STATUS_AWAITING_APPROVAL,
+                'approval_requested_at' => now(),
+            ]);
 
-            foreach ($activeIds as $staffId) {
-                \App\Models\PayslipRequest::query()->updateOrCreate(
-                    ['user_id' => $staffId, 'payroll_run_id' => $locked->id],
-                    [
-                        'status' => \App\Models\PayslipRequest::STATUS_REQUESTED,
-                        'requested_at' => now(),
-                        'decided_by' => null,
-                        'decided_at' => null,
-                        'decision_note' => null,
-                        'employee_note' => 'Generated from the finalised payroll.',
-                    ],
-                );
-            }
+            $this->notifyManagingDirectors($locked);
 
             return null;
         }, 3);
 
         return $warning ? back()->with('warning', $warning) : back()->with('success', 'Payroll finalised.');
+    }
+
+
+    /**
+     * The Managing Director approves a prepared payroll. Payslips are created at
+     * this moment, already approved because this is the final sign-off.
+     */
+    public function approvePayroll(Request $request, PayrollRun $payroll, AuditLogService $audit): RedirectResponse
+    {
+        if (! $request->user()->isManagingDirector()) {
+            abort(403, 'Only the Managing Director approves payroll.');
+        }
+
+        if (! $payroll->awaitsApproval()) {
+            return back()->with('warning', 'That payroll is not awaiting approval.');
+        }
+
+        DB::transaction(function () use ($payroll, $request, $audit): void {
+            $payroll->update([
+                'status' => PayrollRun::STATUS_FINALISED,
+                'approved_by' => $request->user()->id,
+                'approved_at' => now(),
+                'finalised_at' => now(),
+            ]);
+
+            $staffIds = $payroll->lines()->whereNotNull('user_id')->where('is_external', false)->pluck('user_id')->unique();
+            $activeIds = User::query()->whereIn('id', $staffIds)->where('is_active', true)->pluck('id');
+
+            foreach ($activeIds as $staffId) {
+                PayslipRequest::query()->updateOrCreate(
+                    ['user_id' => $staffId, 'payroll_run_id' => $payroll->id],
+                    [
+                        'status' => PayslipRequest::STATUS_APPROVED,
+                        'requested_at' => now(),
+                        'decided_by' => $request->user()->id,
+                        'decided_at' => now(),
+                        'decision_note' => 'Approved with the payroll by the Managing Director.',
+                    ],
+                );
+            }
+
+            $audit->record('payroll_approved', $payroll, "Payroll {$payroll->reference} approved by the Managing Director.");
+        });
+
+        return back()->with('success', 'Payroll approved. Payslips have been generated.');
+    }
+
+    /**
+     * Politely ask the Managing Directors to approve the run.
+     */
+    private function notifyManagingDirectors(PayrollRun $run): void
+    {
+        $directors = User::query()
+            ->where('role', User::ROLE_MANAGING_DIRECTOR)
+            ->where('is_active', true)
+            ->get();
+
+        foreach ($directors as $director) {
+            try {
+                Mail::to($director->email)->send(new \App\Mail\PayrollApprovalRequestMail($run, route('payroll.show', $run)));
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
+        }
     }
 
     public function print(Request $request, PayrollRun $payroll): View
@@ -315,6 +365,16 @@ class PayrollController extends Controller
     private function authorizeManage(Request $request): void
     {
         if (! $request->user()->canManagePayroll()) {
+            abort(403);
+        }
+    }
+
+    /**
+     * Reading payroll: the Managing Director needs the register to approve it.
+     */
+    private function authorizeView(Request $request): void
+    {
+        if (! $request->user()->canManagePayroll() && ! $request->user()->isManagingDirector()) {
             abort(403);
         }
     }

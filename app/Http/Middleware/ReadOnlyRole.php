@@ -32,6 +32,7 @@ class ReadOnlyRole
         'requisitions.in-review',
         'documents.store',
         'documents.company.store',
+        'payroll.approve',
     ];
 
     public function handle(Request $request, Closure $next): Response

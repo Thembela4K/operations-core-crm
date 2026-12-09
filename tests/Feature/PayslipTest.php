@@ -94,18 +94,17 @@ class PayslipTest extends TestCase
 
         $this->actingAs($admin)->post(route('payroll.finalise', $run))->assertRedirect();
 
+        // Submitted, not yet approved: no payslips until the Managing Director signs off.
+        $this->assertSame(PayrollRun::STATUS_AWAITING_APPROVAL, $run->fresh()->status);
+        $this->assertSame(0, PayslipRequest::query()->count());
+
+        $this->actingAs($this->managingDirector())->post(route('payroll.approve', $run))->assertRedirect();
+
         $this->assertSame(1, PayslipRequest::query()->count());
         $slip = PayslipRequest::query()->firstOrFail();
         $this->assertSame($employee->id, $slip->user_id);
-        $this->assertSame(PayslipRequest::STATUS_REQUESTED, $slip->status);
-
-        // Not printable until the business approves it.
-        $this->actingAs($employee)->get(route('payslips.print', $slip))->assertForbidden();
-
-        // Bulk approval for the run.
-        $this->actingAs($admin)->post(route('payslips.approve-all'), ['payroll_run_id' => $run->id])->assertRedirect();
-        $this->assertSame(PayslipRequest::STATUS_APPROVED, $slip->fresh()->status);
-
+        // Created already approved, because the Managing Director signed the payroll.
+        $this->assertSame(PayslipRequest::STATUS_APPROVED, $slip->status);
         $this->actingAs($employee)->get(route('payslips.print', $slip))->assertOk()->assertSee('Net pay');
     }
 
@@ -132,6 +131,18 @@ class PayslipTest extends TestCase
         $this->artisan('payslips:backfill --prune')->assertSuccessful();
         $this->assertSame(0, PayslipRequest::query()->count());
     }
+
+    private function managingDirector(): User
+    {
+        $department = Department::query()->firstOrCreate(['slug' => 'directors'], ['name' => 'Directors', 'is_active' => true]);
+
+        return User::query()->firstOrCreate(
+            ['email' => 'md.payslips@example.com'],
+            ['name' => 'Managing Director', 'password' => 'password', 'role' => User::ROLE_MANAGING_DIRECTOR,
+             'department_id' => $department->id, 'is_active' => true],
+        );
+    }
+
     private function finalisedRun(User $admin, User $employee, string $status = PayrollRun::STATUS_FINALISED): PayrollRun
     {
         $run = PayrollRun::query()->create([

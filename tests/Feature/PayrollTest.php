@@ -96,7 +96,8 @@ class PayrollTest extends TestCase
         $run = PayrollRun::query()->firstOrFail();
 
         $this->actingAs($director)->post(route('payroll.finalise', $run))->assertRedirect();
-        $this->assertSame(PayrollRun::STATUS_FINALISED, $run->fresh()->status);
+        // Submitting now waits for the Managing Director before payslips issue.
+        $this->assertSame(PayrollRun::STATUS_AWAITING_APPROVAL, $run->fresh()->status);
 
         $this->actingAs($director)->get(route('payroll.print', $run))
             ->assertOk()

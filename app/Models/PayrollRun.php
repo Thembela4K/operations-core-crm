@@ -10,9 +10,11 @@ class PayrollRun extends Model
 {
     public const STATUS_DRAFT = 'Draft';
 
+    public const STATUS_AWAITING_APPROVAL = 'Awaiting Approval';
+
     public const STATUS_FINALISED = 'Finalised';
 
-    public const STATUSES = [self::STATUS_DRAFT, self::STATUS_FINALISED];
+    public const STATUSES = [self::STATUS_DRAFT, self::STATUS_AWAITING_APPROVAL, self::STATUS_FINALISED];
 
     protected $fillable = [
         'reference',
@@ -21,6 +23,9 @@ class PayrollRun extends Model
         'notes',
         'prepared_by',
         'finalised_at',
+        'approved_by',
+        'approved_at',
+        'approval_requested_at',
         'gross_total',
         'enpf_total',
         'employer_enpf_total',
@@ -34,6 +39,8 @@ class PayrollRun extends Model
         return [
             'period_month' => 'date',
             'finalised_at' => 'datetime',
+            'approved_at' => 'datetime',
+            'approval_requested_at' => 'datetime',
             'gross_total' => 'decimal:2',
             'enpf_total' => 'decimal:2',
             'employer_enpf_total' => 'decimal:2',
@@ -60,6 +67,16 @@ class PayrollRun extends Model
             'paye' => (float) $this->paye_total,
             'enpf' => round((float) $this->enpf_total + (float) $this->employer_enpf_total, 2),
         ];
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function awaitsApproval(): bool
+    {
+        return $this->status === self::STATUS_AWAITING_APPROVAL;
     }
 
     public function preparer(): BelongsTo
