@@ -147,6 +147,48 @@ class StaffContractTest extends TestCase
             ->assertSee('Intern')
             ->assertSee('Data Collector');
     }
+
+    public function test_a_contract_can_be_renewed_from_the_day_after_it_ends(): void
+    {
+        $admin = $this->user('Admin', 'admin.renew@example.com', User::ROLE_BUSINESS_ADMIN);
+        $staff = $this->user('Officer', 'officer.renew@example.com', User::ROLE_DEPARTMENT_USER);
+
+        $contract = StaffContract::query()->create([
+            'user_id' => $staff->id, 'category' => 'Intern',
+            'started_on' => '2026-01-01', 'ends_on' => '2026-03-31',
+            'job_description' => 'GIS mapping support.', 'created_by' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)->post(route('staff-contracts.renew', $contract))->assertRedirect();
+
+        $renewal = StaffContract::query()->where('id', '!=', $contract->id)->firstOrFail();
+        $this->assertSame('2026-04-01', $renewal->started_on->toDateString());
+        // Intern term is three months.
+        $this->assertSame('2026-07-01', $renewal->ends_on->toDateString());
+        $this->assertSame('Intern', $renewal->category);
+        $this->assertSame('GIS mapping support.', $renewal->job_description);
+        $this->assertSame(2, StaffContract::query()->count());
+    }
+
+    public function test_renewing_an_expired_contract_keeps_continuity(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 9));
+
+        $admin = $this->user('Admin', 'admin.renew2@example.com', User::ROLE_BUSINESS_ADMIN);
+        $staff = $this->user('Officer', 'officer.renew2@example.com', User::ROLE_DEPARTMENT_USER);
+
+        $contract = StaffContract::query()->create([
+            'user_id' => $staff->id, 'category' => 'Trainee',
+            'started_on' => '2026-01-01', 'ends_on' => '2026-06-30', 'created_by' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)->post(route('staff-contracts.renew', $contract))->assertRedirect();
+
+        $renewal = StaffContract::query()->where('id', '!=', $contract->id)->firstOrFail();
+        // Starts the day after the old term ended, not on today's date.
+        $this->assertSame('2026-07-01', $renewal->started_on->toDateString());
+        $this->assertSame('2027-01-01', $renewal->ends_on->toDateString());
+    }
     private function user(string $name, string $email, string $role): User
     {
         $department = Department::query()->firstOrCreate(['slug' => 'mis-department'], ['name' => 'MIS Department', 'is_active' => true]);

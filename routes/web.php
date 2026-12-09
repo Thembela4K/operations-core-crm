@@ -412,6 +412,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('staff-contracts', [\App\Http\Controllers\StaffContractController::class, 'store'])->name('staff-contracts.store');
         Route::put('staff-contracts/{contract}', [\App\Http\Controllers\StaffContractController::class, 'update'])->name('staff-contracts.update');
         Route::delete('staff-contracts/{contract}', [\App\Http\Controllers\StaffContractController::class, 'destroy'])->name('staff-contracts.destroy');
+        Route::post('staff-contracts/{contract}/renew', [\App\Http\Controllers\StaffContractController::class, 'renew'])->name('staff-contracts.renew');
     });
 
     Route::middleware('module:admin')->group(function (): void {

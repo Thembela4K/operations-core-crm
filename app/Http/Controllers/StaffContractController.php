@@ -77,6 +77,35 @@ class StaffContractController extends Controller
         return back()->with('success', 'Contract removed.');
     }
 
+
+    /**
+     * Renew a contract: a new record starts the day after the current one ends
+     * (or today for an open-ended or already expired contract) and keeps the
+     * same category, description and standard term.
+     */
+    public function renew(Request $request, StaffContract $contract): RedirectResponse
+    {
+        $this->authorizeContracts($request);
+
+        // Continuity: the renewal begins the day after the previous term ends,
+        // so there is no gap in the record. An open-ended contract renews today.
+        $start = $contract->ends_on?->copy()->addDay() ?? now()->startOfDay();
+
+        $end = StaffContract::defaultEndFor($contract->category, \Carbon\CarbonImmutable::parse($start->toDateString()));
+
+        $renewal = StaffContract::query()->create([
+            'user_id' => $contract->user_id,
+            'category' => $contract->category,
+            'started_on' => $start->toDateString(),
+            'ends_on' => $end?->toDateString(),
+            'job_description' => $contract->job_description,
+            'notes' => 'Renewal of contract #'.$contract->id,
+            'created_by' => $request->user()->id,
+        ]);
+
+        return back()->with('success', 'Contract renewed from '.$renewal->started_on->format('d M Y').'.');
+    }
+
     private function authorizeContracts(Request $request): void
     {
         $user = $request->user();

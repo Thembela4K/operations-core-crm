@@ -115,6 +115,11 @@
                         </td>
                         <td class="text-right">
                             <div class="flex justify-end gap-3">
+                                <form method="POST" action="{{ route('staff-contracts.renew', $contract) }}"
+                                      onsubmit="return confirm('Renew this contract for another {{ $contract->defaultMonths() ?? 'project' }} term?')">
+                                    @csrf
+                                    <button class="link" type="submit">Renew</button>
+                                </form>
                                 <form method="POST" action="{{ route('staff-contracts.destroy', $contract) }}" onsubmit="return confirm('Remove this contract record?')">
                                     @csrf @method('DELETE')
                                     <button class="link text-rose-700" type="submit">Remove</button>
