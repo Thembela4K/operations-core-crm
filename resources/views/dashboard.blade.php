@@ -331,5 +331,25 @@
             </section>
         @endif
 
+        @if($projectScopes->isNotEmpty())
+            <section class="panel chart-panel" aria-labelledby="dashboard-scopes">
+                <div class="panel-heading">
+                    <h2 class="section-title" id="dashboard-scopes">Project parts to quote</h2>
+                    <span>{{ $projectScopes->count() }} open</span>
+                </div>
+                <ul class="mt-3 space-y-2 text-sm">
+                    @foreach($projectScopes as $scope)
+                        <li class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-2">
+                            <span class="min-w-0">
+                                <strong class="block truncate">{{ $scope->title }}</strong>
+                                <small class="text-xs text-neutral-500">{{ $scope->project?->title }}@if($scope->due_date) · due {{ $scope->due_date->format('d M') }}@endif</small>
+                            </span>
+                            <a class="link shrink-0" href="{{ route('sales-quotations.create', ['scope' => $scope->id]) }}">Quote it</a>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
     </div>
 @endsection

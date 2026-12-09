@@ -78,8 +78,30 @@
         </div>
         <p class="page-subtitle">Split the project into parts — each department quotes its own.</p>
 
+        @php
+            $quotedTotal = $project->scopes->sum(fn ($scope) => (float) ($scope->quotation->total ?? 0));
+            $quotedCount = $project->scopes->where('status', \App\Models\ProjectScope::STATUS_QUOTED)->count();
+        @endphp
+        <dl class="mt-4 grid gap-4 sm:grid-cols-3">
+            <div class="metric-card">
+                <span>Combined quoted</span>
+                <strong>E{{ number_format($quotedTotal, 2) }}</strong>
+                <p class="metric-foot">Across {{ $quotedCount }} of {{ $project->scopes->count() }} parts</p>
+            </div>
+            <div class="metric-card">
+                <span>Awaiting quotation</span>
+                <strong>{{ $project->scopes->count() - $quotedCount }}</strong>
+                <p class="metric-foot">Departments still to respond</p>
+            </div>
+            <div class="metric-card">
+                <span>Parts assigned</span>
+                <strong>{{ $project->scopes->count() }}</strong>
+                <p class="metric-foot">Departments on this project</p>
+            </div>
+        </dl>
+
         <table class="data-table mt-4">
-            <thead><tr><th>Part</th><th>Department</th><th>Due</th><th>Status</th><th>Quotation</th><th></th></tr></thead>
+            <thead><tr><th>Part</th><th>Department</th><th>Due</th><th>Status</th><th>Quotation</th><th class="text-right">Quoted</th><th></th></tr></thead>
             <tbody>
                 @forelse($project->scopes as $scope)
                     <tr>
@@ -96,6 +118,7 @@
                                 <a class="link" href="{{ route('sales-quotations.create', ['scope' => $scope->id]) }}">Create quotation</a>
                             @endif
                         </td>
+                        <td class="text-right tabular-nums">{{ $scope->quotation ? 'E'.number_format((float) $scope->quotation->total, 2) : '—' }}</td>
                         <td class="text-right">
                             @if(auth()->user()->isBusinessAdmin() || auth()->user()->hasRole(\App\Models\User::ROLE_DIRECTOR))
                                 <form method="POST" action="{{ route('project-scopes.destroy', $scope) }}" onsubmit="return confirm('Remove this scope?')">
@@ -106,7 +129,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6"><p class="empty">No department parts yet.</p></td></tr>
+                    <tr><td colspan="7"><p class="empty">No department parts yet.</p></td></tr>
                 @endforelse
             </tbody>
         </table>

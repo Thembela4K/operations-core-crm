@@ -128,6 +128,13 @@ class DashboardAnalyticsService
             'receivables' => $receivables,
             'actions' => array_slice($actions, 0, 6),
             'departmentDonut' => $this->departmentDonut($departmentWorkload),
+            'projectScopes' => \App\Models\ProjectScope::query()
+                ->with(['project', 'quotation'])
+                ->when(! $user->seesAllDepartments(), fn ($q) => $q->where('department_id', $user->department_id))
+                ->where('status', '!=', \App\Models\ProjectScope::STATUS_QUOTED)
+                ->orderBy('due_date')
+                ->limit(5)
+                ->get(),
             'performanceSnapshot' => $this->performanceSnapshot($user, $today),
             'taskDeadlines' => $this->taskDeadlines($items),
             'deadlineCounts' => [

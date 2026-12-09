@@ -70,6 +70,41 @@ class ProjectScopeTest extends TestCase
         $this->assertNotNull($scope->sales_quotation_id);
     }
 
+
+    public function test_a_department_user_sees_their_open_parts_and_the_admin_sees_the_total(): void
+    {
+        $admin = $this->user('Admin', 'admin.dash@example.com', User::ROLE_BUSINESS_ADMIN);
+        $department = Department::query()->create(['name' => 'MIS Department', 'slug' => 'mis-dash', 'is_active' => true]);
+        $officer = User::query()->create([
+            'name' => 'Officer', 'email' => 'officer.dash@example.com', 'password' => 'password',
+            'role' => User::ROLE_DEPARTMENT_USER, 'level' => User::LEVEL_OFFICER,
+            'department_id' => $department->id, 'is_active' => true,
+        ]);
+
+        $project = Project::query()->create([
+            'title' => 'City portal', 'name' => 'City portal', 'user_id' => $admin->id,
+            'status' => 'Active', 'progress_percent' => 0, 'created_by' => $admin->id,
+        ]);
+
+        $scope = ProjectScope::query()->create([
+            'project_id' => $project->id, 'department_id' => $department->id,
+            'title' => 'Content migration', 'status' => 'Pending', 'created_by' => $admin->id,
+        ]);
+
+        // The department user is prompted on their own dashboard.
+        $this->actingAs($officer)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Project parts to quote')
+            ->assertSee('Content migration');
+
+        // The admin's project page consolidates the parts.
+        $this->actingAs($admin)->get(route('projects.show', $project))
+            ->assertOk()
+            ->assertSee('Combined quoted')
+            ->assertSee('Awaiting quotation');
+
+        $this->assertNull($scope->fresh()->sales_quotation_id);
+    }
     private function user(string $name, string $email, string $role): User
     {
         $department = Department::query()->firstOrCreate(['slug' => 'admin-reception'], ['name' => 'Admin (Reception)', 'is_active' => true]);
