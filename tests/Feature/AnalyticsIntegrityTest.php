@@ -102,15 +102,19 @@ class AnalyticsIntegrityTest extends TestCase
 
         $data = app(\App\Services\AnalyticsService::class)->finance($director, CarbonImmutable::parse('2026-11-01'), CarbonImmutable::parse('2026-11-30'));
 
-        $this->assertSame(900.0, round(collect($data['points'])->sum('debtors'), 2));
-        $this->assertSame(400.0, round(collect($data['points'])->sum('creditors'), 2));
-        $this->assertSame(250.0, round(collect($data['points'])->sum('spent'), 2));
+        $this->assertSame(900.0, round(collect($data['monthly'])->sum('debtors'), 2));
+        $this->assertSame(400.0, round(collect($data['monthly'])->sum('creditors'), 2));
+        $this->assertSame(250.0, round(collect($data['monthly'])->sum('spent'), 2));
+
+        // One month in range: the ledger is a month-end snapshot, not a line.
+        $this->assertFalse($data['chartMonthly']);
+        $this->assertSame(900.0, $data['ledgerSnapshot']['debtors']);
 
         // Without ledger access the two register series are simply absent.
         $admin = $this->user('Admin', 'admin.chart@example.com', User::ROLE_BUSINESS_ADMIN);
         $scoped = app(\App\Services\AnalyticsService::class)->finance($admin, CarbonImmutable::parse('2026-11-01'), CarbonImmutable::parse('2026-11-30'));
-        $this->assertNull($scoped['points'][0]['debtors']);
-        $this->assertNull($scoped['points'][0]['creditors']);
+        $this->assertNull($scoped['monthly'][0]['debtors']);
+        $this->assertNull($scoped['monthly'][0]['creditors']);
     }
     private function user(string $name, string $email, string $role): User
     {

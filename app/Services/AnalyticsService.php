@@ -91,6 +91,31 @@ class AnalyticsService
             ->whereDate('issue_date', '<=', $b->subDay()->toDateString())
             ->sum('total'), 2);
 
+        // Debtors and creditors are entered at month end, so they are a monthly
+        // position, not a daily flow. The chart uses monthly buckets whenever the
+        // range spans more than one month; within a single month the ledger is
+        // shown as a month-end snapshot instead of a fake daily line.
+        $spansMonths = $start->startOfMonth()->lt($end->subDay()->startOfMonth());
+        $ledgerAccess = $user->canManageLedger();
+
+        $monthly = [];
+        $monthCursor = $start->startOfMonth();
+
+        while ($monthCursor->lt($end)) {
+            $monthEnd = $monthCursor->endOfMonth()->startOfDay();
+            $bucketEnd = $monthEnd->gte($end->subDay()) ? $end : $monthEnd->addDay();
+
+            $monthly[] = [
+                'label' => $monthCursor->format('M Y'),
+                'collected' => $collected($monthCursor, $bucketEnd),
+                'spent' => $spent($monthCursor, $bucketEnd),
+                'debtors' => $ledgerAccess ? $ledger('debtor', $monthCursor, $bucketEnd) : null,
+                'creditors' => $ledgerAccess ? $ledger('creditor', $monthCursor, $bucketEnd) : null,
+            ];
+
+            $monthCursor = $monthCursor->addMonth();
+        }
+
         // Daily points for the hero chart: payments by payment date, expenses by expense date.
         $points = [];
         $cursor = $start;
@@ -107,11 +132,21 @@ class AnalyticsService
                 'label' => $this->window($cursor, $next),
                 'collected' => $collected($cursor, $next),
                 'spent' => $spent($cursor, $next),
-                'debtors' => $user->canManageLedger() ? $ledger('debtor', $cursor, $next) : null,
-                'creditors' => $user->canManageLedger() ? $ledger('creditor', $cursor, $next) : null,
+                'debtors' => null,
+                'creditors' => null,
             ];
             $cursor = $next;
         }
+
+        // The month-end position shown when the range sits inside one month.
+        $snapshotMonthEnd = $end->subDay()->endOfMonth()->startOfDay();
+        $ledgerSnapshot = [
+            'as_at' => $snapshotMonthEnd,
+            'debtors' => $ledgerAccess ? round((float) LedgerEntry::query()->where('type', 'debtor')
+                ->whereDate('entry_date', '<=', $snapshotMonthEnd->toDateString())->sum('balance'), 2) : null,
+            'creditors' => $ledgerAccess ? round((float) LedgerEntry::query()->where('type', 'creditor')
+                ->whereDate('entry_date', '<=', $snapshotMonthEnd->toDateString())->sum('balance'), 2) : null,
+        ];
 
         // Receivables as of today: open invoices only, aged on the due date.
         $open = $this->billed($user)
@@ -178,6 +213,9 @@ class AnalyticsService
             'range' => $this->window($start, $end),
             'previousRange' => $this->window($previousStart, $start),
             'points' => $points,
+            'monthly' => $monthly,
+            'chartMonthly' => $spansMonths && $ledgerAccess,
+            'ledgerSnapshot' => $ledgerSnapshot,
             'totals' => $wealth + [
                 'difference' => round($wealth['collected'] - $wealth['spent'], 2),
                 'outstanding' => round((float) $open->sum('balance_due') + (float) $undated->sum('balance_due'), 2),

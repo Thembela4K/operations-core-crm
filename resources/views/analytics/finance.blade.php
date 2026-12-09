@@ -23,25 +23,43 @@
                     <h2 class="section-title">{{ auth()->user()->canManageLedger() ? 'Debtors, creditors and expenses' : 'Cash collected vs expenses' }}</h2>
                     <span title="{{ $data['range'] }} · previous {{ $data['previousRange'] }}">{{ $data['range'] }}</span>
                 </div>
-                @php
-                    $ledgerVisible = auth()->user()->canManageLedger();
-                    $chartSeries = [];
-                    if ($ledgerVisible) {
-                        $chartSeries[] = ['label' => 'Debtors', 'color' => 'blue', 'values' => collect($data['points'])->pluck('debtors')->all()];
-                        $chartSeries[] = ['label' => 'Creditors', 'color' => 'orange', 'values' => collect($data['points'])->pluck('creditors')->all()];
-                    } else {
-                        $chartSeries[] = ['label' => 'Cash collected', 'color' => 'blue', 'values' => collect($data['points'])->pluck('collected')->all()];
-                    }
-                    $chartSeries[] = ['label' => 'Expenses', 'color' => 'green', 'values' => collect($data['points'])->pluck('spent')->all()];
-                @endphp
-                @include('analytics.partials.line-chart', [
-                    'title' => 'Debtors, creditors and expenses',
-                    'labels' => collect($data['points'])->pluck('label')->all(),
-                    'series' => $chartSeries,
-                ])
-                <p class="analytics-note">
-                    Debtors and creditors from the ledger register by entry date; expenses by expense date. Each series is a separate measure and is not netted against the others.
-                </p>
+                @if($data['chartMonthly'])
+                    @include('analytics.partials.line-chart', [
+                        'title' => 'Month-end debtors, creditors and expenses',
+                        'labels' => collect($data['monthly'])->pluck('label')->all(),
+                        'series' => [
+                            ['label' => 'Debtors', 'color' => 'blue', 'values' => collect($data['monthly'])->pluck('debtors')->all()],
+                            ['label' => 'Creditors', 'color' => 'orange', 'values' => collect($data['monthly'])->pluck('creditors')->all()],
+                            ['label' => 'Expenses', 'color' => 'green', 'values' => collect($data['monthly'])->pluck('spent')->all()],
+                        ],
+                    ])
+                    <p class="analytics-note">
+                        Debtors and creditors are entered at month end, so each monthly point is that month's position from the ledger register. Expenses are by expense date and are a flow, not a position — the series are not netted against each other.
+                    </p>
+                @else
+                    @include('analytics.partials.line-chart', [
+                        'title' => 'Expenses by interval',
+                        'labels' => collect($data['points'])->pluck('label')->all(),
+                        'series' => [
+                            ['label' => 'Expenses', 'color' => 'green', 'values' => collect($data['points'])->pluck('spent')->all()],
+                        ],
+                    ])
+                    @if(auth()->user()->canManageLedger())
+                        <dl class="analytics-snapshot">
+                            <div>
+                                <dt>Debtors at {{ $data['ledgerSnapshot']['as_at']->format('d M Y') }}</dt>
+                                <dd>E{{ number_format((float) $data['ledgerSnapshot']['debtors'], 2) }}</dd>
+                            </div>
+                            <div>
+                                <dt>Creditors at {{ $data['ledgerSnapshot']['as_at']->format('d M Y') }}</dt>
+                                <dd>E{{ number_format((float) $data['ledgerSnapshot']['creditors'], 2) }}</dd>
+                            </div>
+                        </dl>
+                    @endif
+                    <p class="analytics-note">
+                        Debtors and creditors are entered at month end, so they are shown as that month's position rather than a daily line. Expenses are by expense date.
+                    </p>
+                @endif
             </section>
 
             <aside class="panel analytics-panel">

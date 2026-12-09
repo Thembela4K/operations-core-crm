@@ -2102,3 +2102,9 @@
 .analytics-dot--green { fill: #16a34a; }
 .analytics-key--orange { background: #d97706; }
 [data-theme='dark'] .analytics-chart__yaxis { color: #93a3ba; }
+
+.analytics-snapshot { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); margin-top: 14px; }
+.analytics-snapshot dt { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; }
+.analytics-snapshot dd { font-size: 1.25rem; font-weight: 650; font-variant-numeric: tabular-nums; color: #0f172a; }
+[data-theme='dark'] .analytics-snapshot dd { color: #f2f6fc; }
+[data-theme='dark'] .analytics-snapshot dt { color: #93a3ba; }
