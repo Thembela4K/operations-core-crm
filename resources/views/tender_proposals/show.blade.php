@@ -207,6 +207,39 @@
             </ul>
         </section>
 
+
+        <section class="panel">
+            <div class="panel-heading">
+                <h2 class="section-title">Payments</h2>
+                <a class="link text-sm" href="{{ route('invoices.create', ['source' => 'tender', 'source_id' => $tenderProposal->id]) }}">Bill a segment</a>
+            </div>
+            @php
+                $billed = (float) $tenderProposal->invoices->sum('total');
+                $paid = (float) $tenderProposal->invoices->sum('amount_paid');
+                $budget = (float) ($tenderProposal->budget ?? 0);
+            @endphp
+            <dl class="mt-4 grid grid-cols-2 gap-3 text-sm">
+                <div><dt class="label">Contract value</dt><dd class="font-semibold">E{{ number_format($budget, 2) }}</dd></div>
+                <div><dt class="label">Invoiced</dt><dd class="font-semibold">E{{ number_format($billed, 2) }}</dd></div>
+                <div><dt class="label">Paid</dt><dd class="font-semibold text-emerald-700">E{{ number_format($paid, 2) }}</dd></div>
+                <div><dt class="label">Outstanding</dt><dd class="font-semibold {{ $billed - $paid > 0 ? 'text-rose-700' : '' }}">E{{ number_format(max(0, $billed - $paid), 2) }}</dd></div>
+            </dl>
+            <p class="mt-2 text-xs text-neutral-500">
+                {{ $budget > 0 ? number_format(min(100, $billed / $budget * 100), 1) : 0 }}% of the contract billed.
+            </p>
+            <ul class="mt-3 space-y-1 text-sm">
+                @forelse($tenderProposal->invoices as $invoice)
+                    <li class="flex justify-between gap-2">
+                        <a class="link" href="{{ route('invoices.show', $invoice) }}">{{ $invoice->invoice_number }}</a>
+                        <span class="text-xs text-neutral-500">{{ $invoice->segment_label ?? '—' }}</span>
+                        <strong class="tabular-nums">E{{ number_format((float) $invoice->total, 2) }}</strong>
+                    </li>
+                @empty
+                    <li class="text-neutral-500">Nothing billed against this tender yet.</li>
+                @endforelse
+            </ul>
+        </section>
+
         <section class="panel">
             <h2 class="section-title">Submit Response</h2>
             @if($assignmentForUser)

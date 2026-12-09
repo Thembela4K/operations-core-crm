@@ -9,9 +9,44 @@
         $extra = old('po_number') || old('ship_to') || old('ship_date') || old('ship_via')
             || $errors->hasAny(['po_number', 'ship_to', 'ship_date', 'ship_via', 'department_id']);
     @endphp
+    <section class="panel mb-4">
+        <form method="GET" action="{{ route('invoices.create') }}" class="flex flex-wrap items-end gap-3">
+            <label class="w-52">
+                <span class="label">Invoice source</span>
+                <select class="input" name="source" onchange="this.form.submit()">
+                    @foreach(['custom' => 'Custom invoice', 'quotation' => 'From a quotation', 'job_card' => 'From a job card', 'tender' => 'From a tender'] as $value => $label)
+                        <option value="{{ $value }}" @selected($source === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </label>
+
+            @if($source !== 'custom')
+                <label class="min-w-64">
+                    <span class="label">{{ $source === 'tender' ? 'Tender' : ($source === 'quotation' ? 'Quotation' : 'Job card') }}</span>
+                    <select class="input" name="source_id">
+                        <option value="">Choose…</option>
+                        @foreach(($sourceOptions[$source] ?? collect()) as $option)
+                            <option value="{{ $option->id }}" @selected($sourceId === $option->id)>
+                                {{ $source === 'tender' ? $option->title.' — E'.number_format((float) $option->budget, 2) : ($option->quotation_number ?? $option->job_card_number) }}
+                            </option>
+                        @endforeach
+                    </select>
+                </label>
+                <button class="btn-secondary" type="submit">Pull details</button>
+            @endif
+        </form>
+    </section>
+
     <form class="invoice-editor" method="POST" action="{{ route('invoices.store') }}" data-invoice-editor>
         @csrf
         <input type="hidden" name="status" value="{{ \App\Models\Invoice::STATUS_DRAFT }}">
+        <input type="hidden" name="source_type" value="{{ $invoice->source_type ?? 'custom' }}">
+        <input type="hidden" name="sales_quotation_id" value="{{ $invoice->sales_quotation_id }}">
+        <input type="hidden" name="job_card_id" value="{{ $invoice->job_card_id }}">
+        <input type="hidden" name="tender_proposal_id" value="{{ $invoice->tender_proposal_id }}">
+        @if($invoice->tender_proposal_id)
+            <input type="hidden" name="segment_label" value="{{ old('segment_label') }}">
+        @endif
         <header class="invoice-editor__header">
             <div>
                 <a class="invoice-editor__back" href="{{ route('invoices.index') }}">← Invoices</a>
@@ -97,7 +132,7 @@
             </details>
         </section>
 
-        @include('finance.editor-lines')
+        @include('finance.editor-lines', ['editorItems' => $prefillItems])
 
         <footer class="invoice-editor__actions">
             <a class="btn-secondary" href="{{ route('invoices.index') }}">Cancel</a>

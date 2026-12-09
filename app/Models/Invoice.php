@@ -47,6 +47,10 @@ class Invoice extends Model
 
     protected $fillable = [
         'client_id',
+        'source_type',
+        'tender_proposal_id',
+        'segment_percentage',
+        'segment_label',
         'sales_quotation_id',
         'job_card_id',
         'department_id',
@@ -142,6 +146,11 @@ class Invoice extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function tender(): BelongsTo
+    {
+        return $this->belongsTo(TenderProposal::class, 'tender_proposal_id');
     }
 
     public function items(): HasMany

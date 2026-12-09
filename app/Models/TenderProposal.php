@@ -96,6 +96,11 @@ class TenderProposal extends Model
         return $this->morphMany(Document::class, 'documentable');
     }
 
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class, 'tender_proposal_id');
+    }
+
     public function shares(): HasMany
     {
         return $this->hasMany(TenderShare::class)->latest('shared_at');

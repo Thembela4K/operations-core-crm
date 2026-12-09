@@ -6,6 +6,9 @@ use App\Models\CatalogItem;
 use App\Models\Client;
 use App\Models\Department;
 use App\Models\Invoice;
+use App\Models\TenderProposal;
+use App\Models\JobCard;
+use App\Models\SalesQuotation;
 use App\Models\Payment;
 use App\Services\AccountingService;
 use App\Services\FinanceCalculatorService;
@@ -51,14 +54,34 @@ class InvoiceController extends Controller
     {
         abort_unless($request->user()->canCreateInvoices(), 403);
 
+        $source = (string) $request->query('source', 'custom');
+        $sourceId = $request->integer('source_id');
+        $prefill = $this->sourcePrefill($source, $sourceId);
+
+        $invoice = new Invoice([
+            'status' => Invoice::STATUS_DRAFT,
+            'department_id' => $prefill['department_id'] ?? $request->user()->department_id,
+            'issue_date' => now(),
+            'due_date' => now()->addDays(30),
+            'client_id' => $prefill['client_id'] ?? null,
+            'source_type' => in_array($source, ['quotation', 'job_card', 'tender'], true) ? $source : 'custom',
+            'sales_quotation_id' => $prefill['sales_quotation_id'] ?? null,
+            'job_card_id' => $prefill['job_card_id'] ?? null,
+            'tender_proposal_id' => $prefill['tender_proposal_id'] ?? null,
+        ]);
+        $invoice->setRelation('items', collect());
+
         return view('invoices.create', [
             'nextInvoiceNumber' => $numbers->invoiceNumber(),
-            'invoice' => new Invoice([
-                'status' => Invoice::STATUS_DRAFT,
-                'department_id' => $request->user()->department_id,
-                'issue_date' => now(),
-                'due_date' => now()->addDays(30),
-            ]),
+            'invoice' => $invoice,
+            'source' => $source,
+            'sourceId' => $sourceId,
+            'prefillItems' => $prefill['items'] ?? [],
+            'sourceOptions' => [
+                'quotation' => SalesQuotation::query()->visibleTo($request->user())->latest()->limit(50)->get(['id', 'quotation_number']),
+                'job_card' => JobCard::query()->latest()->limit(50)->get(['id', 'job_card_number']),
+                'tender' => TenderProposal::query()->visibleTo($request->user())->latest()->limit(50)->get(['id', 'title', 'budget']),
+            ],
             'clients' => Client::query()->where('is_active', true)->orderBy('name')->get(),
             'departments' => Department::query()->where('is_active', true)->when($request->user()->isItOfficer(), fn ($query) => $query->whereKey($request->user()->department_id))->orderBy('name')->get(),
             'catalogItems' => CatalogItem::query()->visibleTo($request->user())->where('is_active', true)->with('department')->orderBy('name')->get(),
@@ -98,6 +121,26 @@ class InvoiceController extends Controller
 
         $data = $this->validated($request);
         $items = $this->validatedItems($request);
+
+        // A tender invoice bills one segment of the contract value.
+        if (($data['source_type'] ?? null) === 'tender' && ! empty($data['tender_proposal_id'])) {
+            $tender = TenderProposal::query()->findOrFail($data['tender_proposal_id']);
+            $percentage = (float) ($data['segment_percentage'] ?? 0);
+
+            if ($percentage > 0) {
+                $base = (float) ($tender->budget ?? 0);
+                $items = [[
+                    'description' => 'Tender milestone — '.rtrim(rtrim(number_format($percentage, 2, '.', ''), '0'), '.').'% of '.$tender->title,
+                    'quantity' => 1,
+                    'unit_price' => round($base * $percentage / 100, 2),
+                    'discount_amount' => 0,
+                    'taxable' => true,
+                ]];
+                $data['segment_label'] = $data['segment_label'] ?? $percentage.'% milestone';
+            }
+        }
+
+        $data['source_type'] = $data['source_type'] ?? 'custom';
 
         $data['created_by'] = $request->user()->id;
         $manualNumber = $data['invoice_number'] ?? null;
@@ -262,6 +305,10 @@ class InvoiceController extends Controller
             'ship_via' => ['nullable', 'string', 'max:60'],
             'customer_message' => ['nullable', 'string'],
             'notes' => ['nullable', 'string'],
+            'source_type' => ['nullable', 'in:custom,quotation,job_card,tender'],
+            'tender_proposal_id' => ['nullable', 'exists:tender_proposals,id'],
+            'segment_percentage' => ['nullable', 'numeric', 'min:0.01', 'max:100'],
+            'segment_label' => ['nullable', 'string', 'max:120'],
         ]);
 
         if ($actor->isItOfficer()) {
@@ -305,4 +352,70 @@ class InvoiceController extends Controller
     {
         abort_unless($invoice->canBeViewedBy($request->user()), 403);
     }
+
+    /**
+     * Pull the customer, department and lines from the chosen source record.
+     *
+     * @return array<string, mixed>
+     */
+    private function sourcePrefill(string $source, int $id): array
+    {
+        if ($id <= 0) {
+            return [];
+        }
+
+        if ($source === 'quotation') {
+            $quotation = SalesQuotation::query()->with('items', 'client')->find($id);
+
+            if (! $quotation) {
+                return [];
+            }
+
+            return [
+                'client_id' => $quotation->client_id,
+                'department_id' => $quotation->department_id,
+                'sales_quotation_id' => $quotation->id,
+                'items' => $quotation->items->map(fn ($item): array => [
+                    'catalog_item_id' => $item->catalog_item_id ?? null,
+                    'description' => $item->description,
+                    'quantity' => $item->quantity,
+                    'unit_price' => $item->unit_price,
+                    'discount_amount' => $item->discount_amount ?? 0,
+                    'taxable' => $item->taxable ?? true,
+                ])->all(),
+            ];
+        }
+
+        if ($source === 'job_card') {
+            $jobCard = JobCard::query()->with('salesQuotation.items', 'client')->find($id);
+
+            if (! $jobCard) {
+                return [];
+            }
+
+            return [
+                'client_id' => $jobCard->client_id,
+                'department_id' => $jobCard->department_id,
+                'job_card_id' => $jobCard->id,
+                'sales_quotation_id' => $jobCard->sales_quotation_id,
+                'items' => $jobCard->salesQuotation?->items->map(fn ($item): array => [
+                    'catalog_item_id' => $item->catalog_item_id ?? null,
+                    'description' => $item->description,
+                    'quantity' => $item->quantity,
+                    'unit_price' => $item->unit_price,
+                    'discount_amount' => $item->discount_amount ?? 0,
+                    'taxable' => $item->taxable ?? true,
+                ])->all() ?? [],
+            ];
+        }
+
+        if ($source === 'tender') {
+            $tender = TenderProposal::query()->find($id);
+
+            return $tender ? ['tender_proposal_id' => $tender->id] : [];
+        }
+
+        return [];
+    }
+
 }
