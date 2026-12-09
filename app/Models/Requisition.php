@@ -39,6 +39,7 @@ class Requisition extends Model
         'Office',
         'Hardware',
         'Software',
+        'Equipment',
         'Travel',
         'Client Work',
         'Tender Support',
