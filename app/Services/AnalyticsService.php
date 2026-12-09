@@ -85,7 +85,12 @@ class AnalyticsService
         $step = max(1, (int) ceil($days / 12));
 
         while ($cursor->lt($end)) {
+            // The last interval must stop at the filter end, or the chart
+            // disagrees with the totals above it.
             $next = $cursor->addDays($step);
+            if ($next->gt($end)) {
+                $next = $end;
+            }
             $points[] = [
                 'label' => $this->window($cursor, $next),
                 'collected' => $collected($cursor, $next),
@@ -115,11 +120,36 @@ class AnalyticsService
         $manualDebtors = LedgerEntry::query()->where('type', 'debtor')
             ->where('balance', '>', 0)->orderBy('due_date')->get();
 
-        $creditors = LedgerEntry::query()->where('type', 'creditor')
-            ->where('balance', '>', 0)->orderBy('due_date')->limit(8)->get();
+        $creditors = $user->canManageLedger()
+            ? LedgerEntry::query()->where('type', 'creditor')->where('balance', '>', 0)->orderBy('due_date')->limit(8)->get()
+            : collect();
 
-        $payroll = PayrollRun::query()->where('status', PayrollRun::STATUS_FINALISED)
-            ->latest('period_month')->first();
+        // Payroll obligations only for those allowed to manage payroll, and only
+        // the unpaid ones — a settled PAYE/ENPF is not an obligation any more.
+        $payroll = null;
+
+        if ($user->canManagePayroll()) {
+            $run = PayrollRun::query()->where('status', PayrollRun::STATUS_FINALISED)
+                ->with('obligations')->latest('period_month')->first();
+
+            if ($run) {
+                $amounts = $run->obligationAmounts();
+                $unsettled = $run->obligations
+                    ->filter(fn ($obligation) => in_array($obligation->kind, ['paye', 'enpf'], true) && $obligation->settled_on === null)
+                    ->keyBy('kind');
+
+                $payroll = [
+                    'period' => $run->monthLabel(),
+                    'reference' => $run->reference,
+                    'paye' => $amounts['paye'],
+                    'enpf' => $amounts['enpf'],
+                    'paye_open' => $unsettled->has('paye') ? $amounts['paye'] : 0.0,
+                    'enpf_open' => $unsettled->has('enpf') ? $amounts['enpf'] : 0.0,
+                    'paye_settled' => ! $unsettled->has('paye'),
+                    'enpf_settled' => ! $unsettled->has('enpf'),
+                ];
+            }
+        }
 
         $wealth = [
             'collected' => $collected($start, $end),
@@ -179,6 +209,9 @@ class AnalyticsService
         $cursor = $start;
         while ($cursor->lt($end)) {
             $next = $cursor->addDays(7);
+            if ($next->gt($end)) {
+                $next = $end;
+            }
             $weeks[] = [
                 'label' => $this->window($cursor, $next),
                 'created' => (clone $tasks)->whereBetween('created_at', [$cursor, $next])->count(),

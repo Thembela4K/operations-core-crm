@@ -37,9 +37,12 @@
             <aside class="panel analytics-panel">
                 <div class="panel-heading">
                     <h2 class="section-title">Obligations</h2>
-                    <a class="link text-sm" href="{{ route('ledger.index') }}">Register</a>
+                    @if(auth()->user()->canManageLedger())
+                        <a class="link text-sm" href="{{ route('ledger.index') }}">Register</a>
+                    @endif
                 </div>
 
+                @if(auth()->user()->canManageLedger())
                 <h3 class="analytics-subhead">Creditors</h3>
                 <ul class="analytics-list">
                     @forelse($data['creditors'] as $entry)
@@ -54,16 +57,37 @@
                         <li class="analytics-empty">No outstanding creditors.</li>
                     @endforelse
                 </ul>
+                @endif
 
-                <h3 class="analytics-subhead">Finalised payroll obligations</h3>
-                @if($data['payroll'])
-                    <ul class="analytics-list">
-                        <li><span>PAYE</span><span class="tabular-nums">E{{ number_format((float) $data['payroll']->total_paye, 2) }}</span></li>
-                        <li><span>ENPF</span><span class="tabular-nums">E{{ number_format((float) $data['payroll']->total_enpf, 2) }}</span></li>
-                    </ul>
-                    <p class="analytics-note">{{ $data['payroll']->period_month?->format('F Y') }} · aggregated, no individual salaries.</p>
-                @else
-                    <p class="analytics-empty">No finalised payroll run yet.</p>
+                @if(auth()->user()->canManagePayroll())
+                    <h3 class="analytics-subhead">Finalised payroll obligations</h3>
+                    @if($data['payroll'])
+                        <ul class="analytics-list">
+                            <li>
+                                <span>PAYE</span>
+                                <span class="tabular-nums">
+                                    @if($data['payroll']['paye_settled'])
+                                        <span class="analytics-settled">Settled</span>
+                                    @else
+                                        E{{ number_format($data['payroll']['paye_open'], 2) }}
+                                    @endif
+                                </span>
+                            </li>
+                            <li>
+                                <span>ENPF</span>
+                                <span class="tabular-nums">
+                                    @if($data['payroll']['enpf_settled'])
+                                        <span class="analytics-settled">Settled</span>
+                                    @else
+                                        E{{ number_format($data['payroll']['enpf_open'], 2) }}
+                                    @endif
+                                </span>
+                            </li>
+                        </ul>
+                        <p class="analytics-note">{{ $data['payroll']['period'] }} · aggregated, no individual salaries.</p>
+                    @else
+                        <p class="analytics-empty">No finalised payroll run yet.</p>
+                    @endif
                 @endif
             </aside>
         </div>
