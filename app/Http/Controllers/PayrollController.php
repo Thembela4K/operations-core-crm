@@ -144,7 +144,7 @@ class PayrollController extends Controller
     {
         $this->authorizeManage($request);
 
-        $warning = DB::transaction(function () use ($payroll, $audit, $pdfs): ?string {
+        $warning = DB::transaction(function () use ($payroll, $audit, $pdfs, $request): ?string {
             $locked = PayrollRun::query()->lockForUpdate()->findOrFail($payroll->id);
             if (! $locked->isDraft()) {
                 return 'That payroll is already finalised.';
@@ -162,6 +162,24 @@ class PayrollController extends Controller
             ]);
             $audit->record('payroll_finalised', $locked, "Payroll {$locked->reference} finalised.");
             $pdfs->get($locked, refresh: true);
+
+            // Every active employee on the run gets a payslip straight away, already
+            // approved because the payroll itself has been signed off.
+            $staffIds = $locked->lines()->whereNotNull('user_id')->where('is_external', false)->pluck('user_id')->unique();
+            $activeIds = \App\Models\User::query()->whereIn('id', $staffIds)->where('is_active', true)->pluck('id');
+
+            foreach ($activeIds as $staffId) {
+                \App\Models\PayslipRequest::query()->updateOrCreate(
+                    ['user_id' => $staffId, 'payroll_run_id' => $locked->id],
+                    [
+                        'status' => \App\Models\PayslipRequest::STATUS_APPROVED,
+                        'requested_at' => now(),
+                        'decided_by' => $request->user()->id,
+                        'decided_at' => now(),
+                        'decision_note' => 'Generated when the payroll was finalised.',
+                    ],
+                );
+            }
 
             return null;
         }, 3);

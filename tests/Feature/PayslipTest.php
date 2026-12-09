@@ -68,6 +68,40 @@ class PayslipTest extends TestCase
         $this->assertSame(0, PayslipRequest::query()->count());
     }
 
+
+    public function test_finalising_a_payroll_generates_approved_payslips_for_active_employees(): void
+    {
+        // Payroll management is director-only, so the director finalises the run.
+        $admin = $this->user('Director', 'director.auto@example.com', User::ROLE_DIRECTOR);
+        $employee = $this->user('Officer', 'officer.auto@example.com', User::ROLE_DEPARTMENT_USER);
+        $inactive = $this->user('Gone', 'gone.auto@example.com', User::ROLE_DEPARTMENT_USER);
+        $inactive->update(['is_active' => false]);
+
+        $run = PayrollRun::query()->create([
+            'reference' => 'PAY-AUTO-1', 'period_month' => '2026-12-01', 'status' => PayrollRun::STATUS_DRAFT,
+            'prepared_by' => $admin->id, 'gross_total' => 10000, 'enpf_total' => 200,
+            'employer_enpf_total' => 200, 'paye_total' => 1000, 'deductions_total' => 0, 'net_total' => 9000,
+        ]);
+
+        foreach ([$employee, $inactive] as $person) {
+            PayrollLine::query()->create([
+                'payroll_run_id' => $run->id, 'user_id' => $person->id,
+                'employee_name' => $person->name, 'job_title' => 'Officer',
+                'gross' => 5000, 'enpf' => 100, 'employer_enpf' => 100, 'taxable' => 4900,
+                'paye' => 500, 'other_deductions' => 0, 'net' => 4500, 'position' => 1,
+            ]);
+        }
+
+        $this->actingAs($admin)->post(route('payroll.finalise', $run))->assertRedirect();
+
+        $this->assertSame(1, PayslipRequest::query()->count());
+        $slip = PayslipRequest::query()->firstOrFail();
+        $this->assertSame($employee->id, $slip->user_id);
+        $this->assertSame(PayslipRequest::STATUS_APPROVED, $slip->status);
+
+        // The employee can print straight away, with no request step.
+        $this->actingAs($employee)->get(route('payslips.print', $slip))->assertOk()->assertSee('Net pay');
+    }
     private function finalisedRun(User $admin, User $employee, string $status = PayrollRun::STATUS_FINALISED): PayrollRun
     {
         $run = PayrollRun::query()->create([
