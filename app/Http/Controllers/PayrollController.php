@@ -149,7 +149,7 @@ class PayrollController extends Controller
         $warning = DB::transaction(function () use ($payroll, $audit, $pdfs, $request): ?string {
             $locked = PayrollRun::query()->lockForUpdate()->findOrFail($payroll->id);
             if (! $locked->isDraft()) {
-                return 'That payroll is already finalised.';
+                return 'That payroll has already been submitted.';
             }
             if (! $locked->lines()->exists()) {
                 return 'Add at least one payroll line before finalising.';
@@ -158,20 +158,22 @@ class PayrollController extends Controller
                 return 'Review the one-off deductions in this older draft before finalising it.';
             }
 
-            $audit->record('payroll_submitted', $locked, "Payroll {$locked->reference} submitted for approval.");
-            $pdfs->get($locked, refresh: true);
-
             $locked->update([
                 'status' => PayrollRun::STATUS_AWAITING_APPROVAL,
                 'approval_requested_at' => now(),
             ]);
 
+            // The submitted schedule is a new document version, stamped with the
+            // approval state the Managing Director will see.
+            $pdfs->get($locked, refresh: true);
+
+            $audit->record('payroll_submitted', $locked, "Payroll {$locked->reference} submitted for approval.");
             $this->notifyManagingDirectors($locked);
 
             return null;
         }, 3);
 
-        return $warning ? back()->with('warning', $warning) : back()->with('success', 'Payroll finalised.');
+        return $warning ? back()->with('warning', $warning) : back()->with('success', 'Payroll submitted to the Managing Director for approval.');
     }
 
 
