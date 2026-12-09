@@ -43,7 +43,7 @@
             } elseif (request()->routeIs('notifications.*')) {
                 $activeModule = 'dashboard';
             } elseif (request()->routeIs('analytics.*')) {
-                $activeModule = 'analytics';
+                $activeModule = 'dashboard';
             } elseif (request()->routeIs('reports.*')) {
                 $activeModule = 'reports';
             } elseif (request()->routeIs('tickets.*')) {
@@ -82,81 +82,6 @@
                     'visible' => $user->canAccessInvoices(),
                     'icon' => 'finance',
                     'badge' => null,
-                ],
-                [
-                    'key' => 'analytics',
-                    'label' => 'Analytics',
-                    'meta' => 'Finance, workload, pipeline',
-                    'route' => route('analytics.finance'),
-                    'visible' => $user->canViewReports(),
-                    'icon' => 'analytics',
-                    'badge' => null,
-                ],
-                [
-                    'key' => 'tasks',
-                    'label' => 'Week Plan',
-                    'meta' => 'Weekly activities and deadlines',
-                    'route' => route('tasks.index'),
-                    'visible' => true,
-                    'icon' => 'operations',
-                    'badge' => null,
-                ],
-                [
-                    'key' => 'projects',
-                    'label' => 'Projects',
-                    'meta' => 'Projects I am working on',
-                    'route' => route('projects.index'),
-                    'visible' => true,
-                    'icon' => 'operations',
-                    'badge' => null,
-                ],
-                [
-                    'key' => 'leave',
-                    'label' => 'Leave',
-                    'meta' => 'Applications and approvals',
-                    'route' => route('leave.index'),
-                    'visible' => true,
-                    'icon' => 'reports',
-                    'badge' => null,
-                ],
-                [
-                    'key' => 'suppliers',
-                    'label' => 'Suppliers',
-                    'meta' => 'Procurement tracking',
-                    'route' => route('suppliers.index'),
-                    'visible' => $user->canViewSuppliers(),
-                    'icon' => 'clients',
-                    'badge' => null,
-                ],
-                [
-                    'key' => 'documents',
-                    'label' => 'Documents',
-                    'meta' => 'Central registry',
-                    'route' => route('documents.index'),
-                    'visible' => $user->canAccessModule('documents'),
-                    'icon' => 'reports',
-                    'badge' => null,
-                ],
-                [
-                    'key' => 'approvals',
-                    'label' => 'Approvals',
-                    'meta' => 'Inbox and alerts',
-                    'route' => route('approvals.index'),
-                    'visible' => $user->canAccessModule('approvals'),
-                    'icon' => 'admin',
-                    'badge' => $unreadCrmNotifications ?: null,
-                ],
-                [
-                    'key' => 'operations',
-                    'label' => 'Operations',
-                    'meta' => 'Tender and request workflow',
-                    // The front desk does not work tenders, so Operations lands them on quotations.
-                    'route' => $user->hasRole(\App\Models\User::ROLE_RECEPTION)
-                        ? route('quotations.index')
-                        : ($layoutNextUnreadTenderUrl ?? route('tender-proposals.index')),
-                    'visible' => $user->canAccessModule('operations'),
-                    'icon' => 'operations',
-                    'badge' => $unreadOperationsCount ?: null,
                 ],
                 [
                     'key' => 'reports',
@@ -259,11 +184,6 @@
                 'approvals' => [
                     ['label' => 'Approval Inbox', 'route' => route('approvals.index'), 'active' => request()->routeIs('approvals.*'), 'visible' => $user->canAccessModule('approvals'), 'badge' => null],
                 ],
-                'analytics' => [
-                    ['label' => 'Finance', 'route' => route('analytics.finance'), 'active' => request()->routeIs('analytics.finance'), 'visible' => true, 'badge' => null],
-                    ['label' => 'Department workload', 'route' => route('analytics.workload'), 'active' => request()->routeIs('analytics.workload'), 'visible' => true, 'badge' => null],
-                    ['label' => 'Sales & tender pipeline', 'route' => route('analytics.pipeline'), 'active' => request()->routeIs('analytics.pipeline'), 'visible' => true, 'badge' => null],
-                ],
                 'reports' => [
                     ['label' => 'Company Reports', 'route' => route('reports.index'), 'active' => request()->routeIs('reports.index'), 'visible' => $user->canViewReports(), 'badge' => null],
                     ['label' => 'Accountability', 'route' => route('reports.accountability'), 'active' => request()->routeIs('reports.accountability'), 'visible' => $user->canViewReports(), 'badge' => null],
@@ -288,6 +208,9 @@
                 ],
                 default => [
                     ['label' => 'Overview', 'route' => route('dashboard'), 'active' => request()->routeIs('dashboard'), 'visible' => true, 'badge' => null],
+                    ['label' => 'Finance', 'route' => route('analytics.finance'), 'active' => request()->routeIs('analytics.finance'), 'visible' => $user->canViewReports(), 'badge' => null],
+                    ['label' => 'Workload', 'route' => route('analytics.workload'), 'active' => request()->routeIs('analytics.workload'), 'visible' => $user->canViewReports(), 'badge' => null],
+                    ['label' => 'Pipeline', 'route' => route('analytics.pipeline'), 'active' => request()->routeIs('analytics.pipeline'), 'visible' => $user->canViewReports(), 'badge' => null],
                     ['label' => 'Notifications', 'route' => route('notifications.index'), 'active' => request()->routeIs('notifications.*'), 'visible' => true, 'badge' => $unreadCrmNotifications ?: null],
                 ],
             };
