@@ -70,6 +70,40 @@ class StaffContractTest extends TestCase
         }
     }
 
+
+    public function test_the_timeline_moves_with_the_calendar_and_flags_the_renewal_window(): void
+    {
+        $admin = $this->user('Admin', 'admin.timeline@example.com', User::ROLE_BUSINESS_ADMIN);
+        $staff = $this->user('Officer', 'officer.timeline@example.com', User::ROLE_DEPARTMENT_USER);
+
+        $contract = StaffContract::query()->create([
+            'user_id' => $staff->id, 'started_on' => '2026-01-01', 'ends_on' => '2026-04-01', 'created_by' => $admin->id,
+        ]);
+
+        // 76 days left: outside the 60-day renewal window.
+        $this->travelTo(now()->setDate(2026, 1, 15));
+        $early = $contract->fresh()->progressPercent();
+        $this->assertFalse($contract->fresh()->isWithinRenewalWindow());
+
+        // 45 days left: inside the window, and further along the timeline.
+        $this->travelTo(now()->setDate(2026, 2, 15));
+        $halfway = $contract->fresh()->progressPercent();
+        $this->assertGreaterThan($early, $halfway);
+        $this->assertGreaterThan(30, $halfway);
+        $this->assertLessThan(60, $halfway);
+        $this->assertTrue($contract->fresh()->isWithinRenewalWindow());
+
+        $this->travelTo(now()->setDate(2026, 3, 15));
+        $this->assertGreaterThan($halfway, $contract->fresh()->progressPercent());
+
+        // 17 days left: inside the 60-day renewal window.
+        $this->assertTrue($contract->fresh()->isWithinRenewalWindow());
+
+        $this->travelTo(now()->setDate(2026, 4, 10));
+        $this->assertTrue($contract->fresh()->hasExpired());
+        $this->assertSame('expired', $contract->fresh()->timelineTone());
+        $this->assertSame(100.0, $contract->fresh()->progressPercent());
+    }
     private function user(string $name, string $email, string $role): User
     {
         $department = Department::query()->firstOrCreate(['slug' => 'mis-department'], ['name' => 'MIS Department', 'is_active' => true]);

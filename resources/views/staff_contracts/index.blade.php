@@ -26,6 +26,32 @@
         </section>
     </div>
 
+    @php
+        $renewals = $contracts->filter(fn ($c) => $c->isWithinRenewalWindow() || $c->hasExpired())->sortBy(fn ($c) => $c->daysRemaining());
+    @endphp
+
+    @if($renewals->isNotEmpty())
+        <section class="panel mt-6">
+            <div class="panel-heading">
+                <h2 class="section-title">Renewals due</h2>
+                <span>60-day window and already expired</span>
+            </div>
+            <ul class="mt-3 space-y-2 text-sm">
+                @foreach($renewals as $contract)
+                    <li class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-2">
+                        <span class="min-w-0">
+                            <strong class="block truncate">{{ $contract->user?->name }}</strong>
+                            <small class="text-xs text-neutral-500">Ends {{ $contract->ends_on?->format('d M Y') }}</small>
+                        </span>
+                        <span class="shrink-0 text-xs font-semibold {{ $contract->hasExpired() ? 'text-rose-700' : 'text-amber-700' }}">
+                            {{ $contract->hasExpired() ? abs($contract->daysRemaining()).' days ago' : $contract->daysRemaining().' days left' }}
+                        </span>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     <section class="panel mt-6 overflow-x-auto">
         <div class="panel-heading">
             <h2 class="section-title">Contracts</h2>
@@ -34,7 +60,7 @@
         <table class="data-table mt-4">
             <thead>
                 <tr>
-                    <th>Staff</th><th>Started</th><th>Runs out</th><th>Status</th>
+                    <th>Staff</th><th>Started</th><th>Runs out</th><th>Timeline</th><th>Status</th>
                     <th>Job description</th><th class="text-right">Actions</th>
                 </tr>
             </thead>
@@ -47,6 +73,21 @@
                         </td>
                         <td>{{ $contract->started_on?->format('d M Y') }}</td>
                         <td>{{ $contract->ends_on?->format('d M Y') ?? 'Open ended' }}</td>
+                        <td class="min-w-56">
+                            @if($contract->isOpenEnded())
+                                <div class="contract-timeline contract-timeline--open"><span class="contract-timeline__fill" style="width: 100%"></span></div>
+                                <span class="mt-1 block text-xs text-neutral-500">No end date</span>
+                            @else
+                                <div class="contract-timeline contract-timeline--{{ $contract->timelineTone() }}">
+                                    <span class="contract-timeline__fill" style="width: {{ $contract->progressPercent() }}%"></span>
+                                    <span class="contract-timeline__marker" style="left: {{ $contract->progressPercent() }}%" title="{{ $contract->progressPercent() }}% elapsed"></span>
+                                </div>
+                                <span class="mt-1 flex justify-between text-xs text-neutral-500">
+                                    <span>{{ $contract->progressPercent() }}% elapsed</span>
+                                    <span>{{ $contract->isWithinRenewalWindow() ? '60-day window' : '' }}</span>
+                                </span>
+                            @endif
+                        </td>
                         <td>
                             @php
                                 $label = $contract->statusLabel();
@@ -78,7 +119,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6"><p class="empty">No contracts recorded yet.</p></td></tr>
+                    <tr><td colspan="7"><p class="empty">No contracts recorded yet.</p></td></tr>
                 @endforelse
             </tbody>
         </table>

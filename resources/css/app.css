@@ -2108,3 +2108,14 @@
 .analytics-snapshot dd { font-size: 1.25rem; font-weight: 650; font-variant-numeric: tabular-nums; color: #0f172a; }
 [data-theme='dark'] .analytics-snapshot dd { color: #f2f6fc; }
 [data-theme='dark'] .analytics-snapshot dt { color: #93a3ba; }
+
+/* Staff contract timelines: elapsed vs remaining, moving with the calendar */
+.contract-timeline { position: relative; height: 10px; border-radius: 999px; background: #eef2f6; overflow: hidden; }
+.contract-timeline__fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: #16a34a; }
+.contract-timeline__marker { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #0f172a; }
+.contract-timeline--active .contract-timeline__fill { background: #16a34a; }
+.contract-timeline--soon .contract-timeline__fill { background: #d97706; }
+.contract-timeline--expired .contract-timeline__fill { background: #be123c; }
+.contract-timeline--open .contract-timeline__fill { background: #94a3b8; }
+[data-theme='dark'] .contract-timeline { background: #17263d; }
+[data-theme='dark'] .contract-timeline__marker { background: #f2f6fc; }

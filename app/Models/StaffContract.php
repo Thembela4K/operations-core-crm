@@ -54,4 +54,42 @@ class StaffContract extends Model
 
         return $this->daysRemaining() <= 60 ? 'Expiring soon' : 'Active';
     }
+
+    /**
+     * How much of the contract has run, as a percentage. Moves forward as the
+     * calendar does — that is the point of the timeline bar.
+     */
+    public function progressPercent(): float
+    {
+        if ($this->isOpenEnded()) {
+            return 0.0;
+        }
+
+        $total = max(1, $this->started_on->startOfDay()->diffInDays($this->ends_on->startOfDay()));
+        $elapsed = $this->started_on->startOfDay()->diffInDays(now()->startOfDay());
+        $elapsed = max(0, min($total, $elapsed));
+
+        return round($elapsed / $total * 100, 1);
+    }
+
+    public function isWithinRenewalWindow(): bool
+    {
+        $days = $this->daysRemaining();
+
+        return $days !== null && $days >= 0 && $days <= 60;
+    }
+
+    public function timelineTone(): string
+    {
+        if ($this->isOpenEnded()) {
+            return 'open';
+        }
+
+        if ($this->hasExpired()) {
+            return 'expired';
+        }
+
+        return $this->isWithinRenewalWindow() ? 'soon' : 'active';
+    }
+
 }
