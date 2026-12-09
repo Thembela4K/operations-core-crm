@@ -84,6 +84,15 @@
                     'badge' => null,
                 ],
                 [
+                    'key' => 'analytics',
+                    'label' => 'Analytics',
+                    'meta' => 'Finance, workload, pipeline',
+                    'route' => route('analytics.finance'),
+                    'visible' => $user->canViewReports(),
+                    'icon' => 'analytics',
+                    'badge' => null,
+                ],
+                [
                     'key' => 'tasks',
                     'label' => 'Week Plan',
                     'meta' => 'Weekly activities and deadlines',
@@ -148,15 +157,6 @@
                     'visible' => $user->canAccessModule('operations'),
                     'icon' => 'operations',
                     'badge' => $unreadOperationsCount ?: null,
-                ],
-                [
-                    'key' => 'analytics',
-                    'label' => 'Analytics',
-                    'meta' => 'Finance, workload, pipeline',
-                    'route' => route('analytics.finance'),
-                    'visible' => $user->canViewReports(),
-                    'icon' => 'reports',
-                    'badge' => null,
                 ],
                 [
                     'key' => 'reports',
@@ -386,6 +386,8 @@
                                             <path d="M4 7h16M6 7V5h12v2M6 7v12h12V7M8 11h8M8 15h5" />
                                         @elseif($moduleItem['icon'] === 'operations')
                                             <path d="M5 5h14v14H5zM8 9h8M8 13h8M8 17h4" />
+                                        @elseif($moduleItem['icon'] === 'analytics')
+                                            <path d="M4 19h16M6 15l4-5 3 3 5-7" />
                                         @elseif($moduleItem['icon'] === 'reports')
                                             <path d="M5 19V5M5 19h15M9 16V9M13 16V7M17 16v-5" />
                                         @else
