@@ -2,7 +2,10 @@
     /* $series: [ ['label' => 'Cash collected', 'color' => 'blue', 'values' => [..]], ... ]
        $labels: bucket labels. Values are converted to SVG coordinates. */
     $allValues = collect($series)->flatMap(fn ($s) => $s['values'])->push(0);
-    $max = max(1, (float) $allValues->max());
+    $rawMax = (float) $allValues->max();
+    // Round the top of the axis so the gridlines read as real money.
+    $magnitude = $rawMax > 0 ? 10 ** floor(log10($rawMax)) : 1;
+    $max = max(1, ceil($rawMax / ($magnitude / 2)) * ($magnitude / 2));
     $count = max(1, count($labels) - 1);
     $pointsFor = function (array $values) use ($count, $max): array {
         return collect($values)->values()->map(fn ($value, $index) => [
@@ -31,7 +34,13 @@
         @endforeach
     </div>
 
-    <div class="analytics-chart__plot">
+    <div class="analytics-chart__body">
+        <div class="analytics-chart__yaxis" aria-hidden="true">
+            @foreach([1, 0.75, 0.5, 0.25, 0] as $tick)
+                <span>{{ $max * $tick >= 1000 ? 'E'.number_format($max * $tick / 1000, 1).'k' : 'E'.number_format($max * $tick, 0) }}</span>
+            @endforeach
+        </div>
+        <div class="analytics-chart__plot">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img">
             @foreach([0, 25, 50, 75, 100] as $grid)
                 <line class="analytics-grid" x1="0" x2="100" y1="{{ $grid }}" y2="{{ $grid }}" vector-effect="non-scaling-stroke" />
@@ -45,6 +54,7 @@
                 @endforeach
             @endforeach
         </svg>
+        </div>
     </div>
 
     <div class="analytics-chart__axis">

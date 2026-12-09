@@ -67,16 +67,28 @@ class AnalyticsService
 
         $collected = fn (CarbonImmutable $a, CarbonImmutable $b): float => round((float) Payment::query()
             ->whereIn('invoice_id', (clone $invoiceIds))
-            ->whereBetween('payment_date', [$a->toDateString(), $b->subDay()->toDateString()])
+            ->whereDate('payment_date', '>=', $a->toDateString())
+            ->whereDate('payment_date', '<=', $b->subDay()->toDateString())
             ->sum('amount'), 2);
 
         $spent = fn (CarbonImmutable $a, CarbonImmutable $b): float => round((float) Expense::query()
             ->visibleTo($user)->whereIn('status', ['Recorded', 'Paid'])
-            ->whereBetween('expense_date', [$a->toDateString(), $b->subDay()->toDateString()])
+            ->whereDate('expense_date', '>=', $a->toDateString())
+            ->whereDate('expense_date', '<=', $b->subDay()->toDateString())
             ->sum('total_amount'), 2);
 
+        // Debtors and creditors come from the ledger register, by entry date.
+        // The register is restricted, so a viewer without ledger access simply
+        // does not receive these two series.
+        $ledger = fn (string $type, CarbonImmutable $a, CarbonImmutable $b): float => round((float) LedgerEntry::query()
+            ->where('type', $type)
+            ->whereDate('entry_date', '>=', $a->toDateString())
+            ->whereDate('entry_date', '<=', $b->subDay()->toDateString())
+            ->sum('amount'), 2);
+
         $billedIn = fn (CarbonImmutable $a, CarbonImmutable $b): float => round((float) $this->billed($user)
-            ->whereBetween('issue_date', [$a->toDateString(), $b->subDay()->toDateString()])
+            ->whereDate('issue_date', '>=', $a->toDateString())
+            ->whereDate('issue_date', '<=', $b->subDay()->toDateString())
             ->sum('total'), 2);
 
         // Daily points for the hero chart: payments by payment date, expenses by expense date.
@@ -95,6 +107,8 @@ class AnalyticsService
                 'label' => $this->window($cursor, $next),
                 'collected' => $collected($cursor, $next),
                 'spent' => $spent($cursor, $next),
+                'debtors' => $user->canManageLedger() ? $ledger('debtor', $cursor, $next) : null,
+                'creditors' => $user->canManageLedger() ? $ledger('creditor', $cursor, $next) : null,
             ];
             $cursor = $next;
         }

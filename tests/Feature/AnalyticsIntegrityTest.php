@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Client;
 use App\Models\Department;
+use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\LedgerEntry;
 use App\Models\Payment;
@@ -87,6 +88,30 @@ class AnalyticsIntegrityTest extends TestCase
         $this->assertStringEndsWith('18 Nov 2026', collect($data['points'])->last()['label']);
     }
 
+
+    public function test_the_finance_chart_carries_debtors_creditors_and_expenses(): void
+    {
+        $director = $this->user('Director', 'director.chart@example.com', User::ROLE_DIRECTOR);
+        LedgerEntry::query()->create(['type' => 'debtor', 'name' => 'Client A', 'amount' => 900, 'balance' => 900, 'status' => 'Outstanding', 'entry_date' => '2026-11-05']);
+        LedgerEntry::query()->create(['type' => 'creditor', 'name' => 'Supplier B', 'amount' => 400, 'balance' => 400, 'status' => 'Outstanding', 'entry_date' => '2026-11-06']);
+        Expense::query()->create([
+            'expense_number' => 'EXP-INT-1',
+            'category' => 'Operational', 'description' => 'Rent', 'payee' => 'Landlord', 'expense_date' => '2026-11-07',
+            'amount' => 250, 'total_amount' => 250, 'status' => 'Recorded', 'created_by' => $director->id,
+        ]);
+
+        $data = app(\App\Services\AnalyticsService::class)->finance($director, CarbonImmutable::parse('2026-11-01'), CarbonImmutable::parse('2026-11-30'));
+
+        $this->assertSame(900.0, round(collect($data['points'])->sum('debtors'), 2));
+        $this->assertSame(400.0, round(collect($data['points'])->sum('creditors'), 2));
+        $this->assertSame(250.0, round(collect($data['points'])->sum('spent'), 2));
+
+        // Without ledger access the two register series are simply absent.
+        $admin = $this->user('Admin', 'admin.chart@example.com', User::ROLE_BUSINESS_ADMIN);
+        $scoped = app(\App\Services\AnalyticsService::class)->finance($admin, CarbonImmutable::parse('2026-11-01'), CarbonImmutable::parse('2026-11-30'));
+        $this->assertNull($scoped['points'][0]['debtors']);
+        $this->assertNull($scoped['points'][0]['creditors']);
+    }
     private function user(string $name, string $email, string $role): User
     {
         $department = Department::query()->firstOrCreate(['slug' => 'directors'], ['name' => 'Directors', 'is_active' => true]);

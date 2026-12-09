@@ -20,18 +20,28 @@
         <div class="analytics-grid">
             <section class="panel analytics-panel analytics-panel--hero">
                 <div class="panel-heading">
-                    <h2 class="section-title">Cash collected vs recorded expenses</h2>
+                    <h2 class="section-title">{{ auth()->user()->canManageLedger() ? 'Debtors, creditors and expenses' : 'Cash collected vs expenses' }}</h2>
                     <span title="{{ $data['range'] }} · previous {{ $data['previousRange'] }}">{{ $data['range'] }}</span>
                 </div>
+                @php
+                    $ledgerVisible = auth()->user()->canManageLedger();
+                    $chartSeries = [];
+                    if ($ledgerVisible) {
+                        $chartSeries[] = ['label' => 'Debtors', 'color' => 'blue', 'values' => collect($data['points'])->pluck('debtors')->all()];
+                        $chartSeries[] = ['label' => 'Creditors', 'color' => 'orange', 'values' => collect($data['points'])->pluck('creditors')->all()];
+                    } else {
+                        $chartSeries[] = ['label' => 'Cash collected', 'color' => 'blue', 'values' => collect($data['points'])->pluck('collected')->all()];
+                    }
+                    $chartSeries[] = ['label' => 'Expenses', 'color' => 'green', 'values' => collect($data['points'])->pluck('spent')->all()];
+                @endphp
                 @include('analytics.partials.line-chart', [
-                    'title' => 'Cash collected vs recorded expenses',
+                    'title' => 'Debtors, creditors and expenses',
                     'labels' => collect($data['points'])->pluck('label')->all(),
-                    'series' => [
-                        ['label' => 'Cash collected', 'color' => 'blue', 'values' => collect($data['points'])->pluck('collected')->all()],
-                        ['label' => 'Recorded expenses', 'color' => 'orange', 'values' => collect($data['points'])->pluck('spent')->all()],
-                    ],
+                    'series' => $chartSeries,
                 ])
-                <p class="analytics-note">Payments by payment date; expenses by expense date. The difference is not profit or bank cash flow.</p>
+                <p class="analytics-note">
+                    Debtors and creditors from the ledger register by entry date; expenses by expense date. Each series is a separate measure and is not netted against the others.
+                </p>
             </section>
 
             <aside class="panel analytics-panel">

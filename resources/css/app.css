@@ -2093,3 +2093,12 @@
 [data-theme='dark'] .analytics-list li { border-color: #1e2b42; }
 [data-theme='dark'] .analytics-bar-track { background: #17263d; }
 [data-theme='dark'] .analytics-chart__legend { color: #cbd8ea; }
+
+/* Analytics line chart: money axis and roomier plot */
+.analytics-chart__body { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 8px; margin-top: 10px; }
+.analytics-chart__yaxis { display: flex; flex-direction: column; justify-content: space-between; height: 220px; font-size: 0.66rem; color: #64748b; text-align: right; }
+.analytics-chart__body .analytics-chart__plot { height: 220px; margin-top: 0; }
+.analytics-line--green { stroke: #16a34a; }
+.analytics-dot--green { fill: #16a34a; }
+.analytics-key--orange { background: #d97706; }
+[data-theme='dark'] .analytics-chart__yaxis { color: #93a3ba; }
