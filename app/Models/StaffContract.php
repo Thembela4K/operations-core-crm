@@ -7,7 +7,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class StaffContract extends Model
 {
-    protected $fillable = ['user_id', 'started_on', 'ends_on', 'job_description', 'notes', 'created_by'];
+    /** Standard terms, in months. Data collectors are project-based, so they
+     *  have no fixed term and the end date is entered by hand. */
+    public const CATEGORIES = [
+        'Full Time Employee' => 12,
+        'Trainee' => 6,
+        'Intern' => 3,
+        'Data Collector' => null,
+    ];
+
+    protected $fillable = ['user_id', 'category', 'started_on', 'ends_on', 'job_description', 'notes', 'created_by'];
 
     protected function casts(): array
     {
@@ -90,6 +99,23 @@ class StaffContract extends Model
         }
 
         return $this->isWithinRenewalWindow() ? 'soon' : 'active';
+    }
+
+
+    public function defaultMonths(): ?int
+    {
+        return self::CATEGORIES[$this->category] ?? null;
+    }
+
+    /**
+     * The default end date for the category, or null when the term is project
+     * based and has to be entered.
+     */
+    public static function defaultEndFor(string $category, \Carbon\CarbonInterface $startedOn): ?\Carbon\CarbonInterface
+    {
+        $months = self::CATEGORIES[$category] ?? null;
+
+        return $months === null ? null : $startedOn->copy()->addMonthsNoOverflow($months);
     }
 
 }

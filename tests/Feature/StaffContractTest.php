@@ -19,6 +19,7 @@ class StaffContractTest extends TestCase
 
         $this->actingAs($admin)->post(route('staff-contracts.store'), [
             'user_id' => $staff->id,
+            'category' => 'Full Time Employee',
             'started_on' => '2026-01-10',
             'ends_on' => '2026-12-31',
             'job_description' => 'Network support and cabling.',
@@ -36,6 +37,7 @@ class StaffContractTest extends TestCase
 
         $this->actingAs($director)->post(route('staff-contracts.store'), [
             'user_id' => $staff->id,
+            'category' => 'Data Collector',
             'started_on' => '2026-02-01',
             'job_description' => 'GIS mapping.',
         ])->assertRedirect();
@@ -108,6 +110,42 @@ class StaffContractTest extends TestCase
         $this->assertTrue($contract->fresh()->hasExpired());
         $this->assertSame('expired', $contract->fresh()->timelineTone());
         $this->assertSame(100.0, $contract->fresh()->progressPercent());
+    }
+
+    public function test_each_category_applies_its_standard_term(): void
+    {
+        $admin = $this->user('Admin', 'admin.terms@example.com', User::ROLE_BUSINESS_ADMIN);
+
+        foreach ([['Full Time Employee', '12'], ['Trainee', '6'], ['Intern', '3']] as [$category, $months]) {
+            $staff = $this->user($category.' Person', str_replace(' ', '.', strtolower($category)).'@example.com', User::ROLE_DEPARTMENT_USER);
+
+            $this->actingAs($admin)->post(route('staff-contracts.store'), [
+                'user_id' => $staff->id,
+                'category' => $category,
+                'started_on' => '2026-01-01',
+            ])->assertRedirect();
+
+            $contract = StaffContract::query()->where('user_id', $staff->id)->firstOrFail();
+            $this->assertSame('2026-01-01', $contract->started_on->toDateString());
+            $this->assertSame((int) $months, (int) $contract->started_on->diffInMonths($contract->ends_on));
+        }
+
+        // A data collector is project based: no invented end date.
+        $collector = $this->user('Collector', 'collector.terms@example.com', User::ROLE_DEPARTMENT_USER);
+        $this->actingAs($admin)->post(route('staff-contracts.store'), [
+            'user_id' => $collector->id,
+            'category' => 'Data Collector',
+            'started_on' => '2026-01-01',
+        ])->assertRedirect();
+
+        $this->assertNull(StaffContract::query()->where('user_id', $collector->id)->firstOrFail()->ends_on);
+
+        $this->actingAs($admin)->get(route('staff-contracts.index'))
+            ->assertOk()
+            ->assertSee('Full Time Employee')
+            ->assertSee('Trainee')
+            ->assertSee('Intern')
+            ->assertSee('Data Collector');
     }
     private function user(string $name, string $email, string $role): User
     {

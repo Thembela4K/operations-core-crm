@@ -34,11 +34,19 @@ class StaffContractController extends Controller
 
         $data = $request->validate([
             'user_id' => ['required', 'exists:users,id'],
+            'category' => ['required', 'in:'.implode(',', array_keys(StaffContract::CATEGORIES))],
             'started_on' => ['required', 'date'],
             'ends_on' => ['nullable', 'date', 'after:started_on'],
             'job_description' => ['nullable', 'string', 'max:5000'],
             'notes' => ['nullable', 'string', 'max:255'],
         ]);
+
+        // Standard terms fill the end date: 12 months full time, 6 trainee,
+        // 3 intern. Data collectors are project based and stay blank.
+        if (blank($data['ends_on'] ?? null)) {
+            $defaultEnd = StaffContract::defaultEndFor($data['category'], \Carbon\CarbonImmutable::parse($data['started_on']));
+            $data['ends_on'] = $defaultEnd?->toDateString();
+        }
 
         StaffContract::query()->create($data + ['created_by' => $request->user()->id]);
 
