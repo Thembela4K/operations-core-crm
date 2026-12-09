@@ -24,7 +24,7 @@ class DashboardAnalyticsService
         private DirectorDashboardFinance $directorFinance,
     ) {}
 
-    public function build(User $user, string $financeRange = '6m'): array
+    public function build(User $user, string $financeRange = '6m', ?CarbonImmutable $from = null, ?CarbonImmutable $to = null): array
     {
         $today = today()->toImmutable();
         // Compare complete calendar days so an unfinished day does not depress the trend.
@@ -32,7 +32,7 @@ class DashboardAnalyticsService
         $previous = $today->subDays(14);
         $company = $user->canSeeCompanyDeadlines();
         $finance = $user->canAccessModule('finance');
-        $directorTrend = $this->directorFinance->build($user, $today, $financeRange);
+        $directorTrend = $this->directorFinance->build($user, $today, $financeRange, $from, $to);
         $tasks = CrmTask::query()->dashboardWork($user);
         $assignments = Assignment::query()->visibleTo($user)->where('kind', Assignment::KIND_WORK);
         if (! $company) {

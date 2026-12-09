@@ -178,4 +178,25 @@ class DashboardAnalyticsTest extends TestCase
             'assigned_to' => $user->id, 'created_by' => $user->id, 'department_id' => $user->department_id,
             'status' => $status, 'due_date' => $due, 'completed_at' => $completed]);
     }
+
+    public function test_a_specific_month_and_a_custom_range_both_render(): void
+    {
+        $director = $this->user(User::ROLE_DIRECTOR);
+
+        $month = $this->actingAs($director)
+            ->get(route('dashboard', ['finance_month' => '2026-07']))
+            ->assertOk()
+            ->viewData('directorTrend');
+
+        $this->assertSame('1 Jul – 31 Jul 2026', $month['currentRange']);
+        $this->assertCount(6, $month['points']);
+
+        $custom = $this->actingAs($director)
+            ->get(route('dashboard', ['finance_from' => '2026-10-15', 'finance_to' => '2026-11-20']))
+            ->assertOk()
+            ->viewData('directorTrend');
+
+        $this->assertSame('15 Oct – 20 Nov 2026', $custom['currentRange']);
+    }
+
 }

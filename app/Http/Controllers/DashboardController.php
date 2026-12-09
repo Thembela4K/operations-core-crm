@@ -20,12 +20,12 @@ class DashboardController extends Controller
         $to = null;
 
         if ($request->filled('finance_month')) {
-            $month = \Illuminate\Support\CarbonImmutable::parse($request->string('finance_month')->toString().'-01');
+            $month = \Carbon\CarbonImmutable::parse($request->string('finance_month')->toString().'-01');
             $from = $month->startOfMonth();
             $to = $month->endOfMonth();
         } elseif ($request->filled('finance_from') && $request->filled('finance_to')) {
-            $from = \Illuminate\Support\CarbonImmutable::parse($request->string('finance_from')->toString());
-            $to = \Illuminate\Support\CarbonImmutable::parse($request->string('finance_to')->toString());
+            $from = \Carbon\CarbonImmutable::parse($request->string('finance_from')->toString());
+            $to = \Carbon\CarbonImmutable::parse($request->string('finance_to')->toString());
         }
         $attendancePrompt = ! $attendance->hasArrivalToday($user)
             && ! $attendance->onApprovedLeave($user)
