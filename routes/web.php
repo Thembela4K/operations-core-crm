@@ -140,6 +140,15 @@ Route::middleware('auth')->group(function (): void {
     /*
     | Meetings live in the Week Plan: anyone may call one and tag colleagues.
     */
+    /*
+    | Payslips — every employee may request their own; the business approves.
+    */
+    Route::get('payslips', [\App\Http\Controllers\PayslipController::class, 'index'])->name('payslips.index');
+    Route::post('payslips', [\App\Http\Controllers\PayslipController::class, 'store'])->name('payslips.store');
+    Route::post('payslips/{payslip}/approve', [\App\Http\Controllers\PayslipController::class, 'approve'])->name('payslips.approve');
+    Route::post('payslips/{payslip}/reject', [\App\Http\Controllers\PayslipController::class, 'reject'])->name('payslips.reject');
+    Route::get('payslips/{payslip}/print', [\App\Http\Controllers\PayslipController::class, 'print'])->name('payslips.print');
+
     Route::get('meetings', [\App\Http\Controllers\MeetingController::class, 'index'])->name('meetings.index');
     Route::get('meetings/create', [\App\Http\Controllers\MeetingController::class, 'create'])->name('meetings.create');
     Route::post('meetings', [\App\Http\Controllers\MeetingController::class, 'store'])->name('meetings.store');
