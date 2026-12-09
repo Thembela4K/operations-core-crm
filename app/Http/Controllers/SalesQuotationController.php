@@ -48,13 +48,18 @@ class SalesQuotationController extends Controller
     {
         $this->authorizeDraft($request);
 
+        $scope = $request->filled('scope') ? \App\Models\ProjectScope::query()->with('project')->find($request->integer('scope')) : null;
+
         return view('sales_quotations.create', [
+            'scope' => $scope,
             'salesQuotation' => new SalesQuotation([
                 'quotation_number' => $numbers->salesQuotationNumber(),
                 'department_id' => $request->user()->department_id,
                 'status' => SalesQuotation::STATUS_DRAFT,
                 'issue_date' => now()->toDateString(),
                 'valid_until' => now()->addDays(30)->toDateString(),
+                'title' => $scope?->title,
+                'department_id' => $scope?->department_id ?? $request->user()->department_id,
                 'terms' => 'Prices are valid until the quotation expiry date. Payment terms to be confirmed on invoice.',
             ]),
             'clients' => $this->clients(),
@@ -74,12 +79,21 @@ class SalesQuotationController extends Controller
         $data['department_id'] = $request->user()->canManageFinance() ? ($data['department_id'] ?? null) : $request->user()->department_id;
         $items = $this->validatedItems($request);
 
+        $scope = $request->filled('scope_id') ? \App\Models\ProjectScope::query()->find($request->integer('scope_id')) : null;
+
         $salesQuotation = DB::transaction(function () use ($data, $items, $calculator): SalesQuotation {
             $quotation = SalesQuotation::query()->create($data);
             $calculator->syncSalesQuotationItems($quotation, $items);
 
             return $quotation;
         });
+
+        if ($scope) {
+            $scope->update([
+                'sales_quotation_id' => $salesQuotation->id,
+                'status' => \App\Models\ProjectScope::STATUS_QUOTED,
+            ]);
+        }
 
         return redirect()->route('sales-quotations.show', $salesQuotation)->with('success', 'Sales quotation drafted.');
     }

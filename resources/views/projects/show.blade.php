@@ -70,4 +70,63 @@
             </form>
         </section>
     @endif
+
+    <section class="panel mt-6">
+        <div class="panel-heading">
+            <h2 class="section-title">Department quotations</h2>
+            <span>{{ $project->scopes->count() }} part{{ $project->scopes->count() === 1 ? '' : 's' }}</span>
+        </div>
+        <p class="page-subtitle">Split the project into parts — each department quotes its own.</p>
+
+        <table class="data-table mt-4">
+            <thead><tr><th>Part</th><th>Department</th><th>Due</th><th>Status</th><th>Quotation</th><th></th></tr></thead>
+            <tbody>
+                @forelse($project->scopes as $scope)
+                    <tr>
+                        <td>{{ $scope->title }}</td>
+                        <td>{{ $scope->department?->name ?? '—' }}</td>
+                        <td>{{ $scope->due_date?->format('d M Y') ?? '—' }}</td>
+                        <td>
+                            <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold {{ $scope->status === 'Quoted' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">{{ $scope->status }}</span>
+                        </td>
+                        <td>
+                            @if($scope->quotation)
+                                <a class="link" href="{{ route('sales-quotations.show', $scope->quotation) }}">{{ $scope->quotation->quotation_number }}</a>
+                            @else
+                                <a class="link" href="{{ route('sales-quotations.create', ['scope' => $scope->id]) }}">Create quotation</a>
+                            @endif
+                        </td>
+                        <td class="text-right">
+                            @if(auth()->user()->isBusinessAdmin() || auth()->user()->hasRole(\App\Models\User::ROLE_DIRECTOR))
+                                <form method="POST" action="{{ route('project-scopes.destroy', $scope) }}" onsubmit="return confirm('Remove this scope?')">
+                                    @csrf @method('DELETE')
+                                    <button class="link text-rose-700" type="submit">Remove</button>
+                                </form>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6"><p class="empty">No department parts yet.</p></td></tr>
+                @endforelse
+            </tbody>
+        </table>
+
+        @if(auth()->user()->isBusinessAdmin() || auth()->user()->hasRole(\App\Models\User::ROLE_DIRECTOR))
+            <form class="mt-5 grid gap-3 md:grid-cols-4" method="POST" action="{{ route('projects.scopes.store', $project) }}">
+                @csrf
+                <label><span class="label">Part of the project</span><input class="input" name="title" placeholder="e.g. Network cabling" required></label>
+                <label><span class="label">Department</span>
+                    <select class="input" name="department_id" required>
+                        @foreach($departments as $department)
+                            <option value="{{ $department->id }}">{{ $department->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label><span class="label">Quotation due</span><input class="input" type="date" name="due_date"></label>
+                <div class="flex items-end"><button class="btn-secondary w-full" type="submit">Assign department</button></div>
+                <label class="md:col-span-4"><span class="label">Instructions</span><input class="input" name="instructions" placeholder="What they must quote for"></label>
+            </form>
+        @endif
+    </section>
+
 @endsection

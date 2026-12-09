@@ -119,6 +119,9 @@ Route::middleware('auth')->group(function (): void {
     Route::delete('tickets/{ticket}/quotations/{quotation}', [TicketController::class, 'destroyQuotation'])->name('tickets.quotations.destroy');
     Route::post('tickets/{ticket}/quotations/{quotation}/send', [TicketController::class, 'sendQuotation'])->name('tickets.quotations.send');
 
+    Route::post('projects/{project}/scopes', [\App\Http\Controllers\ProjectScopeController::class, 'store'])->name('projects.scopes.store');
+    Route::delete('project-scopes/{scope}', [\App\Http\Controllers\ProjectScopeController::class, 'destroy'])->name('project-scopes.destroy');
+
     Route::resource('projects', ProjectController::class);
 
     /*

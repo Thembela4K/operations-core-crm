@@ -102,9 +102,10 @@ class ProjectController extends Controller
     {
         $this->authorizeView($request, $project);
 
-        $project->load(['user', 'department', 'creator']);
+        $project->load(['user', 'department', 'creator', 'scopes.department', 'scopes.quotation']);
 
         return view('projects.show', [
+            'departments' => \App\Models\Department::query()->where('is_active', true)->orderBy('name')->get(),
             'project' => $project,
             'canEdit' => $this->canEdit($request->user(), $project),
         ]);
