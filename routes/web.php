@@ -332,6 +332,9 @@ Route::middleware('auth')->group(function (): void {
         Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('reports/accountability', [AccountabilityController::class, 'index'])->name('reports.accountability');
         Route::get('reports/management', ManagementReportController::class)->name('reports.management');
+        Route::get('analytics/finance', [\App\Http\Controllers\AnalyticsController::class, 'finance'])->name('analytics.finance');
+        Route::get('analytics/workload', [\App\Http\Controllers\AnalyticsController::class, 'workload'])->name('analytics.workload');
+        Route::get('analytics/pipeline', [\App\Http\Controllers\AnalyticsController::class, 'pipeline'])->name('analytics.pipeline');
     });
 
     /*

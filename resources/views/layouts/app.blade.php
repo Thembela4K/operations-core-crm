@@ -42,6 +42,8 @@
                 $activeModule = 'approvals';
             } elseif (request()->routeIs('notifications.*')) {
                 $activeModule = 'dashboard';
+            } elseif (request()->routeIs('analytics.*')) {
+                $activeModule = 'analytics';
             } elseif (request()->routeIs('reports.*')) {
                 $activeModule = 'reports';
             } elseif (request()->routeIs('tickets.*')) {
@@ -148,6 +150,15 @@
                     'badge' => $unreadOperationsCount ?: null,
                 ],
                 [
+                    'key' => 'analytics',
+                    'label' => 'Analytics',
+                    'meta' => 'Finance, workload, pipeline',
+                    'route' => route('analytics.finance'),
+                    'visible' => $user->canViewReports(),
+                    'icon' => 'reports',
+                    'badge' => null,
+                ],
+                [
                     'key' => 'reports',
                     'label' => 'Reports',
                     'meta' => 'Performance and workload',
@@ -247,6 +258,11 @@
                 ],
                 'approvals' => [
                     ['label' => 'Approval Inbox', 'route' => route('approvals.index'), 'active' => request()->routeIs('approvals.*'), 'visible' => $user->canAccessModule('approvals'), 'badge' => null],
+                ],
+                'analytics' => [
+                    ['label' => 'Finance', 'route' => route('analytics.finance'), 'active' => request()->routeIs('analytics.finance'), 'visible' => true, 'badge' => null],
+                    ['label' => 'Department workload', 'route' => route('analytics.workload'), 'active' => request()->routeIs('analytics.workload'), 'visible' => true, 'badge' => null],
+                    ['label' => 'Sales & tender pipeline', 'route' => route('analytics.pipeline'), 'active' => request()->routeIs('analytics.pipeline'), 'visible' => true, 'badge' => null],
                 ],
                 'reports' => [
                     ['label' => 'Company Reports', 'route' => route('reports.index'), 'active' => request()->routeIs('reports.index'), 'visible' => $user->canViewReports(), 'badge' => null],
