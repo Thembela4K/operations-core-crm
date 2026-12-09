@@ -43,8 +43,15 @@
                             <strong class="block truncate">{{ $contract->user?->name }}</strong>
                             <small class="text-xs text-neutral-500">Ends {{ $contract->ends_on?->format('d M Y') }}</small>
                         </span>
-                        <span class="shrink-0 text-xs font-semibold {{ $contract->hasExpired() ? 'text-rose-700' : 'text-amber-700' }}">
-                            {{ $contract->hasExpired() ? abs($contract->daysRemaining()).' days ago' : $contract->daysRemaining().' days left' }}
+                        <span class="flex shrink-0 items-center gap-3">
+                            <span class="text-xs font-semibold {{ $contract->hasExpired() ? 'text-rose-700' : 'text-amber-700' }}">
+                                {{ $contract->hasExpired() ? abs($contract->daysRemaining()).' days ago' : $contract->daysRemaining().' days left' }}
+                            </span>
+                            <form method="POST" action="{{ route('staff-contracts.renew', $contract) }}"
+                                  onsubmit="return confirm('Renew {{ $contract->user?->name }}'s contract?')">
+                                @csrf
+                                <button class="btn-secondary" type="submit">Renew</button>
+                            </form>
                         </span>
                     </li>
                 @endforeach
