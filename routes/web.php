@@ -145,6 +145,7 @@ Route::middleware('auth')->group(function (): void {
     */
     Route::get('payslips', [\App\Http\Controllers\PayslipController::class, 'index'])->name('payslips.index');
     Route::post('payslips', [\App\Http\Controllers\PayslipController::class, 'store'])->name('payslips.store');
+    Route::post('payslips/approve-all', [\App\Http\Controllers\PayslipController::class, 'approveAll'])->name('payslips.approve-all');
     Route::post('payslips/{payslip}/approve', [\App\Http\Controllers\PayslipController::class, 'approve'])->name('payslips.approve');
     Route::post('payslips/{payslip}/reject', [\App\Http\Controllers\PayslipController::class, 'reject'])->name('payslips.reject');
     Route::get('payslips/{payslip}/print', [\App\Http\Controllers\PayslipController::class, 'print'])->name('payslips.print');

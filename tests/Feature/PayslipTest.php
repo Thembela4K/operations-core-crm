@@ -69,7 +69,7 @@ class PayslipTest extends TestCase
     }
 
 
-    public function test_finalising_a_payroll_generates_approved_payslips_for_active_employees(): void
+    public function test_finalising_a_payroll_generates_payslips_awaiting_approval(): void
     {
         // Payroll management is director-only, so the director finalises the run.
         $admin = $this->user('Director', 'director.auto@example.com', User::ROLE_DIRECTOR);
@@ -97,9 +97,15 @@ class PayslipTest extends TestCase
         $this->assertSame(1, PayslipRequest::query()->count());
         $slip = PayslipRequest::query()->firstOrFail();
         $this->assertSame($employee->id, $slip->user_id);
-        $this->assertSame(PayslipRequest::STATUS_APPROVED, $slip->status);
+        $this->assertSame(PayslipRequest::STATUS_REQUESTED, $slip->status);
 
-        // The employee can print straight away, with no request step.
+        // Not printable until the business approves it.
+        $this->actingAs($employee)->get(route('payslips.print', $slip))->assertForbidden();
+
+        // Bulk approval for the run.
+        $this->actingAs($admin)->post(route('payslips.approve-all'), ['payroll_run_id' => $run->id])->assertRedirect();
+        $this->assertSame(PayslipRequest::STATUS_APPROVED, $slip->fresh()->status);
+
         $this->actingAs($employee)->get(route('payslips.print', $slip))->assertOk()->assertSee('Net pay');
     }
     private function finalisedRun(User $admin, User $employee, string $status = PayrollRun::STATUS_FINALISED): PayrollRun

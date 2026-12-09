@@ -163,8 +163,8 @@ class PayrollController extends Controller
             $audit->record('payroll_finalised', $locked, "Payroll {$locked->reference} finalised.");
             $pdfs->get($locked, refresh: true);
 
-            // Every active employee on the run gets a payslip straight away, already
-            // approved because the payroll itself has been signed off.
+            // Every active employee on the run gets a payslip, but it still needs
+            // the business to approve it before it can be printed.
             $staffIds = $locked->lines()->whereNotNull('user_id')->where('is_external', false)->pluck('user_id')->unique();
             $activeIds = \App\Models\User::query()->whereIn('id', $staffIds)->where('is_active', true)->pluck('id');
 
@@ -172,11 +172,12 @@ class PayrollController extends Controller
                 \App\Models\PayslipRequest::query()->updateOrCreate(
                     ['user_id' => $staffId, 'payroll_run_id' => $locked->id],
                     [
-                        'status' => \App\Models\PayslipRequest::STATUS_APPROVED,
+                        'status' => \App\Models\PayslipRequest::STATUS_REQUESTED,
                         'requested_at' => now(),
-                        'decided_by' => $request->user()->id,
-                        'decided_at' => now(),
-                        'decision_note' => 'Generated when the payroll was finalised.',
+                        'decided_by' => null,
+                        'decided_at' => null,
+                        'decision_note' => null,
+                        'employee_note' => 'Generated from the finalised payroll.',
                     ],
                 );
             }

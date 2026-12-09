@@ -10,9 +10,26 @@
         </div>
     </div>
 
+    @if($approver)
+        @php
+            $pendingByRun = $requests->where('status', 'Requested')->groupBy('payroll_run_id');
+        @endphp
+        @foreach($pendingByRun as $runId => $group)
+            <form method="POST" action="{{ route('payslips.approve-all') }}" class="panel mt-6 flex flex-wrap items-center justify-between gap-3 p-4">
+                @csrf
+                <input type="hidden" name="payroll_run_id" value="{{ $runId }}">
+                <span class="text-sm">
+                    <strong>{{ $group->first()->run?->monthLabel() }}</strong> —
+                    {{ $group->count() }} payslip{{ $group->count() === 1 ? '' : 's' }} awaiting approval
+                </span>
+                <button class="btn-primary" type="submit">Approve all for this run</button>
+            </form>
+        @endforeach
+    @endif
+
     <section class="panel mt-6 overflow-x-auto">
         <div class="panel-heading">
-            <h2 class="section-title">{{ $approver ? 'Requests' : 'Requests and slips' }}</h2>
+            <h2 class="section-title">{{ $approver ? 'Payslip approvals' : 'Requests and slips' }}</h2>
             <span>{{ $requests->count() }}</span>
         </div>
         <table class="data-table mt-4">

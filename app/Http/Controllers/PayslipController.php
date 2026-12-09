@@ -135,6 +135,29 @@ class PayslipController extends Controller
         ]);
     }
 
+
+    /**
+     * Approve every payslip still waiting for a decision on a payroll run.
+     */
+    public function approveAll(Request $request): RedirectResponse
+    {
+        abort_unless($this->canApprove($request->user()), 403);
+
+        $data = $request->validate(['payroll_run_id' => ['required', 'exists:payroll_runs,id']]);
+
+        $updated = PayslipRequest::query()
+            ->where('payroll_run_id', $data['payroll_run_id'])
+            ->where('status', PayslipRequest::STATUS_REQUESTED)
+            ->update([
+                'status' => PayslipRequest::STATUS_APPROVED,
+                'decided_by' => $request->user()->id,
+                'decided_at' => now(),
+                'decision_note' => 'Approved in bulk.',
+            ]);
+
+        return back()->with('success', $updated.' payslip(s) approved.');
+    }
+
     private function canApprove(User $user): bool
     {
         return $user->isBusinessAdmin() || $user->hasRole(User::ROLE_DIRECTOR);
