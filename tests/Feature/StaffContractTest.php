@@ -40,6 +40,11 @@ class StaffContractTest extends TestCase
             'job_description' => 'GIS mapping.',
         ])->assertRedirect();
 
+        $this->actingAs($director)->get(route('staff-contracts.index'))
+            ->assertOk()
+            ->assertSee('contract-timeline__fill', false)
+            ->assertSee('60-day window');
+
         $contract = StaffContract::query()->firstOrFail();
         $this->assertTrue($contract->isOpenEnded());
         $this->assertSame('Open ended', $contract->statusLabel());
