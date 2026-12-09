@@ -407,6 +407,13 @@ Route::middleware('auth')->group(function (): void {
     Route::get('team/create', [UserController::class, 'create'])->name('team.create');
     Route::post('team', [UserController::class, 'store'])->name('team.store');
 
+    Route::middleware('module:users')->group(function (): void {
+        Route::get('staff-contracts', [\App\Http\Controllers\StaffContractController::class, 'index'])->name('staff-contracts.index');
+        Route::post('staff-contracts', [\App\Http\Controllers\StaffContractController::class, 'store'])->name('staff-contracts.store');
+        Route::put('staff-contracts/{contract}', [\App\Http\Controllers\StaffContractController::class, 'update'])->name('staff-contracts.update');
+        Route::delete('staff-contracts/{contract}', [\App\Http\Controllers\StaffContractController::class, 'destroy'])->name('staff-contracts.destroy');
+    });
+
     Route::middleware('module:admin')->group(function (): void {
         Route::get('management/controls', [\App\Http\Controllers\ManagementControlsController::class, 'index'])->name('management.controls');
         Route::resource('departments', DepartmentController::class);

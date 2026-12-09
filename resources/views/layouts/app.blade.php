@@ -203,6 +203,7 @@
                 ],
                 'admin' => [
                     ['label' => 'Controls', 'route' => route('management.controls'), 'active' => request()->routeIs('management.*'), 'visible' => $user->canAccessModule('admin'), 'badge' => null],
+                    ['label' => 'Staff Contracts', 'route' => route('staff-contracts.index'), 'active' => request()->routeIs('staff-contracts.*'), 'visible' => $user->isBusinessAdmin() || $user->hasRole(\App\Models\User::ROLE_DIRECTOR), 'badge' => null],
                     ['label' => 'Users', 'route' => route('users.index'), 'active' => request()->routeIs('users.*'), 'visible' => $user->canAccessModule('users'), 'badge' => null],
                     ['label' => 'Departments', 'route' => route('departments.index'), 'active' => request()->routeIs('departments.*'), 'visible' => $user->canAccessModule('admin'), 'badge' => null],
                 ],
