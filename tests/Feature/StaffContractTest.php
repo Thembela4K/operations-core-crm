@@ -43,7 +43,7 @@ class StaffContractTest extends TestCase
         $this->actingAs($director)->get(route('staff-contracts.index'))
             ->assertOk()
             ->assertSee('contract-timeline__fill', false)
-            ->assertSee('60-day window');
+            ->assertSee('No end date');
 
         $contract = StaffContract::query()->firstOrFail();
         $this->assertTrue($contract->isOpenEnded());
