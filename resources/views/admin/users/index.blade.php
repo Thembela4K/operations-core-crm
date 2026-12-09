@@ -1,6 +1,14 @@
 @extends('layouts.app')
 
 @section('content')
+    @if(session('invitation_link'))
+        @php($invite = session('invitation_link'))
+        <div class="panel mb-4 border border-sky-200 bg-sky-50 p-4">
+            <p class="text-sm font-semibold text-sky-900">Invitation link for {{ $invite['name'] }}</p>
+            <p class="mt-1 text-xs text-sky-800">Share this with them directly. It expires {{ $invite['expires'] }}.</p>
+            <input class="input mt-2" type="text" value="{{ $invite['url'] }}" readonly onclick="this.select()">
+        </div>
+    @endif
     <div class="flex items-end justify-between gap-3">
         <div>
             <h1 class="page-title">Users</h1>
@@ -37,6 +45,10 @@
                                     <form method="POST" action="{{ route('users.resend-invitation', $user) }}">
                                         @csrf
                                         <button class="link" type="submit">Resend</button>
+                                    </form>
+                                    <form method="POST" action="{{ route('users.invitation-link', $user) }}">
+                                        @csrf
+                                        <button class="link" type="submit">Get link</button>
                                     </form>
                                 @endif
                                 <a class="link" href="{{ route('user-information.show', $user) }}">View</a>

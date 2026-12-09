@@ -245,6 +245,28 @@ class UserController extends Controller
         return redirect()->route('users.index')->with('success', 'User deleted.');
     }
 
+
+    /**
+     * Generate a fresh invitation and hand the admin the link to share, for
+     * when email cannot reach the new starter.
+     */
+    public function invitationLink(Request $request, User $user, UserInvitationService $invitations): RedirectResponse
+    {
+        $this->guardManagedUser($request, $user);
+
+        if (! $user->email) {
+            return back()->with('warning', 'This user has no email address.');
+        }
+
+        $invitation = $invitations->invite($user, $request->user(), false);
+
+        return redirect()->route('users.index')->with('invitation_link', [
+            'name' => $user->name,
+            'url' => route('invitations.accept', $invitation->plain_token),
+            'expires' => $invitation->expires_at?->format('d M Y'),
+        ]);
+    }
+
     /**
      * Only staff administrators may manage accounts, and only a super admin
      * may act on another super admin.

@@ -391,6 +391,7 @@ Route::middleware('auth')->group(function (): void {
     */
     Route::middleware('module:users')->group(function (): void {
         Route::post('users/{user}/resend-invitation', [UserController::class, 'resendInvitation'])->name('users.resend-invitation');
+        Route::post('users/{user}/invitation-link', [UserController::class, 'invitationLink'])->name('users.invitation-link');
         Route::post('users/{user}/deactivate', [UserController::class, 'deactivate'])->name('users.deactivate');
         Route::delete('users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
         Route::resource('users', UserController::class)->except(['destroy', 'edit', 'update']);

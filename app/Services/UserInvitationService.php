@@ -14,9 +14,9 @@ class UserInvitationService
 {
     public function __construct(private readonly LocalMailMirror $localMailMirror) {}
 
-    public function invite(User $user, ?User $inviter): UserInvitation
+    public function invite(User $user, ?User $inviter, bool $sendEmail = true): UserInvitation
     {
-        return DB::transaction(function () use ($user, $inviter): UserInvitation {
+        return DB::transaction(function () use ($user, $inviter, $sendEmail): UserInvitation {
             $user->invitations()
                 ->where('status', UserInvitation::STATUS_PENDING)
                 ->update(['status' => UserInvitation::STATUS_EXPIRED]);
@@ -36,9 +36,15 @@ class UserInvitationService
                 'invitation_accepted_at' => null,
             ])->save();
 
-            $this->send($user, $invitation, $token);
+            if ($sendEmail) {
+                $this->send($user, $invitation, $token);
+            }
 
-            return $invitation->fresh();
+            // The plain token is only available here, so it is returned alongside
+            // the record for callers that show the link instead of emailing it.
+            $invitation->setAttribute('plain_token', $token);
+
+            return $invitation->fresh()->setAttribute('plain_token', $token);
         });
     }
 
