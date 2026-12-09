@@ -89,7 +89,7 @@ class AnalyticsDashboardsTest extends TestCase
     {
         $director = $this->user('Director', 'director.pages@example.com', User::ROLE_DIRECTOR);
 
-        $this->actingAs($director)->get(route('analytics.finance'))->assertOk()->assertSee('Cash collected vs recorded expenses');
+        $this->actingAs($director)->get(route('analytics.finance'))->assertOk()->assertSee('Debtors, creditors and expenses');
         $this->actingAs($director)->get(route('analytics.workload'))->assertOk()->assertSee('New work vs completed by week');
         $this->actingAs($director)->get(route('analytics.pipeline'))->assertOk()->assertSee('Sales quotations by stage');
     }
