@@ -50,7 +50,8 @@
                 $activeModule = 'tickets';
             } elseif (request()->routeIs('profile.*') || request()->routeIs('user-information.*')) {
                 $activeModule = 'profile';
-            } elseif (request()->routeIs('users.*') || request()->routeIs('departments.*') || request()->routeIs('settings.*') || request()->routeIs('team.*')) {
+            } elseif (request()->routeIs('users.*') || request()->routeIs('departments.*') || request()->routeIs('settings.*') || request()->routeIs('team.*')
+                || request()->routeIs('management.*') || request()->routeIs('staff-contracts.*')) {
                 $activeModule = 'admin';
             }
 
