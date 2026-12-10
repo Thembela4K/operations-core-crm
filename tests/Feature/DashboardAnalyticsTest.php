@@ -77,7 +77,7 @@ class DashboardAnalyticsTest extends TestCase
 
         $response = $this->actingAs($director)->get(route('dashboard'))->assertOk()
             ->assertSee('1 Jun – 30 Nov 2026')->assertSee('1 Dec 2025 – 31 May 2026')
-            ->assertSee('−E200.00')->assertSee('Exact values and how these figures are counted');
+            ->assertSee('Recorded expenses by type')->assertSee('Exact values and how they are counted');
         $trend = $response->viewData('directorTrend');
         $this->assertSame(['receipts' => 300.0, 'expenses' => 500.0, 'billed' => 1200.0, 'difference' => -200.0], $trend['current']);
         $this->assertSame(-50.0, $trend['prior']['difference']);

@@ -47,21 +47,6 @@
         <button class="btn-secondary" type="submit">Apply</button>
     </form>
 
-    <dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        @foreach($label as $key => $name)
-            @php
-                $delta = round($directorTrend['current'][$key] - $directorTrend['prior'][$key], 2);
-            @endphp
-            <div class="min-w-0 border-t border-neutral-200 pt-2 {{ $key === 'difference' ? 'col-span-2 sm:col-span-1' : '' }}">
-                <dt class="flex items-center gap-2 text-sm font-semibold">
-                    @if(isset($series[$key]))<i class="dashboard-line-key {{ $series[$key] }}" aria-hidden="true"></i>@endif
-                    {{ $name }}
-                </dt>
-                <dd class="mt-1 break-words text-xl font-semibold tabular-nums">{{ $money($directorTrend['current'][$key]) }}</dd>
-            </div>
-        @endforeach
-    </dl>
-
     @if($directorTrend['active'])
         @php
             // Expense bars, split by expense type and painted in warm tones.
@@ -124,30 +109,39 @@
     @endif
 
     <details class="mt-3">
-        <summary class="link cursor-pointer text-sm">Exact values and how these figures are counted</summary>
+        <summary class="link cursor-pointer text-sm">Exact values and how they are counted</summary>
         <p class="mt-2 text-sm text-neutral-600">
-            Revenue is invoice payments recorded by payment date, including payments on older invoices. Draft and cancelled invoices are excluded.
-            Recorded expenses include Recorded and Paid entries by expense date. An expense date can differ from when it was paid.
-            Purchase records, payroll and requisitions are excluded as separate sources to avoid counting the same spending twice.
-            The difference is revenue minus recorded expenses. Bank cash flow and profit require separate reporting.
+            Recorded expenses are Recorded and Paid entries counted by expense date, which can differ from when they were paid.
+            Purchase records, payroll and requisitions are separate sources and are excluded here so the same spending is not counted twice.
         </p>
-        <div class="dashboard-table mt-3" tabindex="0" role="region" aria-label="Exact director finance values">
+        <div class="dashboard-table mt-3" tabindex="0" role="region" aria-label="Exact recorded expenses">
             <table class="data-table">
-                <thead><tr><th scope="col">Period</th>@foreach($label as $name)<th scope="col" class="text-right">{{ $name }}</th>@endforeach</tr></thead>
+                <thead>
+                    <tr>
+                        <th scope="col">Period</th>
+                        @foreach($directorTrend['categories'] as $category)
+                            <th scope="col" class="text-right">{{ $category }}</th>
+                        @endforeach
+                        <th scope="col" class="text-right">Total</th>
+                    </tr>
+                </thead>
                 <tbody>
                     @foreach($directorTrend['points'] as $point)
                         <tr>
                             <th scope="row">{{ $point['range'] }}</th>
-                            <td class="text-right tabular-nums">{{ $money($point['receipts']) }}</td>
-                            <td class="text-right tabular-nums">{{ $money($point['expenses']) }}</td>
-                            <td class="text-right tabular-nums">{{ $money($point['receipts'] - $point['expenses']) }}</td>
+                            @foreach($directorTrend['categories'] as $category)
+                                <td class="text-right tabular-nums">{{ $money($point['by_category'][$category] ?? 0) }}</td>
+                            @endforeach
+                            <td class="text-right font-semibold tabular-nums">{{ $money($point['expenses']) }}</td>
                         </tr>
                     @endforeach
-                    @foreach(['current' => 'Selected period', 'prior' => 'Previous period'] as $key => $name)
-                        <tr><th scope="row">{{ $name }}</th>
-                            @foreach($label as $metric => $description)<td class="text-right font-semibold tabular-nums">{{ $money($directorTrend[$key][$metric]) }}</td>@endforeach
-                        </tr>
-                    @endforeach
+                    <tr>
+                        <th scope="row">Selected period</th>
+                        @foreach($directorTrend['categories'] as $category)
+                            <td class="text-right tabular-nums">{{ $money(collect($directorTrend['points'])->sum(fn ($p) => $p['by_category'][$category] ?? 0)) }}</td>
+                        @endforeach
+                        <td class="text-right font-semibold tabular-nums">{{ $money($directorTrend['current']['expenses']) }}</td>
+                    </tr>
                 </tbody>
             </table>
         </div>
