@@ -60,7 +60,7 @@ class User extends Authenticatable
     ];
 
     public const ROLES = [
-        self::ROLE_BUSINESS_ADMIN => 'Business Admin',
+        self::ROLE_BUSINESS_ADMIN => 'Business Development Manager',
         self::ROLE_DIRECTOR => 'Director',
         self::ROLE_MANAGING_DIRECTOR => 'Managing Director',
         self::ROLE_RECEPTION => 'Front Desk Admin',

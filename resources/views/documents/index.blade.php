@@ -52,7 +52,7 @@
                 <label><span class="label">File</span><input class="input" type="file" name="document" required></label>
                 <div class="flex items-end"><button class="btn-primary" type="submit">Upload</button></div>
             </form>
-            <p class="mt-2 text-xs text-neutral-500">Only the Business Admin and Directors can upload or delete company documents. Everyone else can view and download them.</p>
+            <p class="mt-2 text-xs text-neutral-500">Only the Business Development Manager and Directors can upload or delete company documents. Everyone else can view and download them.</p>
         </section>
     @endif
 

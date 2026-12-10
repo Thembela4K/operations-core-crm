@@ -4,7 +4,7 @@
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1 class="page-title">Staff Information</h1>
-            <p class="page-subtitle">Personal, contact and banking details maintained by employees, the Business Admin and Directors.</p>
+            <p class="page-subtitle">Personal, contact and banking details maintained by employees, the Business Development Manager and Directors.</p>
         </div>
         <a class="btn-secondary" href="{{ route('profile.information') }}">My Information</a>
     </div>

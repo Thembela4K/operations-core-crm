@@ -154,7 +154,7 @@
                 </form>
                 <p class="mt-2 text-xs text-neutral-500">Move it freely at any point; the attached documents travel with it.</p>
             @else
-                <p class="mt-3 text-sm text-neutral-500">Only the Business Admin or a director may move a tender.</p>
+                <p class="mt-3 text-sm text-neutral-500">Only the Business Development Manager or a director may move a tender.</p>
             @endif
         </section>
 
@@ -179,7 +179,7 @@
                     <button class="btn-secondary w-full" type="submit">Assign Tender</button>
                 </form>
             @else
-                <p class="mt-3 text-sm text-neutral-500">Only the Business Admin or a director may assign tenders.</p>
+                <p class="mt-3 text-sm text-neutral-500">Only the Business Development Manager or a director may assign tenders.</p>
             @endif
         </section>
 

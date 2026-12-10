@@ -89,7 +89,7 @@
         <section class="panel">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="section-title">Banking Information</h2>
-                <span class="text-xs text-neutral-500">Visible to you, the Business Admin and Directors.</span>
+                <span class="text-xs text-neutral-500">Visible to you, the Business Development Manager and Directors.</span>
             </div>
             <div class="mt-4 grid gap-4 md:grid-cols-3">
                 <label><span class="label">Bank</span><input class="input" name="bank_name" value="{{ old('bank_name', $profile->bank_name) }}"></label>
