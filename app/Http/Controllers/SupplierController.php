@@ -115,13 +115,13 @@ class SupplierController extends Controller
 
     private function authorizeManage(): void
     {
-        if (! request()->user()->canManageFinance()) {
+        if (! request()->user()->canManageSuppliers()) {
             abort(403);
         }
     }
 
     /**
-     * Only the IT department and the business admin may see suppliers.
+     * The business development manager, IT and the front desk may see suppliers.
      */
     private function guard(): void
     {

@@ -61,7 +61,7 @@ class AccessControlTest extends TestCase
             '/job-cards' => 200,
             '/invoices' => 200,
             '/expenses' => 200,
-            '/suppliers' => 403,
+            '/suppliers' => 200,
             '/purchases' => 200,
             '/requisitions' => 200,
             '/tender-proposals' => 403,

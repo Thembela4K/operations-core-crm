@@ -100,6 +100,7 @@ class User extends Authenticatable
         ],
         'suppliers' => [
             self::ROLE_BUSINESS_ADMIN,
+            self::ROLE_RECEPTION,
             self::ROLE_DEPARTMENT_USER,
         ],
         // Finance documents only: invoices and delivery notes.
@@ -515,7 +516,17 @@ class User extends Authenticatable
      */
     public function canViewSuppliers(): bool
     {
-        return $this->isBusinessAdmin() || $this->isItOfficer();
+        return $this->isBusinessAdmin() || $this->isItOfficer() || $this->hasRole(self::ROLE_RECEPTION);
+    }
+
+    /**
+     * Who may add or change suppliers: the business development manager, IT,
+     * the front desk and directors.
+     */
+    public function canManageSuppliers(): bool
+    {
+        return $this->is_active && ! $this->isReadOnly()
+            && ($this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR, self::ROLE_RECEPTION) || $this->isItOfficer());
     }
 
     /**
