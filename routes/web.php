@@ -260,19 +260,24 @@ Route::middleware('auth')->group(function (): void {
     | Closed to department users. Reception administers; direction and analysis
     | may read.
     */
-    // Standalone invoice drafting does not grant access to the other finance modules.
-    Route::post('invoices/customers', [InvoiceController::class, 'storeCustomer'])->name('invoices.customers.store');
-    Route::resource('invoices', InvoiceController::class)->except('destroy');
-    Route::get('invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
-    Route::get('invoices/{invoice}/pdf', [OfficialDocumentController::class, 'invoice'])->name('invoices.pdf');
+    /*
+    | Finance documents — invoices and delivery notes. The business admin works
+    | with these two and nothing else in Finance.
+    */
+    Route::middleware('module:finance_docs')->group(function (): void {
+        Route::post('invoices/customers', [InvoiceController::class, 'storeCustomer'])->name('invoices.customers.store');
+        Route::resource('invoices', InvoiceController::class)->except(['destroy']);
+        Route::get('invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
+        Route::get('invoices/{invoice}/pdf', [OfficialDocumentController::class, 'invoice'])->name('invoices.pdf');
 
-    Route::middleware('module:finance')->group(function (): void {
         Route::resource('delivery-notes', DeliveryNoteController::class);
         Route::post('delivery-notes/{delivery_note}/issue', [DeliveryNoteController::class, 'issue'])->name('delivery-notes.issue');
         Route::post('delivery-notes/{delivery_note}/delivered', [DeliveryNoteController::class, 'markDelivered'])->name('delivery-notes.delivered');
         Route::post('delivery-notes/{delivery_note}/cancel', [DeliveryNoteController::class, 'cancel'])->name('delivery-notes.cancel');
         Route::get('delivery-notes/{delivery_note}/print', [DeliveryNoteController::class, 'print'])->name('delivery-notes.print');
+    });
 
+    Route::middleware('module:finance')->group(function (): void {
         Route::resource('invoices', InvoiceController::class)->only('destroy');
         Route::resource('catalog-items', \App\Http\Controllers\CatalogItemController::class)->except(['show']);
 

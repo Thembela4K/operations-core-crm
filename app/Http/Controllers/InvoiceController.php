@@ -243,7 +243,8 @@ class InvoiceController extends Controller
 
     public function issue(Request $request, Invoice $invoice, AccountingService $accounting): RedirectResponse
     {
-        $this->authorizeManage($request);
+        // Issuing posts to the ledger, so it stays with full finance access.
+        abort_unless($request->user()->canManageFinance(), 403);
 
         DB::transaction(function () use ($invoice, $request, $accounting): void {
             $locked = Invoice::query()->lockForUpdate()->findOrFail($invoice->id);
@@ -257,7 +258,7 @@ class InvoiceController extends Controller
 
     public function markSent(Request $request, Invoice $invoice): RedirectResponse
     {
-        $this->authorizeManage($request);
+        abort_unless($request->user()->canManageFinance(), 403);
 
         DB::transaction(function () use ($invoice): void {
             $locked = Invoice::query()->lockForUpdate()->findOrFail($invoice->id);
@@ -343,7 +344,7 @@ class InvoiceController extends Controller
 
     private function authorizeManage(Request $request): void
     {
-        if (! $request->user()->canManageFinance()) {
+        if (! $request->user()->canManageFinanceDocuments()) {
             abort(403);
         }
     }

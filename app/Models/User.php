@@ -102,6 +102,16 @@ class User extends Authenticatable
             self::ROLE_BUSINESS_ADMIN,
             self::ROLE_DEPARTMENT_USER,
         ],
+        // Finance documents only: invoices and delivery notes.
+        'finance_docs' => [
+            self::ROLE_BUSINESS_ADMIN,
+            self::ROLE_DIRECTOR,
+            self::ROLE_MANAGING_DIRECTOR,
+            self::ROLE_RECEPTION,
+            // Department users reach the controllers, which restrict invoices to
+            // the people who may create them (IT) and to their own department.
+            self::ROLE_DEPARTMENT_USER,
+        ],
         'finance' => [
             self::ROLE_DIRECTOR,
             self::ROLE_MANAGING_DIRECTOR,
@@ -315,6 +325,19 @@ class User extends Authenticatable
     public function canAccessInvoices(): bool
     {
         return $this->canAccessModule('finance') || $this->canCreateInvoices();
+    }
+
+    /**
+     * Invoices and delivery notes are finance documents; the business admin is
+     * allowed these two without the rest of finance.
+     */
+    public function canManageFinanceDocuments(): bool
+    {
+        return $this->hasRole(
+            self::ROLE_BUSINESS_ADMIN,
+            self::ROLE_DIRECTOR,
+            self::ROLE_RECEPTION,
+        );
     }
 
     public function canManageFinance(): bool

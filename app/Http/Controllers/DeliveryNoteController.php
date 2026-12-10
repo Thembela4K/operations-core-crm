@@ -213,7 +213,7 @@ class DeliveryNoteController extends Controller
 
     private function authorizeManage(Request $request): void
     {
-        if (! $request->user()->canManageFinance()) {
+        if (! $request->user()->canManageFinanceDocuments()) {
             abort(403);
         }
     }
