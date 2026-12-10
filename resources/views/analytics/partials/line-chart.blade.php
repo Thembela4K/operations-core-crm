@@ -27,7 +27,7 @@
     };
 @endphp
 
-<figure class="analytics-chart" aria-label="{{ $title ?? 'Trend chart' }}">
+<figure class="analytics-chart{{ ($single ?? false) ? ' analytics-chart--single' : '' }}" aria-label="{{ $title ?? 'Trend chart' }}">
     <div class="analytics-chart__legend">
         @foreach($series as $line)
             <span class="analytics-legend"><i class="analytics-key analytics-key--{{ $line['color'] }}"></i>{{ $line['label'] }}</span>

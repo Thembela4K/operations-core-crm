@@ -24,15 +24,39 @@
                     <span title="{{ $data['range'] }} · previous {{ $data['previousRange'] }}">{{ $data['range'] }}</span>
                 </div>
                 @if($data['chartMonthly'])
-                    @include('analytics.partials.line-chart', [
-                        'title' => 'Month-end debtors, creditors and expenses',
-                        'labels' => collect($data['monthly'])->pluck('label')->all(),
-                        'series' => [
+                    @php
+                        $labels = collect($data['monthly'])->pluck('label')->all();
+                        $series = [
                             ['label' => 'Debtors', 'color' => 'blue', 'values' => collect($data['monthly'])->pluck('debtors')->all()],
                             ['label' => 'Creditors', 'color' => 'orange', 'values' => collect($data['monthly'])->pluck('creditors')->all()],
                             ['label' => 'Expenses', 'color' => 'green', 'values' => collect($data['monthly'])->pluck('spent')->all()],
-                        ],
-                    ])
+                        ];
+                        // One shared axis is honest but can crush the smaller series.
+                        // "Separate scales" draws each line against its own axis instead.
+                        $separate = request()->boolean('separate');
+                    @endphp
+
+                    @if($separate)
+                        @foreach($series as $line)
+                            @include('analytics.partials.line-chart', [
+                                'title' => $line['label'].' by month',
+                                'labels' => $labels,
+                                'series' => [$line],
+                                'single' => true,
+                            ])
+                        @endforeach
+                    @else
+                        @include('analytics.partials.line-chart', [
+                            'title' => 'Month-end debtors, creditors and expenses',
+                            'labels' => $labels,
+                            'series' => $series,
+                        ])
+                    @endif
+
+                    <div class="analytics-scale-toggle">
+                        <a href="{{ request()->fullUrlWithQuery(['separate' => null]) }}" class="{{ $separate ? '' : 'is-active' }}">One shared scale</a>
+                        <a href="{{ request()->fullUrlWithQuery(['separate' => 1]) }}" class="{{ $separate ? 'is-active' : '' }}">Separate scales</a>
+                    </div>
                     <p class="analytics-note">
                         Debtors and creditors are entered at month end, so each monthly point is that month's position from the ledger register. Expenses are by expense date and are a flow, not a position — the series are not netted against each other.
                     </p>

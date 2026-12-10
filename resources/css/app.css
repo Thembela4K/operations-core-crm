@@ -2042,7 +2042,7 @@
 .analytics-empty { color: #94a3b8; font-size: 0.85rem; }
 
 .analytics-chart { margin-top: 14px; }
-.analytics-chart__plot { height: 220px; margin-top: 10px; position: relative; }
+.analytics-chart__plot { height: 400px; margin-top: 10px; position: relative; }
 .analytics-chart__plot svg { width: 100%; height: 100%; overflow: visible; }
 .analytics-grid-line, .analytics-grid { stroke: #e2e8f0; stroke-width: 1; }
 .analytics-line { stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
@@ -2096,8 +2096,8 @@
 
 /* Analytics line chart: money axis and roomier plot */
 .analytics-chart__body { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 8px; margin-top: 10px; }
-.analytics-chart__yaxis { display: flex; flex-direction: column; justify-content: space-between; height: 220px; font-size: 0.66rem; color: #64748b; text-align: right; }
-.analytics-chart__body .analytics-chart__plot { height: 220px; margin-top: 0; }
+.analytics-chart__yaxis { display: flex; flex-direction: column; justify-content: space-between; height: 400px; font-size: 0.66rem; color: #64748b; text-align: right; }
+.analytics-chart__body .analytics-chart__plot { height: 400px; margin-top: 0; }
 .analytics-line--green { stroke: #16a34a; }
 .analytics-dot--green { fill: #16a34a; }
 .analytics-key--orange { background: #d97706; }
@@ -2119,3 +2119,15 @@
 .contract-timeline--open .contract-timeline__fill { background: #94a3b8; }
 [data-theme='dark'] .contract-timeline { background: #17263d; }
 [data-theme='dark'] .contract-timeline__marker { background: #f2f6fc; }
+
+/* Small multiples: one series per chart, each with its own money axis. */
+.analytics-chart--single { margin-top: 18px; }
+.analytics-chart--single .analytics-chart__plot,
+.analytics-chart--single .analytics-chart__yaxis { height: 260px; }
+.analytics-scale-toggle { display: flex; gap: 0.5rem; margin-top: 0.75rem; font-size: 0.78rem; }
+.analytics-scale-toggle a { padding: 0.25rem 0.6rem; border: 1px solid #cbd5e1; border-radius: 999px; text-decoration: none; color: #334155; }
+.analytics-scale-toggle a.is-active { background: #087aa5; border-color: #087aa5; color: #fff; }
+@media (max-width: 640px) {
+  .analytics-chart__plot, .analytics-chart__body .analytics-chart__plot { height: 280px; }
+  .analytics-chart__yaxis { height: 280px; }
+}
