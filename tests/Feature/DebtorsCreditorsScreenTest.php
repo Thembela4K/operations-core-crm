@@ -43,7 +43,7 @@ class DebtorsCreditorsScreenTest extends TestCase
         $page = $this->actingAs($director)->get(route('ledger.index'))->assertOk()
             ->assertSee('Still to collect')->assertSee('Remaining balance')
             ->assertSee('Proposed: E20.00', false)
-            ->assertSee('Purchase and expense PDFs')
+            ->assertSee('Purchase and expense documents')->assertSee('Open expenses statement')
             ->assertSee('Print full ledger')
             ->assertDontSee(route('forwardings.store'), false);
         $md = $this->employee(User::ROLE_MANAGING_DIRECTOR);
