@@ -17,7 +17,7 @@ class CompanyReportService
 {
     public const FINANCIAL_METRICS = [
         'billed' => ['label' => 'Invoiced sales', 'basis' => 'By invoice issue date, including VAT'],
-        'collected' => ['label' => 'Cash collected', 'basis' => 'By payment date, across invoice periods'],
+        'collected' => ['label' => 'Revenue', 'basis' => 'By payment date, across invoice periods'],
         'expenses' => ['label' => 'Recorded expenses', 'basis' => 'Recorded or paid expenses, by expense date'],
     ];
 

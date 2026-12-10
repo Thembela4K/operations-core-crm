@@ -11,7 +11,7 @@
         </header>
 
         <div class="analytics-kpis">
-            @include('analytics.partials.kpi', ['label' => 'Cash collected', 'value' => 'E'.number_format($data['totals']['collected'], 2), 'note' => $data['range'], 'tone' => 'blue'])
+            @include('analytics.partials.kpi', ['label' => 'Revenue', 'value' => 'E'.number_format($data['totals']['collected'], 2), 'note' => $data['range'], 'tone' => 'blue'])
             @include('analytics.partials.kpi', ['label' => 'Recorded expenses', 'value' => 'E'.number_format($data['totals']['spent'], 2), 'note' => 'Expense date · includes VAT', 'tone' => 'orange'])
             @include('analytics.partials.kpi', ['label' => 'Difference', 'value' => 'E'.number_format($data['totals']['difference'], 2), 'note' => 'Collected minus recorded spending', 'tone' => 'cyan'])
             @include('analytics.partials.kpi', ['label' => 'Issued billing', 'value' => 'E'.number_format($data['totals']['billed'], 2), 'note' => 'Invoice issue date · includes VAT', 'tone' => 'green'])
@@ -20,7 +20,7 @@
         <div class="analytics-grid">
             <section class="panel analytics-panel analytics-panel--hero">
                 <div class="panel-heading">
-                    <h2 class="section-title">{{ auth()->user()->canManageLedger() ? 'Debtors, creditors and expenses' : 'Cash collected vs expenses' }}</h2>
+                    <h2 class="section-title">{{ auth()->user()->canManageLedger() ? 'Debtors, creditors and expenses' : 'Revenue vs expenses' }}</h2>
                     <span title="{{ $data['range'] }} · previous {{ $data['previousRange'] }}">{{ $data['range'] }}</span>
                 </div>
                 @if($data['chartMonthly'])

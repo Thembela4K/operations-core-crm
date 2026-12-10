@@ -1,5 +1,5 @@
 @php
-    /* $series: [ ['label' => 'Cash collected', 'color' => 'blue', 'values' => [..]], ... ]
+    /* $series: [ ['label' => 'Revenue', 'color' => 'blue', 'values' => [..]], ... ]
        $labels: bucket labels. Values are converted to SVG coordinates. */
     $allValues = collect($series)->flatMap(fn ($s) => $s['values'])->push(0);
     $rawMax = (float) $allValues->max();

@@ -270,7 +270,7 @@ class AccessControlTest extends TestCase
         $directorResponse->assertOk();
         $directorResponse->assertSee('Director Overview');
         $directorResponse->assertSee('What needs attention');
-        $directorResponse->assertSee('Cash collected vs recorded expenses');
+        $directorResponse->assertSee('Revenue vs recorded expenses');
     }
 
     public function test_client_financials_are_masked_from_department_users(): void

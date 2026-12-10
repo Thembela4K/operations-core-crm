@@ -69,7 +69,7 @@ class DashboardAnalyticsService
             $trend = $this->trend([
                 'primary' => ['label' => 'Invoiced sales', 'basis' => 'Invoice issue date · includes VAT',
                     'daily' => $this->daily($billedInvoices, 'issue_date', $previous, $today, 'SUM(total)')],
-                'secondary' => ['label' => 'Cash collected', 'basis' => 'Payment date · includes payments on older invoices',
+                'secondary' => ['label' => 'Revenue', 'basis' => 'Payment date · includes payments on older invoices',
                     'daily' => $this->daily(Payment::query()->whereIn('invoice_id', (clone $billedInvoices)->select('id')),
                         'payment_date', $previous, $today, 'SUM(amount)')],
             ], $recent, $today, true);

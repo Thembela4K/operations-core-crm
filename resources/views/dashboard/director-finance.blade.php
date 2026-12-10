@@ -1,6 +1,6 @@
 @php
     $money = fn ($value) => ($value < 0 ? '−' : '').'E'.number_format(abs($value), 2);
-    $label = ['receipts' => 'Cash collected', 'expenses' => 'Recorded expenses', 'difference' => 'Difference'];
+    $label = ['receipts' => 'Revenue', 'expenses' => 'Recorded expenses', 'difference' => 'Difference'];
     $series = ['receipts' => 'dashboard-line-receipts', 'expenses' => 'dashboard-line-expenses'];
     $offsetX = fn ($index) => $index * 100 / (count($directorTrend['points']) - 1);
     $offsetY = fn ($value) => ($directorTrend['upper'] - $value) * 100 / ($directorTrend['upper'] - $directorTrend['lower']);
@@ -27,7 +27,7 @@
 
 <section class="panel chart-panel" aria-labelledby="director-finance-heading">
     <div class="panel-heading">
-        <h2 class="section-title" id="director-finance-heading">Cash collected vs recorded expenses</h2>
+        <h2 class="section-title" id="director-finance-heading">Revenue vs recorded expenses</h2>
         <span title="{{ $directorTrend['currentRange'] }} vs {{ $directorTrend['priorRange'] }}">{{ $directorTrend['bucket'] }}</span>
     </div>
     <form method="GET" action="{{ route('dashboard') }}" class="mt-4 flex flex-wrap items-end gap-3" aria-label="Director finance period">
@@ -61,7 +61,7 @@
     </dl>
 
     @if($directorTrend['active'])
-        <figure class="dashboard-line-chart mt-5" aria-label="Line chart comparing cash collected and recorded expenses">
+        <figure class="dashboard-line-chart mt-5" aria-label="Line chart comparing revenue and recorded expenses">
             <div class="dashboard-line-axis text-xs tabular-nums text-neutral-600" aria-hidden="true">
                 @foreach([0, .25, .5, .75, 1] as $tick)
                     @php($amount = $directorTrend['upper'] - ($directorTrend['upper'] - $directorTrend['lower']) * $tick)
@@ -98,10 +98,10 @@
     <details class="mt-3">
         <summary class="link cursor-pointer text-sm">Exact values and how these figures are counted</summary>
         <p class="mt-2 text-sm text-neutral-600">
-            Cash collected uses invoice payments by payment date, including collections on older invoices. Draft and cancelled invoices are excluded.
+            Revenue is invoice payments recorded by payment date, including payments on older invoices. Draft and cancelled invoices are excluded.
             Recorded expenses include Recorded and Paid entries by expense date. An expense date can differ from when it was paid.
             Purchase records, payroll and requisitions are excluded as separate sources to avoid counting the same spending twice.
-            The difference is cash collected minus recorded expenses. Bank cash flow and profit require separate reporting.
+            The difference is revenue minus recorded expenses. Bank cash flow and profit require separate reporting.
         </p>
         <div class="dashboard-table mt-3" tabindex="0" role="region" aria-label="Exact director finance values">
             <table class="data-table">

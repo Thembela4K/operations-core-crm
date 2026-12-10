@@ -38,7 +38,7 @@ class DashboardAnalyticsTest extends TestCase
         }
 
         $response = $this->actingAs($reception)->get(route('dashboard'))->assertOk()
-            ->assertSee('Invoiced sales')->assertSee('Cash collected')
+            ->assertSee('Invoiced sales')->assertSee('Revenue')
             ->assertSee('1 Dec – 7 Dec 2026')->assertSee('24 Nov – 30 Nov 2026')
             ->assertSee(route('invoices.show', $legacy), false);
         $trend = $response->viewData('trend');
@@ -152,11 +152,11 @@ class DashboardAnalyticsTest extends TestCase
             ->assertSee('No collected cash or recorded expenses in this period.')
             ->assertDontSee('Recorded expenses exceeded collections');
         $this->actingAs($this->user(User::ROLE_MANAGING_DIRECTOR))->get(route('dashboard'))->assertOk()
-            ->assertSee('Funds to release')->assertSee('Cash collected vs recorded expenses')
+            ->assertSee('Funds to release')->assertSee('Revenue vs recorded expenses')
             ->assertDontSee('Requisitions awaiting approval')->assertDontSee('New invoice');
         foreach ([User::ROLE_RECEPTION, User::ROLE_BUSINESS_ADMIN, User::ROLE_DEPARTMENT_USER] as $role) {
             $this->actingAs($this->user($role))->get(route('dashboard', ['finance_range' => '12m']))->assertOk()
-                ->assertDontSee('finance_range')->assertDontSee('Cash collected vs recorded expenses')
+                ->assertDontSee('finance_range')->assertDontSee('Revenue vs recorded expenses')
                 ->assertDontSee('Funds to release')->assertViewHas('directorTrend', null);
         }
     }
