@@ -6,6 +6,7 @@ use App\Models\Client;
 use App\Models\Department;
 use App\Models\Expense;
 use App\Models\Invoice;
+use App\Models\LedgerEntry;
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
 use App\Models\PayslipRequest;
@@ -135,7 +136,7 @@ class SeedPresentationData extends Command
                 }
             }
 
-            foreach ([['Office rent — Mbabane', 14500], ['Internet and connectivity', 3200], ['Fuel and travel', 4800], ['Technical consumables', 2650]] as [$payee, $amount]) {
+            foreach ([['Electricity — Eswatini Electricity Company', 6850], ['Water — Eswatini Water Services', 1240], ['Internet and connectivity', 3200], ['Fuel and travel', 4800], ['Technical consumables', 2650]] as [$payee, $amount]) {
                 Expense::query()->create([
                     'expense_number' => $numbers->expenseNumber(),
                     'category' => 'Operational',
@@ -145,6 +146,40 @@ class SeedPresentationData extends Command
                     'amount' => $amount,
                     'total_amount' => $amount,
                     'status' => 'Recorded',
+                    'notes' => self::MARKER,
+                    'created_by' => $admin->id,
+                ]);
+            }
+        }
+
+        // Creditors: the monthly bills the business owes, entered against the
+        // month they belong to. Rent is one of them, so it is not an expense.
+        $creditors = [
+            ['Jenny Internet — fibre link', 3200],
+            ['MTN Eswatini — phone lines', 2150],
+            ['Eswatini Electricity Company', 6850],
+            ['Eswatini Water Services Corporation', 1240],
+            ['Mbabane Office Rent — Sokhamlilo House', 14500],
+            ['Inyatsi Construction — subcontractor', 9800],
+        ];
+
+        foreach ([8, 9, 10, 11, 12] as $month) {
+            foreach ($creditors as $index => [$name, $amount]) {
+                $settled = $month < 12 && $index % 3 !== 2;
+                $paid = $settled ? $amount : ($index % 2 === 0 ? round($amount * 0.5, 2) : 0);
+                $entryDate = CarbonImmutable::create(2026, $month, 3 + $index);
+
+                LedgerEntry::query()->create([
+                    'type' => LedgerEntry::TYPE_CREDITOR,
+                    'name' => $name,
+                    'reference' => 'CR-'.$month.str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT),
+                    'amount' => $amount,
+                    'proposed' => $amount,
+                    'confirmed_paid' => $paid,
+                    'balance' => round($amount - $paid, 2),
+                    'status' => $paid >= $amount ? 'Paid' : ($paid > 0 ? 'Part paid' : 'Outstanding'),
+                    'entry_date' => $entryDate->toDateString(),
+                    'due_date' => $entryDate->addDays(30)->toDateString(),
                     'notes' => self::MARKER,
                     'created_by' => $admin->id,
                 ]);
@@ -239,6 +274,7 @@ class SeedPresentationData extends Command
         PayrollLine::query()->whereIn('payroll_run_id', $runs)->delete();
         PayrollRun::query()->whereIn('id', $runs)->delete();
 
+        LedgerEntry::query()->where('notes', self::MARKER)->delete();
         Client::query()->where('notes', self::MARKER)->delete();
 
         $this->info('Presentation records removed.');
