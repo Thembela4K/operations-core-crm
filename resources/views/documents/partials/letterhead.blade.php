@@ -6,5 +6,6 @@
 @endphp
 @if(is_file($letterhead))
     <img data-document-letterhead src="data:{{ $letterheadMime }};base64,{{ base64_encode(file_get_contents($letterhead)) }}"
-         alt="Datamatics Eswatini letterhead" style="display:block; width:{{ $letterheadWidth ?? '100%' }}; height:auto; margin:0 0 12px; background:#fff;">
+         class="doc-letterhead" alt="Datamatics Eswatini letterhead"
+         style="display:block; width:100%; max-width:100%; height:{{ $letterheadHeight ?? 'auto' }}; margin:0; padding:0; background:#fff;">
 @endif

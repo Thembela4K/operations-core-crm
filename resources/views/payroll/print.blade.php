@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <title>PAYROLL {{ $run->reference }} — {{ $run->monthLabel() }}</title>
     <style>
-        @page { size: A4 landscape; margin: 12mm 10mm; }
+        @page { size: A4 landscape; margin: 0; }
         * { box-sizing: border-box; }
         body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; margin: 16px; font-size: 10px; }
         .toolbar { margin-bottom: 10px; }
@@ -34,9 +34,16 @@
             html, body { margin: 0; }
             .toolbar { display: none; }
         }
+    
+        /* Full-bleed letterhead, then padded content below it. */
+        .doc-letterhead { display: block; width: 100%; height: auto; margin: 0; padding: 0; }
+        .print-page { padding: 8mm 12mm 12mm; }
     </style>
 </head>
 <body @if($pdfMode ?? false) style="margin: 0;" @endif>
+    @include('documents.partials.letterhead')
+    <div class="print-page">
+
     @unless($pdfMode ?? false)
         <div class="toolbar"><button onclick="window.print()">Print</button></div>
     @endunless
@@ -125,5 +132,6 @@
     </table>
 
     <div class="footer">Datamatics Eswatini</div>
+    </div>
 </body>
 </html>

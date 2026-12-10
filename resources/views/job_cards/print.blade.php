@@ -5,13 +5,11 @@
     <title>JOB CARD {{ $jobCard->job_card_number }}</title>
     <style>
         /* Always print as an upright A4 sheet. */
-        @page {
-            size: A4 portrait;
-            margin: 10mm 10mm 8mm;
-        }
+        @page { size: A4 portrait;
+            margin: 0; }
 
         * { box-sizing: border-box; }
-        body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; margin: 18px; font-size: 10px; }
+        body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; margin: 0; font-size: 10px; }
         .toolbar { margin-bottom: 12px; }
         .toolbar button { padding: 6px 14px; font-size: 12px; cursor: pointer; }
 
@@ -41,14 +39,21 @@
             html, body { width: 190mm; margin: 0; }
             .toolbar { display: none; }
         }
+    
+        /* Full-bleed letterhead, then padded content below it. */
+        .doc-letterhead { display: block; width: 100%; height: auto; margin: 0; padding: 0; }
+        .print-page { padding: 8mm 12mm 12mm; }
     </style>
 </head>
 <body>
+    @include('documents.partials.letterhead')
+    <div class="print-page">
+
     <div class="toolbar">
         <button onclick="window.print()">Print</button>
     </div>
 
-    @include('documents.partials.letterhead')
+    
     <h1 class="doc-title">JOB CARD</h1>
 
     {{-- Customer, bank details and address --}}
@@ -236,5 +241,6 @@
     </table>
 
     <div class="footer">Datamatics Eswatini</div>
+    </div>
 </body>
 </html>

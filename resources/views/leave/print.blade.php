@@ -26,11 +26,13 @@
             html, body { background: #fff; }
             .toolbar { display: none; }
             .sheet { margin: 0; padding: 0; box-shadow: none; max-width: none; }
-            @page { size: A4 portrait; margin: 12mm; }
+            @page { size: A4 portrait; margin: 0; }
         }
+    
     </style>
 </head>
 <body>
+
     <div class="toolbar">
         <button type="button" onclick="window.print()">Print</button>
         <a href="{{ route('leave.pdf', $leave) }}">Download PDF</a>

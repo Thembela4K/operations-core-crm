@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <title>Expenses statement — {{ $periodLabel }}</title>
     <style>
-        @page { size: A4; margin: 14mm; }
+        @page { size: A4; margin: 0; }
         * { box-sizing: border-box; }
         body { font-family: "DejaVu Sans", Arial, sans-serif; color: #171717; font-size: 11px; margin: 0; }
         .head { display: flex; justify-content: space-between; border-bottom: 3px solid #087aa5; padding-bottom: 10px; }
@@ -21,9 +21,16 @@
         .month-total { background: #f7fafc; font-weight: 700; }
         .grand { margin-top: 16px; border: 2px solid #087aa5; border-radius: 6px; padding: 8px 10px; display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #0b2a3d; }
         .foot { margin-top: 18px; border-top: 1px solid #111827; padding-top: 4px; font-size: 8px; color: #6b7280; }
+    
+        /* Full-bleed letterhead, then padded content below it. */
+        .doc-letterhead { display: block; width: 100%; height: auto; margin: 0; padding: 0; }
+        .print-page { padding: 8mm 12mm 12mm; }
     </style>
 </head>
 <body>
+    @include('documents.partials.letterhead')
+    <div class="print-page">
+
     <div class="head">
         <div>
             <h1>Datamatics Eswatini</h1>
@@ -65,5 +72,6 @@
     <div class="grand"><span>Total for {{ $periodLabel }}</span><span>E{{ number_format($total, 2) }}</span></div>
 
     <div class="foot">Datamatics Eswatini · Expenses statement · {{ $periodLabel }}</div>
+    </div>
 </body>
 </html>

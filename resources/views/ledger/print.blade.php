@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <title>Debtors &amp; Creditors — Datamatics Eswatini</title>
     <style>
-        @page { size: A4 portrait; margin: 12mm 10mm; }
+        @page { size: A4 portrait; margin: 0; }
         * { box-sizing: border-box; }
         body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; margin: 18px; font-size: 10.5px; }
         .toolbar { margin-bottom: 12px; }
@@ -27,12 +27,19 @@
         .head { display: block; }
         @endif
         @media print { .toolbar { display: none; } html, body { width: 190mm; margin: 0; } }
+    
+        /* Full-bleed letterhead, then padded content below it. */
+        .doc-letterhead { display: block; width: 100%; height: auto; margin: 0; padding: 0; }
+        .print-page { padding: 8mm 12mm 12mm; }
     </style>
 </head>
 <body>
+    @include('documents.partials.letterhead')
+    <div class="print-page">
+
     @unless($pdfMode ?? false)<div class="toolbar"><button onclick="window.print()">Print</button></div>@endunless
 
-    @include('documents.partials.letterhead')
+    
     <div class="head">
         <div style="text-align: right;">
             <div style="font-size: 14px; font-weight: 700;">{{ isset($recordType) ? strtoupper($recordType).' RECORD' : 'DEBTORS & CREDITORS' }}</div>
@@ -125,5 +132,6 @@
     @endif
 
     <div class="footer">Datamatics Eswatini</div>
+    </div>
 </body>
 </html>

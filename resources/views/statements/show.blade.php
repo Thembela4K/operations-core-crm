@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <title>Statement — {{ $client->name }}</title>
     <style>
-        @page { size: A4 portrait; margin: 14mm 12mm; }
+        @page { size: A4 portrait; margin: 0; }
         * { box-sizing: border-box; }
         body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; margin: 18px; font-size: 11px; }
         .toolbar { margin-bottom: 12px; }
@@ -23,9 +23,16 @@
         .footer { margin-top: 16px; border-top: 1px solid #1a1a1a; padding-top: 5px; font-size: 8.5px; color: #333; }
 
         @media print { .toolbar { display: none; } html, body { width: 190mm; margin: 0; } }
+    
+        /* Full-bleed letterhead, then padded content below it. */
+        .doc-letterhead { display: block; width: 100%; height: auto; margin: 0; padding: 0; }
+        .print-page { padding: 8mm 12mm 12mm; }
     </style>
 </head>
 <body>
+    @include('documents.partials.letterhead')
+    <div class="print-page">
+
     <div class="toolbar">
         <button onclick="window.print()">Print</button>
         <form method="POST" action="{{ route('statements.remind', $client) }}" style="display:inline">
@@ -34,7 +41,7 @@
         </form>
     </div>
 
-    @include('documents.partials.letterhead')
+    
     <table style="border: 0;">
         <tr>
             <td style="border: 0; padding: 0;">
@@ -96,5 +103,6 @@
     </p>
 
     <div class="footer">Datamatics Eswatini</div>
+    </div>
 </body>
 </html>

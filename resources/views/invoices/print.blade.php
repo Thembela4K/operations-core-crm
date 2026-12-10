@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <title>{{ $invoice->invoice_number }}</title>
     <style>
-        @page { size: A4 portrait; margin: 10mm 11mm; }
+        @page { size: A4 portrait; margin: 0; }
         * { box-sizing: border-box; }
         body { margin: 0; color: #171717; background: #fff; font-family: DejaVu Sans, Arial, sans-serif; font-size: 9pt; }
         table { width: 100%; border-collapse: collapse; table-layout: fixed; }
@@ -38,9 +38,16 @@
         .message { margin-top: 10pt; white-space: pre-line; }
         @media screen { body { max-width: 188mm; margin: 18px auto; padding: 0 10px; } }
         @media print { .toolbar { display: none; } body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+    
+        /* Full-bleed letterhead, then padded content below it. */
+        .doc-letterhead { display: block; width: 100%; height: auto; margin: 0; padding: 0; }
+        .print-page { padding: 8mm 12mm 12mm; }
     </style>
 </head>
 <body>
+    @include('documents.partials.letterhead')
+    <div class="print-page">
+
     @php
         $bank = config('company.bank', []);
         $vatRegistration = config('company.invoice.vat_registration');
@@ -49,7 +56,7 @@
         $money = fn ($value) => number_format((float) $value, 2);
     @endphp
     @unless($pdfMode ?? false)<div class="toolbar"><button onclick="window.print()">Print / Save PDF</button></div>@endunless
-    @include('documents.partials.letterhead')
+    
 
     <h1>Tax Invoice</h1>
     @if(in_array($invoice->status, [\App\Models\Invoice::STATUS_DRAFT, \App\Models\Invoice::STATUS_CANCELLED], true))
@@ -133,5 +140,6 @@
             </td>
         </tr>
     </table>
+    </div>
 </body>
 </html>
