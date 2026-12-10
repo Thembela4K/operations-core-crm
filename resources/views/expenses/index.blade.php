@@ -64,4 +64,50 @@
         </div>
         <div class="p-4">{{ $expenses->links() }}</div>
     </section>
+    @if($documents->isNotEmpty())
+        <section class="panel mt-6">
+            <div class="panel-heading">
+                <h2 class="section-title">Expense statements</h2>
+                <span>{{ $documents->count() }} month{{ $documents->count() === 1 ? '' : 's' }} · E{{ number_format($documents->flatten()->sum(fn ($e) => (float) ($e->total_amount ?? $e->amount)), 2) }}</span>
+            </div>
+            <p class="mt-2 text-sm text-neutral-600">
+                Download a statement for a month, or the whole period. Each expense still prints on its own.
+            </p>
+            <p class="mt-3">
+                <a class="btn-secondary" target="_blank" rel="noopener"
+                   href="{{ route('ledger.expenses-statement') }}">Open expenses statement (PDF)</a>
+            </p>
+
+            <div class="mt-4 space-y-2">
+                @foreach($documents as $month => $items)
+                    <details class="rounded-lg border border-neutral-200 p-3">
+                        <summary class="cursor-pointer">
+                            <strong>{{ $month }}</strong>
+                            <span class="text-sm text-neutral-500">— {{ $items->count() }} document{{ $items->count() === 1 ? '' : 's' }} · E{{ number_format($items->sum(fn ($e) => (float) ($e->total_amount ?? $e->amount)), 2) }}</span>
+                        </summary>
+                        <p class="mt-2">
+                            @php
+                                $monthKey = $items->first()->expense_date?->format('Y-m');
+                            @endphp
+                            @if($monthKey)
+                                <a class="btn-secondary" target="_blank" rel="noopener"
+                                   href="{{ route('ledger.expenses-statement', ['month' => $monthKey]) }}">Download {{ $month }} statement (PDF)</a>
+                            @endif
+                        </p>
+                        <ul class="mt-2 space-y-1 text-sm">
+                            @foreach($items as $expense)
+                                <li class="flex justify-between gap-3">
+                                    <a class="link" target="_blank" rel="noopener"
+                                       href="{{ route('finance-records.pdf', ['kind' => 'expense', 'record' => $expense->id]) }}">
+                                        {{ $expense->expense_number }} — {{ $expense->payee }}
+                                    </a>
+                                    <span class="text-neutral-500">E{{ number_format((float) ($expense->total_amount ?? $expense->amount), 2) }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </details>
+                @endforeach
+            </div>
+        </section>
+    @endif
 @endsection

@@ -33,9 +33,18 @@ class ExpenseController extends Controller
             ->paginate(12)
             ->withQueryString();
 
+        // Statement downloads: one per month that has spend, plus the whole period.
+        $documents = Expense::query()
+            ->visibleTo($request->user())
+            ->whereIn('status', ['Pending', 'Recorded'])
+            ->orderBy('expense_date')
+            ->get()
+            ->groupBy(fn (Expense $expense) => $expense->expense_date?->format('F Y') ?? 'No date');
+
         return view('expenses.index', [
             'expenses' => $expenses,
             'categories' => Expense::CATEGORIES,
+            'documents' => $documents,
         ]);
     }
 

@@ -347,10 +347,19 @@ class LedgerController extends Controller
         $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
+            'month' => ['nullable', 'date_format:Y-m'],
         ]);
 
         $from = $request->filled('from') ? \Illuminate\Support\Carbon::parse($request->string('from')->toString())->startOfDay() : null;
         $to = $request->filled('to') ? \Illuminate\Support\Carbon::parse($request->string('to')->toString())->endOfDay() : null;
+
+        // A month link prints that month on its own.
+        if ($request->filled('month')) {
+            $monthStart = \Illuminate\Support\Carbon::parse($request->string('month')->toString().'-01');
+
+            $from = $monthStart->copy()->startOfMonth();
+            $to = $monthStart->copy()->endOfMonth();
+        }
 
         $expenses = Expense::query()
             ->whereIn('status', ['Pending', 'Recorded'])

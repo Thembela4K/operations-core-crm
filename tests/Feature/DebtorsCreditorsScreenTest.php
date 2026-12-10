@@ -43,7 +43,7 @@ class DebtorsCreditorsScreenTest extends TestCase
         $page = $this->actingAs($director)->get(route('ledger.index'))->assertOk()
             ->assertSee('Still to collect')->assertSee('Remaining balance')
             ->assertSee('Proposed: E20.00', false)
-            ->assertSee('Purchase and expense documents')->assertSee('Open expenses statement')
+            ->assertDontSee('Purchase and expense documents')
             ->assertSee('Print full ledger')
             ->assertDontSee(route('forwardings.store'), false);
         $md = $this->employee(User::ROLE_MANAGING_DIRECTOR);
@@ -55,11 +55,19 @@ class DebtorsCreditorsScreenTest extends TestCase
         $this->actingAs($md)->get(route('ledger.index', ['month' => today()->format('Y-m')]))
             ->assertOk()->assertDontSee(route('ledger.month.forward', today()->format('Y-m')), false);
 
-        foreach (['invoice' => $invoice, 'purchase' => $purchase, 'expense' => $expense, 'ledger' => $entry] as $kind => $source) {
+        // The document list moved to the expenses page: only the invoice and
+        // ledger rows still link their own PDFs from the register tables.
+        foreach (['purchase' => $purchase, 'expense' => $expense] as $kind => $source) {
+            $params = ['kind' => $kind, 'record' => $source->id];
+            $page->assertDontSee(route('finance-records.pdf', $params), false)
+                ->assertDontSee(route('finance-records.forward', $params), false);
+            $readOnlyPage->assertDontSee(route('finance-records.pdf', $params), false)
+                ->assertDontSee(route('finance-records.forward', $params), false);
+        }
+
+        foreach (['invoice' => $invoice, 'ledger' => $entry] as $kind => $source) {
             $params = ['kind' => $kind, 'record' => $source->id];
             $page->assertSee(route('finance-records.pdf', $params), false)
-                ->assertDontSee(route('finance-records.forward', $params), false);
-            $readOnlyPage->assertSee(route('finance-records.pdf', $params), false)
                 ->assertDontSee(route('finance-records.forward', $params), false);
         }
     }
@@ -87,6 +95,41 @@ class DebtorsCreditorsScreenTest extends TestCase
         $this->assertNotSame($first->path, $latest->path);
         $this->assertStringStartsWith('%PDF-', Storage::disk('local')->get($latest->path));
         $this->assertSame($firstBytes, Storage::disk('local')->get($first->path));
+    }
+
+
+    public function test_expense_statements_print_for_a_month_or_a_range(): void
+    {
+        $director = $this->employee(User::ROLE_DIRECTOR);
+
+        foreach ([['month' => '2026-08'], ['from' => '2026-08-01', 'to' => '2026-10-31'], []] as $query) {
+            $response = $this->actingAs($director)->get(route('ledger.expenses-statement', $query));
+            $response->assertOk();
+            $response->assertHeader('content-type', 'application/pdf');
+            $this->assertStringStartsWith('%PDF', $response->getContent());
+        }
+    }
+
+    public function test_the_expense_documents_live_on_the_expenses_page(): void
+    {
+        $director = $this->employee(User::ROLE_DIRECTOR);
+
+        Expense::query()->create([
+            'expense_number' => 'EXP-STMT-1', 'category' => 'Operational', 'payee' => 'Electricity',
+            'description' => 'Electricity', 'expense_date' => '2026-08-05',
+            'amount' => 500, 'total_amount' => 500, 'status' => 'Recorded', 'created_by' => $director->id,
+        ]);
+
+        $this->actingAs($director)->get(route('expenses.index'))
+            ->assertOk()
+            ->assertSee('Expense statements')
+            ->assertSee('Download August 2026 statement')
+            ->assertSee('/finance-records/expense/', false);
+
+        // The ledger keeps its figures, not the document list.
+        $this->actingAs($director)->get(route('ledger.index'))
+            ->assertOk()
+            ->assertDontSee('Purchase and expense documents');
     }
 
     private function employee(string $role): User
