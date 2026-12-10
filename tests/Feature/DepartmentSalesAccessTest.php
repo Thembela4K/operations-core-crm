@@ -16,7 +16,7 @@ class DepartmentSalesAccessTest extends TestCase
         foreach (['MIS Department', 'GIS Department'] as $name) {
             $user = $this->user($name);
 
-            foreach (['sales-quotations', 'sales-orders', 'job-cards', 'delivery-notes'] as $path) {
+            foreach (['sales-quotations', 'sales-orders', 'job-cards'] as $path) {
                 $this->actingAs($user)->get('/'.$path)->assertForbidden();
             }
         }

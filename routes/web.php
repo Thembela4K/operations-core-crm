@@ -228,11 +228,6 @@ Route::middleware('auth')->group(function (): void {
             Route::post('job-cards/{job_card}/create-invoice', [JobCardController::class, 'createInvoice'])->name('job-cards.create-invoice');
             Route::post('job-cards/{job_card}/cancel', [JobCardController::class, 'cancel'])->name('job-cards.cancel');
 
-            Route::resource('delivery-notes', DeliveryNoteController::class);
-            Route::post('delivery-notes/{delivery_note}/issue', [DeliveryNoteController::class, 'issue'])->name('delivery-notes.issue');
-            Route::post('delivery-notes/{delivery_note}/delivered', [DeliveryNoteController::class, 'markDelivered'])->name('delivery-notes.delivered');
-            Route::post('delivery-notes/{delivery_note}/cancel', [DeliveryNoteController::class, 'cancel'])->name('delivery-notes.cancel');
-            Route::get('delivery-notes/{delivery_note}/print', [DeliveryNoteController::class, 'print'])->name('delivery-notes.print');
         });
 
         Route::resource('requisitions', RequisitionController::class);
@@ -272,6 +267,12 @@ Route::middleware('auth')->group(function (): void {
     Route::get('invoices/{invoice}/pdf', [OfficialDocumentController::class, 'invoice'])->name('invoices.pdf');
 
     Route::middleware('module:finance')->group(function (): void {
+        Route::resource('delivery-notes', DeliveryNoteController::class);
+        Route::post('delivery-notes/{delivery_note}/issue', [DeliveryNoteController::class, 'issue'])->name('delivery-notes.issue');
+        Route::post('delivery-notes/{delivery_note}/delivered', [DeliveryNoteController::class, 'markDelivered'])->name('delivery-notes.delivered');
+        Route::post('delivery-notes/{delivery_note}/cancel', [DeliveryNoteController::class, 'cancel'])->name('delivery-notes.cancel');
+        Route::get('delivery-notes/{delivery_note}/print', [DeliveryNoteController::class, 'print'])->name('delivery-notes.print');
+
         Route::resource('invoices', InvoiceController::class)->only('destroy');
         Route::resource('catalog-items', \App\Http\Controllers\CatalogItemController::class)->except(['show']);
 

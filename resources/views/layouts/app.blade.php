@@ -22,7 +22,7 @@
             if (request()->routeIs('clients.*')) {
                 $activeModule = 'clients';
                 $activeModule = 'clients';
-            } elseif (request()->routeIs('sales-quotations.*') || request()->routeIs('sales-orders.*') || request()->routeIs('job-cards.*') || request()->routeIs('delivery-notes.*')) {
+            } elseif (request()->routeIs('sales-quotations.*') || request()->routeIs('sales-orders.*') || request()->routeIs('job-cards.*')) {
                 $activeModule = 'operations';
             } elseif (request()->routeIs('invoices.*') || request()->routeIs('payments.*') || request()->routeIs('expenses.*') || request()->routeIs('catalog-items.*') || request()->routeIs('payroll.*') || request()->routeIs('ledger.*') || request()->routeIs('statements.*')) {
                 $activeModule = 'finance';
@@ -143,6 +143,7 @@
                 'finance' => [
                     ['label' => 'Invoices', 'route' => route('invoices.index'), 'active' => request()->routeIs('invoices.*') || request()->routeIs('payments.*'), 'visible' => $user->canAccessInvoices(), 'badge' => null],
                     ['label' => 'Expenses', 'route' => route('expenses.index'), 'active' => request()->routeIs('expenses.*'), 'visible' => $user->canAccessModule('finance'), 'badge' => null],
+                    ['label' => 'Delivery Notes', 'route' => route('delivery-notes.index'), 'active' => request()->routeIs('delivery-notes.*'), 'visible' => $user->canAccessModule('finance'), 'badge' => null],
                     ['label' => 'Debtors & Creditors', 'route' => route('ledger.index'), 'active' => request()->routeIs('ledger.*'), 'visible' => $user->canAccessModule('finance'), 'badge' => null],
                     ['label' => 'Item Catalog', 'route' => route('catalog-items.index'), 'active' => request()->routeIs('catalog-items.*'), 'visible' => $user->canManageFinance(), 'badge' => null],
                     ['label' => 'Payslips', 'route' => route('payslips.index'), 'active' => request()->routeIs('payslips.*'), 'visible' => true, 'badge' => null],
@@ -153,7 +154,6 @@
                     ['label' => 'Sales Quotations', 'route' => route('sales-quotations.index'), 'active' => request()->routeIs('sales-quotations.*'), 'visible' => true, 'badge' => null, 'visible' => $user->canAccessSalesWork()],
                     ['label' => 'Sales Orders', 'route' => route('sales-orders.index'), 'active' => request()->routeIs('sales-orders.*'), 'visible' => true, 'badge' => null, 'visible' => $user->canAccessSalesWork()],
                     ['label' => 'Job Cards', 'route' => route('job-cards.index'), 'active' => request()->routeIs('job-cards.*'), 'visible' => true, 'badge' => null, 'visible' => $user->canAccessSalesWork()],
-                    ['label' => 'Delivery Notes', 'route' => route('delivery-notes.index'), 'active' => request()->routeIs('delivery-notes.*'), 'visible' => true, 'badge' => null, 'visible' => $user->canAccessSalesWork()],
                     ['label' => 'Tender Proposals', 'route' => $layoutNextUnreadTenderUrl ?? route('tender-proposals.index'), 'active' => request()->routeIs('tender-proposals.*'), 'visible' => ! $user->hasRole(\App\Models\User::ROLE_RECEPTION), 'badge' => $unreadTenderCount ?: null],
                     ['label' => 'Quotation Requests', 'route' => $layoutNextUnreadQuotationUrl ?? route('quotations.index'), 'active' => request()->routeIs('quotations.*'), 'visible' => true, 'badge' => $unreadQuotationCount ?: null],
                     ['label' => 'Submissions', 'route' => route('submissions.index'), 'active' => request()->routeIs('submissions.*'), 'visible' => true, 'badge' => null],
