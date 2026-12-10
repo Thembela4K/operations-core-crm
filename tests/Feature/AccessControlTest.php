@@ -346,6 +346,28 @@ class AccessControlTest extends TestCase
         ]);
     }
 
+
+    public function test_every_finance_page_keeps_the_finance_tab_strip(): void
+    {
+        $director = $this->user(User::ROLE_DIRECTOR);
+
+        // Each of these must keep the Finance strip visible, so the user never
+        // feels dropped out of the section.
+        foreach ([
+            route('invoices.index'),
+            route('delivery-notes.index'),
+            route('payslips.index'),
+            route('expenses.index'),
+            route('payroll.index'),
+            route('ledger.index'),
+        ] as $url) {
+            $this->actingAs($director)->get($url)
+                ->assertOk()
+                ->assertSee('subnav-link-active')
+                ->assertSee(route('invoices.index'), false);
+        }
+    }
+
     private function user(string $role, ?string $departmentName = null, ?Department $department = null): User
     {
         $department ??= $departmentName ? $this->createDepartment($departmentName) : null;
