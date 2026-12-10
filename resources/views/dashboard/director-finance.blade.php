@@ -27,7 +27,7 @@
 
 <section class="panel chart-panel" aria-labelledby="director-finance-heading">
     <div class="panel-heading">
-        <h2 class="section-title" id="director-finance-heading">Revenue vs recorded expenses</h2>
+        <h2 class="section-title" id="director-finance-heading">Recorded expenses</h2>
         <span title="{{ $directorTrend['currentRange'] }} vs {{ $directorTrend['priorRange'] }}">{{ $directorTrend['bucket'] }}</span>
     </div>
     <form method="GET" action="{{ route('dashboard') }}" class="mt-4 flex flex-wrap items-end gap-3" aria-label="Director finance period">
@@ -49,7 +49,9 @@
 
     <dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         @foreach($label as $key => $name)
-            @php($delta = round($directorTrend['current'][$key] - $directorTrend['prior'][$key], 2))
+            @php
+                $delta = round($directorTrend['current'][$key] - $directorTrend['prior'][$key], 2);
+            @endphp
             <div class="min-w-0 border-t border-neutral-200 pt-2 {{ $key === 'difference' ? 'col-span-2 sm:col-span-1' : '' }}">
                 <dt class="flex items-center gap-2 text-sm font-semibold">
                     @if(isset($series[$key]))<i class="dashboard-line-key {{ $series[$key] }}" aria-hidden="true"></i>@endif
@@ -61,38 +63,36 @@
     </dl>
 
     @if($directorTrend['active'])
-        <figure class="dashboard-line-chart mt-5" aria-label="Line chart comparing revenue and recorded expenses">
-            <div class="dashboard-line-axis text-xs tabular-nums text-neutral-600" aria-hidden="true">
-                @foreach([0, .25, .5, .75, 1] as $tick)
-                    @php($amount = $directorTrend['upper'] - ($directorTrend['upper'] - $directorTrend['lower']) * $tick)
-                    <span style="top:{{ $tick * 100 }}%">{{ number_format($amount, abs($amount - round($amount)) > .001 ? 2 : 0) }}</span>
-                @endforeach
+        @php
+            // Expenses only: a clean bar per interval, sharing one axis.
+            $barMax = max(1, collect($directorTrend['points'])->max('expenses'));
+            $barTotal = collect($directorTrend['points'])->sum('expenses');
+        @endphp
+        <figure class="expense-bars mt-5" aria-label="Recorded expenses by interval">
+            <div class="expense-bars__head">
+                <span class="text-xs uppercase tracking-wide text-neutral-500">Recorded expenses</span>
+                <span class="text-sm font-semibold tabular-nums">{{ $money($barTotal) }}</span>
             </div>
-            <div class="dashboard-line-plot" aria-hidden="true">
-                <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                    @if($directorTrend['lower'] < 0 && $directorTrend['upper'] > 0)
-                        <line class="dashboard-zero-line" x1="0" x2="100" y1="{{ $offsetY(0) }}" y2="{{ $offsetY(0) }}" vector-effect="non-scaling-stroke" />
-                    @endif
-                    @foreach($series as $key => $color)
-                        <path class="{{ $color }}" fill="none" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"
-                              d="{{ $curve($key) }}" />
-                    @endforeach
-                </svg>
-                @foreach($directorTrend['points'] as $index => $point)
-                    @foreach($series as $key => $color)
-                        <span class="dashboard-line-point {{ $color }}" style="left:{{ $offsetX($index) }}%;top:{{ $offsetY($point[$key]) }}%"></span>
-                    @endforeach
-                    <span class="dashboard-line-date text-xs text-neutral-600" style="left:{{ $offsetX($index) }}%">
-                        @if($directorTrend['range'] !== '12m' || $index % 3 === 0 || $loop->last)
+            <div class="expense-bars__plot">
+                @foreach($directorTrend['points'] as $point)
+                    @php
+                        $height = $barMax > 0 ? max(1.5, $point['expenses'] / $barMax * 100) : 0;
+                    @endphp
+                    <div class="expense-bars__col">
+                        <span class="expense-bars__value text-xs tabular-nums">{{ $point['expenses'] > 0 ? number_format($point['expenses'], 0) : '—' }}</span>
+                        <div class="expense-bars__track">
+                            <div class="expense-bars__bar" style="height: {{ $height }}%" title="{{ $point['range'] }}: {{ $money($point['expenses']) }}"></div>
+                        </div>
+                        <span class="expense-bars__label text-xs text-neutral-600">
                             <span class="sm:hidden">{{ $point['shortLabel'] }}</span>
-                        @endif
-                        <span class="hidden sm:inline">{{ $point['label'] }}</span>
-                    </span>
+                            <span class="hidden sm:inline">{{ $point['label'] }}</span>
+                        </span>
+                    </div>
                 @endforeach
             </div>
         </figure>
     @else
-        <p class="empty mt-4">No collected cash or recorded expenses in this period. Try another range or open the finance registers.</p>
+        <p class="empty mt-4">No recorded expenses in this period. Try another range or open the expense register.</p>
     @endif
 
     <details class="mt-3">
