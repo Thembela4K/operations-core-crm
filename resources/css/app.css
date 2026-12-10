@@ -2058,11 +2058,89 @@
 .analytics-key--blue { background: #087aa5; }
 .analytics-key--green { background: #16a34a; }
 
-.analytics-columns { display: flex; align-items: flex-end; gap: 10px; height: 190px; margin-top: 16px; }
-.analytics-column { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; height: 100%; }
-.analytics-column__bars { display: flex; align-items: flex-end; gap: 3px; height: 100%; }
-.analytics-column__bar { flex: 1; border-radius: 5px 5px 2px 2px; min-height: 2px; }
-.analytics-column__label { font-size: 0.62rem; color: #64748b; text-align: center; }
+.workload-trend {
+    --trend-muted: #52647a;
+    --trend-ink: #25354a;
+    --trend-grid: #e2e8f0;
+    --trend-baseline: #c3cfdb;
+    --trend-height: 168px;
+    min-width: 0;
+    margin-top: 12px;
+}
+.workload-trend__chart {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 8px;
+    margin-top: 22px;
+}
+.workload-trend__scale {
+    position: relative;
+    height: var(--trend-height);
+    /* Let the longest tick size the axis without affecting tick placement. */
+    display: grid;
+    justify-items: end;
+    font-size: .69rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--trend-muted);
+}
+.workload-trend__scale span {
+    grid-area: 1 / 1;
+    align-self: end;
+    transform: translateY(50%);
+    position: relative;
+    bottom: var(--position);
+    white-space: nowrap;
+}
+.workload-trend__scroll { min-width: 0; overflow-x: auto; padding-top: 14px; margin-top: -14px; }
+.workload-trend__weeks { display: flex; min-width: min-content; }
+.workload-trend__week { flex: 1 0 86px; min-width: 86px; text-align: center; }
+.workload-trend__bars {
+    height: var(--trend-height);
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 7px;
+    background: repeating-linear-gradient(to bottom, var(--trend-grid) 0 1px, transparent 1px 25%);
+    box-shadow: inset 0 -1px var(--trend-baseline);
+}
+.workload-trend__series { position: relative; width: clamp(18px, 3vw, 26px); height: var(--height); }
+.workload-trend__bar { display: block; height: 100%; border-radius: 4px 4px 0 0; }
+.workload-trend__value {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 2px);
+    transform: translateX(-50%);
+    color: var(--trend-ink);
+    font-size: .69rem;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+.workload-trend__date { padding: 7px 4px 4px; color: var(--trend-muted); font-size: .71rem; }
+.workload-trend small { display: block; margin-top: 2px; color: var(--trend-muted); font-size: .68rem; font-weight: 500; }
+.workload-trend__empty { margin-top: 12px; color: var(--trend-muted); font-size: .85rem; }
+.workload-trend .workload-trend__table { min-width: 0; width: 100%; margin-top: 14px; table-layout: auto; }
+.workload-trend__table th, .workload-trend__table td { padding-inline: clamp(5px, 1.2vw, 12px); }
+.workload-trend__table tbody th {
+    background: transparent;
+    color: inherit;
+    font-size: .82rem;
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+}
+.workload-trend__table td { font-variant-numeric: tabular-nums; }
+[data-theme='dark'] .workload-trend {
+    --trend-muted: #a7b7cd;
+    --trend-ink: #e4edf8;
+    --trend-grid: #273a55;
+    --trend-baseline: #526782;
+}
+[data-theme='dark'] .workload-trend__bar.analytics-bar-fill--blue { background: #38bdf8; }
+[data-theme='dark'] .workload-trend__bar.analytics-bar-fill--green { background: #4ade80; }
+[data-theme='dark'] .workload-trend .analytics-key--blue { background: #38bdf8; }
+[data-theme='dark'] .workload-trend .analytics-key--green { background: #4ade80; }
+[data-theme='dark'] .workload-trend .workload-trend__table tbody th { background: transparent; color: inherit; }
 
 .analytics-bars { display: grid; gap: 8px; margin-top: 12px; }
 .analytics-bar-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) 120px; align-items: center; gap: 10px; font-size: 0.85rem; }
@@ -2087,7 +2165,6 @@
 [data-theme='dark'] .analytics-note,
 [data-theme='dark'] .analytics-subhead,
 [data-theme='dark'] .analytics-chart__axis,
-[data-theme='dark'] .analytics-column__label,
 [data-theme='dark'] .analytics-list small { color: #93a3ba; }
 [data-theme='dark'] .analytics-grid { stroke: #24344f; }
 [data-theme='dark'] .analytics-list li { border-color: #1e2b42; }

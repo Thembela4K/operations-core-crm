@@ -261,7 +261,7 @@ class AnalyticsService
             $assignments->where('department_id', $departmentId);
         }
 
-        // Weekly new vs completed, over the chosen period.
+        // Weekly new vs completed, over the chosen period. Use exclusive end dates so midnight belongs to only one week.
         $weeks = [];
         $cursor = $start;
         while ($cursor->lt($end)) {
@@ -271,8 +271,9 @@ class AnalyticsService
             }
             $weeks[] = [
                 'label' => $this->window($cursor, $next),
-                'created' => (clone $tasks)->whereBetween('created_at', [$cursor, $next])->count(),
-                'completed' => (clone $tasks)->whereBetween('completed_at', [$cursor, $next])->count(),
+                'partial' => $next->lt($cursor->addDays(7)),
+                'created' => (clone $tasks)->where('created_at', '>=', $cursor)->where('created_at', '<', $next)->count(),
+                'completed' => (clone $tasks)->where('completed_at', '>=', $cursor)->where('completed_at', '<', $next)->count(),
             ];
             $cursor = $next;
         }

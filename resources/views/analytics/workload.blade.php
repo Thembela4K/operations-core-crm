@@ -24,37 +24,74 @@
                     <span>{{ $data['range'] }}</span>
                 </div>
                 @php
-                    $weekLabels = collect($data['weeks'])->pluck('label')->all();
-                    $maxWeek = max(1, collect($data['weeks'])->max(fn ($week) => max($week['created'], $week['completed'])));
+                    $peak = collect($data['weeks'])->max(fn ($week) => max($week['created'], $week['completed'])) ?? 0;
+                    $target = max(1, $peak / 4);
+                    $magnitude = 10 ** floor(log10($target));
+                    $step = 10 * $magnitude;
+                    foreach ([1, 2, 2.5, 5, 10] as $factor) {
+                        if ($factor * $magnitude >= $target) {
+                            $step = (int) ceil($factor * $magnitude);
+                            break;
+                        }
+                    }
+                    $axisMax = 4 * $step;
                 @endphp
-                <div class="analytics-columns" role="img" aria-label="Weekly new and completed work">
-                    @foreach($data['weeks'] as $week)
-                        <div class="analytics-column">
-                            <div class="analytics-column__bars">
-                                <span class="analytics-column__bar analytics-bar-fill--blue" style="height: {{ max(2, round($week['created'] / $maxWeek * 100)) }}%">
-                                    <title>{{ $week['label'] }} · new: {{ $week['created'] }}</title>
-                                </span>
-                                <span class="analytics-column__bar analytics-bar-fill--green" style="height: {{ max(2, round($week['completed'] / $maxWeek * 100)) }}%">
-                                    <title>{{ $week['label'] }} · completed: {{ $week['completed'] }}</title>
-                                </span>
+                <div class="workload-trend">
+                    <div class="analytics-chart__legend" aria-hidden="true">
+                        <span class="analytics-legend"><i class="analytics-key analytics-key--blue"></i>New tasks</span>
+                        <span class="analytics-legend"><i class="analytics-key analytics-key--green"></i>Completed tasks</span>
+                    </div>
+                    @if ($peak > 0)
+                        <div class="workload-trend__chart" aria-hidden="true">
+                            <div class="workload-trend__scale">
+                                @foreach ([4, 3, 2, 1, 0] as $division)
+                                    <span style="--position: {{ $division * 25 }}%">{{ number_format($division * $step) }}</span>
+                                @endforeach
                             </div>
-                            <span class="analytics-column__label">{{ $week['label'] }}</span>
+                            <div class="workload-trend__scroll">
+                                <div class="workload-trend__weeks">
+                                    @foreach ($data['weeks'] as $week)
+                                        <div class="workload-trend__week">
+                                            <div class="workload-trend__bars">
+                                                @foreach (['created' => 'blue', 'completed' => 'green'] as $key => $tone)
+                                                    @php($value = $week[$key])
+                                                    <div class="workload-trend__series" style="--height: {{ $value / $axisMax * 100 }}%">
+                                                        @if ($value > 0)
+                                                            <span class="workload-trend__bar analytics-bar-fill--{{ $tone }}"></span>
+                                                        @endif
+                                                        <span class="workload-trend__value">{{ number_format($value) }}</span>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                            <div class="workload-trend__date">
+                                                {{ $week['label'] }}
+                                                @if ($week['partial']) <small>Partial week</small> @endif
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
                         </div>
-                    @endforeach
+                    @else
+                        <p class="workload-trend__empty">No new or completed tasks in this period.</p>
+                    @endif
+                    <table class="data-table workload-trend__table">
+                        <caption class="visually-hidden">Weekly new and completed tasks</caption>
+                        <thead><tr><th scope="col">Week</th><th scope="col" class="text-right">New</th><th scope="col" class="text-right">Completed</th></tr></thead>
+                        <tbody>
+                            @foreach ($data['weeks'] as $week)
+                                <tr>
+                                    <th scope="row">
+                                        {{ $week['label'] }}
+                                        @if ($week['partial']) <small>Partial week</small> @endif
+                                    </th>
+                                    <td class="text-right">{{ number_format($week['created']) }}</td>
+                                    <td class="text-right">{{ number_format($week['completed']) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
-                <div class="analytics-chart__legend">
-                    <span class="analytics-legend"><i class="analytics-key analytics-key--blue"></i>New tasks</span>
-                    <span class="analytics-legend"><i class="analytics-key analytics-key--green"></i>Completed tasks</span>
-                </div>
-
-                <table class="data-table mt-4">
-                    <thead><tr><th>Week</th><th class="text-right">New</th><th class="text-right">Completed</th></tr></thead>
-                    <tbody>
-                        @foreach($data['weeks'] as $week)
-                            <tr><td>{{ $week['label'] }}</td><td class="text-right">{{ $week['created'] }}</td><td class="text-right">{{ $week['completed'] }}</td></tr>
-                        @endforeach
-                    </tbody>
-                </table>
             </section>
 
             <aside class="panel analytics-panel">

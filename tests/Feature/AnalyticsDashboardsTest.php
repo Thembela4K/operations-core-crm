@@ -94,6 +94,42 @@ class AnalyticsDashboardsTest extends TestCase
         $this->actingAs($director)->get(route('analytics.pipeline'))->assertOk()->assertSee('Sales quotations by stage');
     }
 
+    public function test_weekly_workload_shows_partial_week_and_counts_midnight_only_once(): void
+    {
+        $director = $this->user('Director', 'director.trend@example.com', User::ROLE_DIRECTOR);
+
+        \Illuminate\Support\Facades\DB::table('crm_tasks')->insert([
+            ['task_number' => 'TREND-1', 'title' => 'Boundary task', 'created_at' => '2026-12-08 00:00:00', 'completed_at' => '2026-12-08 00:00:00'],
+            ['task_number' => 'TREND-2', 'title' => 'Earlier work', 'created_at' => '2026-11-29 00:00:00', 'completed_at' => '2026-12-04 10:00:00'],
+            ['task_number' => 'TREND-3', 'title' => 'Beyond the range', 'created_at' => '2026-12-11 00:00:00', 'completed_at' => null],
+        ]);
+
+        $response = $this->actingAs($director)
+            ->get(route('analytics.workload', ['from' => '2026-12-01', 'to' => '2026-12-10']))
+            ->assertOk()
+            ->assertSee('Partial week')
+            ->assertSee('Weekly new and completed tasks');
+
+        $this->assertSame([
+            ['label' => '1 – 7 Dec 2026', 'partial' => false, 'created' => 0, 'completed' => 1],
+            ['label' => '8 – 10 Dec 2026', 'partial' => true, 'created' => 1, 'completed' => 1],
+        ], $response->viewData('data')['weeks']);
+        $this->assertSame(3, substr_count($response->getContent(), 'class="workload-trend__bar '));
+    }
+
+    public function test_workload_empty_period_has_counts_table_but_no_bars(): void
+    {
+        $director = $this->user('Director', 'director.emptytrend@example.com', User::ROLE_DIRECTOR);
+
+        $this->actingAs($director)
+            ->get(route('analytics.workload', ['from' => '2026-12-10', 'to' => '2026-12-10']))
+            ->assertOk()
+            ->assertSee('No new or completed tasks in this period.')
+            ->assertSee('Weekly new and completed tasks')
+            ->assertDontSee('class="workload-trend__bar ', false);
+    }
+
+
     private function outstanding(array $buckets): float
     {
         return round(collect($buckets)->sum('amount'), 2);
