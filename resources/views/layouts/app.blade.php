@@ -103,6 +103,15 @@
                     'badge' => null,
                 ],
                 [
+                    'key' => 'tasks',
+                    'label' => 'Week Plan',
+                    'meta' => 'Plan the week, meetings and reports',
+                    'route' => route('tasks.index'),
+                    'visible' => true,
+                    'icon' => 'tasks',
+                    'badge' => null,
+                ],
+                [
                     'key' => 'profile',
                     'label' => 'My Information',
                     'meta' => 'Personal, contact and banking details',
@@ -311,6 +320,8 @@
                                             <path d="M4 7h16M6 7V5h12v2M6 7v12h12V7M8 11h8M8 15h5" />
                                         @elseif($moduleItem['icon'] === 'operations')
                                             <path d="M5 5h14v14H5zM8 9h8M8 13h8M8 17h4" />
+                                        @elseif($moduleItem['icon'] === 'tasks')
+                                            <path d="M7 4h10v3H7zM5 7h14v13H5zM8 11h3M8 15h6M14 11h2" />
                                         @elseif($moduleItem['icon'] === 'analytics')
                                             <path d="M4 19h16M6 15l4-5 3 3 5-7" />
                                         @elseif($moduleItem['icon'] === 'reports')
