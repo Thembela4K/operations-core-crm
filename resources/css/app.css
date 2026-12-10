@@ -2147,3 +2147,11 @@
   .expense-bars__plot { height: 220px; gap: 4px; }
   .expense-bars__bar { width: 80%; }
 }
+
+/* Expense bars split by type, warm palette */
+.expense-bars__legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; font-size: 0.72rem; color: #475569; }
+.expense-bars__legend li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.expense-bars__legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.expense-bars__bar--stack { display: flex; flex-direction: column-reverse; overflow: hidden; background: transparent; width: 100%; max-width: 64px; }
+.expense-bars__slice { display: block; width: 100%; }
+[data-theme='dark'] .expense-bars__legend { color: #b6c5d6; }

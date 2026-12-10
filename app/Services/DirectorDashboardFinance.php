@@ -55,16 +55,35 @@ class DirectorDashboardFinance
             'billed' => $this->daily($invoices, 'issue_date', 'total', $previous, $end),
         ];
 
+        // Expense amounts by category and day, for the stacked bars.
+        $expenseRows = (clone Expense::query()->visibleTo($user)->whereIn('status', ['Recorded', 'Paid']))
+            ->toBase()
+            ->where('expense_date', '>=', $previous->toDateString())
+            ->where('expense_date', '<', $end->toDateString())
+            ->selectRaw('DATE(expense_date) as day, category, SUM(total_amount) as amount')
+            ->groupByRaw('DATE(expense_date), category')
+            ->get();
+
+        $categories = $expenseRows->pluck('category')->filter()->unique()->sort()->values();
+
         $points = [];
         for ($day = $start; $day->lt($end); $day = $next) {
             $candidate = $step ? $day->addDays($step) : $day->addMonth();
             $next = $candidate->lt($end) ? $candidate : $end;
             $values = $this->totals($sources, $day, $next);
+            $from = $day->toDateString();
+            $until = $next->toDateString();
+            $byCategory = $expenseRows
+                ->filter(fn ($row) => $row->day >= $from && $row->day < $until)
+                ->groupBy('category')
+                ->map(fn (Collection $rows) => round((float) $rows->sum('amount'), 2));
+
             $points[] = [
                 'label' => $days ? $day->format('j M').'–'.$next->subDay()->format('j M') : $day->format('M'),
                 'shortLabel' => $days ? $day->format('j M') : $day->format('M'),
                 'range' => $this->window($day, $next),
                 'receipts' => $values['receipts'], 'expenses' => $values['expenses'],
+                'by_category' => $categories->mapWithKeys(fn ($category) => [$category => (float) ($byCategory[$category] ?? 0)])->all(),
             ];
         }
         $current = $this->totals($sources, $start, $end);
@@ -83,6 +102,7 @@ class DirectorDashboardFinance
             'currentRange' => $this->window($start, $end), 'priorRange' => $this->window($previous, $start),
             'current' => $current, 'prior' => $prior, 'points' => $points, 'hasPriorRecords' => $hasPriorRecords,
             'lower' => $lower, 'upper' => $upper,
+            'categories' => $categories->all(),
             'undercovered' => collect($points)->filter(fn (array $point) => $point['receipts'] < $point['expenses'])->count(),
             'active' => $values->contains(fn ($value) => $value != 0),
         ];

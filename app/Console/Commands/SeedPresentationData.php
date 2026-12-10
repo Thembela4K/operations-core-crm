@@ -136,10 +136,17 @@ class SeedPresentationData extends Command
                 }
             }
 
-            foreach ([['Electricity — Eswatini Electricity Company', 6850], ['Water — Eswatini Water Services', 1240], ['Internet and connectivity', 3200], ['Fuel and travel', 4800], ['Technical consumables', 2650]] as [$payee, $amount]) {
+            foreach ([
+                ['Electricity — Eswatini Electricity Company', 6850, 'Utilities'],
+                ['Water — Eswatini Water Services', 1240, 'Utilities'],
+                ['Internet and connectivity', 3200, 'Internet & Telecom'],
+                ['Fuel and travel', 4800, 'Travel'],
+                ['Technical consumables', 2650, 'Office Supplies'],
+            ] as [$payee, $amount, $category]) {
                 Expense::query()->create([
                     'expense_number' => $numbers->expenseNumber(),
-                    'category' => 'Operational',
+                    'category' => $category,
+                    'expense_type' => 'Operational',
                     'payee' => $payee,
                     'description' => $payee,
                     'expense_date' => CarbonImmutable::create(2026, $month, 5)->toDateString(),

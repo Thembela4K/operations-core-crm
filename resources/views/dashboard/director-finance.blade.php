@@ -64,24 +64,52 @@
 
     @if($directorTrend['active'])
         @php
-            // Expenses only: a clean bar per interval, sharing one axis.
-            $barMax = max(1, collect($directorTrend['points'])->max('expenses'));
+            // Expense bars, split by expense type and painted in warm tones.
+            $warm = ['#b91c1c', '#dc2626', '#ea580c', '#f97316', '#f59e0b', '#fbbf24', '#d97706', '#fb7185'];
+            $categories = $directorTrend['categories'] ?? [];
+            $palette = [];
+            foreach (array_values($categories) as $index => $category) {
+                $palette[$category] = $warm[$index % count($warm)];
+            }
+            $stackMax = max(1, collect($directorTrend['points'])->max('expenses'));
             $barTotal = collect($directorTrend['points'])->sum('expenses');
         @endphp
-        <figure class="expense-bars mt-5" aria-label="Recorded expenses by interval">
+        <figure class="expense-bars mt-5" aria-label="Recorded expenses by type and interval">
             <div class="expense-bars__head">
-                <span class="text-xs uppercase tracking-wide text-neutral-500">Recorded expenses</span>
+                <span class="text-xs uppercase tracking-wide text-neutral-500">Recorded expenses by type</span>
                 <span class="text-sm font-semibold tabular-nums">{{ $money($barTotal) }}</span>
             </div>
+
+            @if(! empty($categories))
+                <ul class="expense-bars__legend mt-2">
+                    @foreach($categories as $category)
+                        <li><i style="background: {{ $palette[$category] }}"></i>{{ $category }}</li>
+                    @endforeach
+                </ul>
+            @endif
+
             <div class="expense-bars__plot">
                 @foreach($directorTrend['points'] as $point)
                     @php
-                        $height = $barMax > 0 ? max(1.5, $point['expenses'] / $barMax * 100) : 0;
+                        $total = (float) $point['expenses'];
+                        $height = $stackMax > 0 ? max($total > 0 ? 1.5 : 0, $total / $stackMax * 100) : 0;
                     @endphp
                     <div class="expense-bars__col">
-                        <span class="expense-bars__value text-xs tabular-nums">{{ $point['expenses'] > 0 ? number_format($point['expenses'], 0) : '—' }}</span>
+                        <span class="expense-bars__value text-xs tabular-nums">{{ $total > 0 ? number_format($total, 0) : '—' }}</span>
                         <div class="expense-bars__track">
-                            <div class="expense-bars__bar" style="height: {{ $height }}%" title="{{ $point['range'] }}: {{ $money($point['expenses']) }}"></div>
+                            <div class="expense-bars__bar expense-bars__bar--stack" style="height: {{ $height }}%" title="{{ $point['range'] }}: {{ $money($total) }}">
+                                @foreach($categories as $category)
+                                    @php
+                                        $amount = (float) ($point['by_category'][$category] ?? 0);
+                                        $share = $total > 0 ? $amount / $total * 100 : 0;
+                                    @endphp
+                                    @if($amount > 0)
+                                        <span class="expense-bars__slice"
+                                              style="height: {{ $share }}%; background: {{ $palette[$category] }}"
+                                              title="{{ $category }}: {{ $money($amount) }}"></span>
+                                    @endif
+                                @endforeach
+                            </div>
                         </div>
                         <span class="expense-bars__label text-xs text-neutral-600">
                             <span class="sm:hidden">{{ $point['shortLabel'] }}</span>
