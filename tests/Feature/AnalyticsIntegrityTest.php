@@ -116,6 +116,27 @@ class AnalyticsIntegrityTest extends TestCase
         $this->assertNull($scoped['monthly'][0]['debtors']);
         $this->assertNull($scoped['monthly'][0]['creditors']);
     }
+
+    public function test_ledger_points_are_month_end_positions_not_monthly_flows(): void
+    {
+        $director = $this->user('Director', 'director.carry@example.com', User::ROLE_DIRECTOR);
+
+        // Two creditors, one still owed from August, one raised in September.
+        LedgerEntry::query()->create(['type' => 'creditor', 'name' => 'Jenny Internet', 'amount' => 300, 'balance' => 300, 'status' => 'Outstanding', 'entry_date' => '2026-08-10']);
+        LedgerEntry::query()->create(['type' => 'creditor', 'name' => 'MTN Eswatini', 'amount' => 200, 'balance' => 200, 'status' => 'Outstanding', 'entry_date' => '2026-09-10']);
+
+        $data = app(\App\Services\AnalyticsService::class)->finance($director, CarbonImmutable::parse('2026-08-01'), CarbonImmutable::parse('2026-09-30'));
+
+        $monthly = collect($data['monthly'])->keyBy('label');
+        $august = $monthly['Aug 2026'];
+        $september = $monthly['Sep 2026'];
+
+        // August owes 300; by the end of September the August balance still counts.
+        $this->assertSame(300.0, round((float) $august['creditors'], 2));
+        $this->assertSame(500.0, round((float) $september['creditors'], 2));
+        $this->assertGreaterThan($august['creditors'], $september['creditors']);
+    }
+
     private function user(string $name, string $email, string $role): User
     {
         $department = Department::query()->firstOrCreate(['slug' => 'directors'], ['name' => 'Directors', 'is_active' => true]);

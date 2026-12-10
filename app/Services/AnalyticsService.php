@@ -105,12 +105,17 @@ class AnalyticsService
             $monthEnd = $monthCursor->endOfMonth()->startOfDay();
             $bucketEnd = $monthEnd->gte($end->subDay()) ? $end : $monthEnd->addDay();
 
+            // Debtors and creditors are a position: everything still owed at that
+            // month end, including balances that carried over from earlier months.
+            // Expenses and collections remain flows within the month.
             $monthly[] = [
                 'label' => $monthCursor->format('M Y'),
                 'collected' => $collected($monthCursor, $bucketEnd),
                 'spent' => $spent($monthCursor, $bucketEnd),
-                'debtors' => $ledgerAccess ? $ledger('debtor', $monthCursor, $bucketEnd) : null,
-                'creditors' => $ledgerAccess ? $ledger('creditor', $monthCursor, $bucketEnd) : null,
+                'debtors' => $ledgerAccess ? round((float) LedgerEntry::query()->where('type', 'debtor')
+                    ->whereDate('entry_date', '<=', $monthEnd->toDateString())->sum('balance'), 2) : null,
+                'creditors' => $ledgerAccess ? round((float) LedgerEntry::query()->where('type', 'creditor')
+                    ->whereDate('entry_date', '<=', $monthEnd->toDateString())->sum('balance'), 2) : null,
             ];
 
             $monthCursor = $monthCursor->addMonth();
