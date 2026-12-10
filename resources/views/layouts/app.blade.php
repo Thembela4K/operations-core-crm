@@ -116,7 +116,7 @@
                     'label' => 'Admin',
                     'meta' => 'Controls, users, departments',
                     // Administration lands on the controls page rather than a lone list.
-                    'route' => route('management.controls'),
+                    'route' => route('users.index'),
                     'visible' => $user->canAccessModule('admin') || $user->canAccessModule('users'),
                     'icon' => 'admin',
                     'badge' => null,
@@ -204,7 +204,6 @@
                     ['label' => 'New Ticket', 'route' => route('tickets.create'), 'active' => request()->routeIs('tickets.create'), 'visible' => true, 'badge' => null],
                 ],
                 'admin' => [
-                    ['label' => 'Controls', 'route' => route('management.controls'), 'active' => request()->routeIs('management.*'), 'visible' => $user->canAccessModule('admin'), 'badge' => null],
                     ['label' => 'Staff Contracts', 'route' => route('staff-contracts.index'), 'active' => request()->routeIs('staff-contracts.*'), 'visible' => $user->isBusinessAdmin() || $user->hasRole(\App\Models\User::ROLE_DIRECTOR), 'badge' => null],
                     ['label' => 'Users', 'route' => route('users.index'), 'active' => request()->routeIs('users.*'), 'visible' => $user->canAccessModule('users'), 'badge' => null],
                     ['label' => 'Departments', 'route' => route('departments.index'), 'active' => request()->routeIs('departments.*'), 'visible' => $user->canAccessModule('admin'), 'badge' => null],

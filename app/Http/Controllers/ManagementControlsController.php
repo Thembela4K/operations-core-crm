@@ -20,6 +20,10 @@ class ManagementControlsController extends Controller
 {
     public function index(Request $request, PayrollService $payroll): View
     {
+        // Hidden on request: the page stays in the codebase but is not reachable.
+        // Remove this line and restore the Admin tab to bring it back.
+        abort(404);
+
         if (! $request->user()->canAccessModule('admin')) {
             abort(403);
         }
