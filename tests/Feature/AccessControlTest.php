@@ -368,6 +368,23 @@ class AccessControlTest extends TestCase
         }
     }
 
+
+    public function test_the_sidebar_offers_every_main_section(): void
+    {
+        $admin = $this->user(User::ROLE_BUSINESS_ADMIN);
+
+        // Every section with a tab strip needs a way in from the rail.
+        $this->actingAs($admin)->get('/')->assertOk()
+            ->assertSee('href="'.route('projects.index').'"', false)
+            ->assertSee('href="'.route('sales-quotations.index').'"', false)
+            ->assertSee('href="'.route('suppliers.index').'"', false)
+            ->assertSee('href="'.route('documents.index').'"', false)
+            ->assertSee('href="'.route('leave.index').'"', false)
+            ->assertSee('href="'.route('tasks.index').'"', false)
+            ->assertSee('href="'.route('invoices.index').'"', false)
+            ->assertSee('href="'.route('clients.index').'"', false);
+    }
+
     private function user(string $role, ?string $departmentName = null, ?Department $department = null): User
     {
         $department ??= $departmentName ? $this->createDepartment($departmentName) : null;
