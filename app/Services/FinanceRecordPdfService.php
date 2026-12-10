@@ -55,7 +55,8 @@ class FinanceRecordPdfService
             }
 
             $name = preg_replace('/[^a-zA-Z0-9._-]/', '-', $this->reference($locked)).'.pdf';
-            $bytes = $this->renderHtml($html, $locked instanceof PayrollRun);
+            // The payroll schedule is an upright page like every other document.
+            $bytes = $this->renderHtml($html);
 
             $path = 'documents/record-pdfs/'.class_basename($locked).'/'.$locked->getKey().'/'.hash('sha256', $bytes).'.pdf';
             if (! $disk->put($path, $bytes)) {

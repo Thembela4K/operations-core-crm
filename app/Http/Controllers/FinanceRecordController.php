@@ -51,6 +51,17 @@ class FinanceRecordController extends Controller
         }
 
         $data = $request->validate(['note' => ['nullable', 'string', 'max:500']]);
+
+        // Forwarding a draft payroll is the submission: it must be waiting for
+        // approval by the time the Managing Director opens it.
+        if ($model instanceof \App\Models\PayrollRun && $model->isDraft()) {
+            $model->update([
+                'status' => \App\Models\PayrollRun::STATUS_AWAITING_APPROVAL,
+                'approval_requested_at' => now(),
+            ]);
+            $model->refresh();
+        }
+
         $document = $pdfs->get($model);
         $label = $pdfs->typeLabel($model).' '.$pdfs->reference($model);
 
@@ -67,7 +78,9 @@ class FinanceRecordController extends Controller
 
             $notifications->notifyUsers($directors, 'forwarded_document', $label.' forwarded',
                 'Forwarded by '.$actor->name.($forwarding->note ? ': '.$forwarding->note : '.'),
-                route('finance-records.pdf', ['kind' => $kind, 'record' => $record, 'version' => $document->id], false),
+                $kind === 'payroll'
+                    ? route('payroll.show', $record)
+                    : route('finance-records.pdf', ['kind' => $kind, 'record' => $record, 'version' => $document->id], false),
                 ['forwarding_id' => $forwarding->id, 'document_id' => $document->id, 'record_kind' => $kind, 'record_id' => $record]);
         });
 

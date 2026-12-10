@@ -69,6 +69,48 @@ class PayrollApprovalTest extends TestCase
         $this->actingAs($employee)->get(route('payslips.print', $slip))->assertOk()->assertSee('Net pay');
     }
 
+
+    public function test_forwarding_a_draft_payroll_submits_it_and_links_the_approval_page(): void
+    {
+        Mail::fake();
+
+        $director = $this->user('Director', 'director.fwd@example.com', User::ROLE_DIRECTOR);
+        $md = $this->user('Managing Director', 'md.fwd@example.com', User::ROLE_MANAGING_DIRECTOR);
+        $employee = $this->user('Officer', 'officer.fwd@example.com', User::ROLE_DEPARTMENT_USER);
+
+        $run = $this->runFor($director, $employee);
+
+        $this->actingAs($director)
+            ->post(route('finance-records.forward', ['kind' => 'payroll', 'record' => $run->id]))
+            ->assertRedirect();
+
+        $run->refresh();
+        $this->assertSame(PayrollRun::STATUS_AWAITING_APPROVAL, $run->status);
+
+        // The notification opens the payroll run itself, so the Approve button is there.
+        $notice = \App\Models\CrmNotification::query()->where('user_id', $md->id)->latest('id')->firstOrFail();
+        $this->assertStringContainsString('/payroll/'.$run->id, $notice->action_url);
+
+        $this->actingAs($md)->get(route('payroll.show', $run))->assertOk()->assertSee('Approve payroll');
+    }
+
+    public function test_the_preparer_is_told_when_the_managing_director_approves(): void
+    {
+        $director = $this->user('Director', 'director.notify@example.com', User::ROLE_DIRECTOR);
+        $md = $this->user('Managing Director', 'md.notify@example.com', User::ROLE_MANAGING_DIRECTOR);
+        $employee = $this->user('Officer', 'officer.notify@example.com', User::ROLE_DEPARTMENT_USER);
+
+        $run = $this->runFor($director, $employee);
+        $run->update(['status' => PayrollRun::STATUS_AWAITING_APPROVAL, 'approval_requested_at' => now()]);
+
+        $this->actingAs($md)->post(route('payroll.approve', $run))->assertRedirect();
+
+        $notice = \App\Models\CrmNotification::query()->where('user_id', $director->id)->latest('id')->first();
+        $this->assertNotNull($notice);
+        $this->assertStringContainsString('approved', strtolower($notice->title));
+        $this->assertStringContainsString('/payroll/'.$run->id, $notice->action_url);
+    }
+
     private function runFor(User $director, User $employee): PayrollRun
     {
         $run = PayrollRun::query()->create([

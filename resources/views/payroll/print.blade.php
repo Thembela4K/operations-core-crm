@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <title>PAYROLL {{ $run->reference }} — {{ $run->monthLabel() }}</title>
     <style>
-        @page { size: A4 landscape; margin: 0; }
+        @page { size: A4 portrait; margin: 0; }
         * { box-sizing: border-box; }
         body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; margin: 16px; font-size: 10px; }
         .toolbar { margin-bottom: 10px; }
@@ -15,7 +15,7 @@
         .doc-title { font-size: 16px; font-weight: 700; text-align: right; letter-spacing: 1px; }
 
         table { border-collapse: collapse; width: 100%; table-layout: fixed; }
-        th, td { border: 1px solid #1a1a1a; padding: 4px 5px; vertical-align: top; word-wrap: break-word; }
+        th, td { border: 1px solid #1a1a1a; padding: 3px 4px; vertical-align: top; word-wrap: break-word; font-size: 8.5px; }
         th { background: #eef6f9; font-size: 8.5px; text-transform: uppercase; letter-spacing: .3px; text-align: left; }
         .num { text-align: right; }
         td.num { white-space: nowrap; }
@@ -47,8 +47,6 @@
     @unless($pdfMode ?? false)
         <div class="toolbar"><button onclick="window.print()">Print</button></div>
     @endunless
-
-    @include('documents.partials.letterhead', ['letterheadWidth' => '68%'])
 
     <table style="border: 0;">
         <tr>

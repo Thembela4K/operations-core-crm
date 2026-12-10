@@ -181,7 +181,7 @@ class PayrollController extends Controller
      * The Managing Director approves a prepared payroll. Payslips are created at
      * this moment, already approved because this is the final sign-off.
      */
-    public function approvePayroll(Request $request, PayrollRun $payroll, AuditLogService $audit): RedirectResponse
+    public function approvePayroll(Request $request, PayrollRun $payroll, AuditLogService $audit, \App\Services\CrmNotificationService $notifications): RedirectResponse
     {
         if (! $request->user()->isManagingDirector()) {
             abort(403, 'Only the Managing Director approves payroll.');
@@ -191,7 +191,7 @@ class PayrollController extends Controller
             return back()->with('warning', 'That payroll is not awaiting approval.');
         }
 
-        DB::transaction(function () use ($payroll, $request, $audit): void {
+        DB::transaction(function () use ($payroll, $request, $audit, $notifications): void {
             $payroll->update([
                 'status' => PayrollRun::STATUS_FINALISED,
                 'approved_by' => $request->user()->id,
@@ -216,6 +216,25 @@ class PayrollController extends Controller
             }
 
             $audit->record('payroll_approved', $payroll, "Payroll {$payroll->reference} approved by the Managing Director.");
+
+            // The director who prepared it is told, in the portal and by email.
+            $preparer = $payroll->preparer;
+            if ($preparer && $preparer->id !== $request->user()->id) {
+                $notifications->notifyUser(
+                    $preparer,
+                    'payroll_approved',
+                    'Payroll '.$payroll->reference.' approved',
+                    'Approved by '.$request->user()->name.' for '.$payroll->monthLabel().'. Payslips have been issued.',
+                    route('payroll.show', $payroll),
+                    ['payroll_run_id' => $payroll->id],
+                );
+
+                try {
+                    Mail::to($preparer->email)->send(new \App\Mail\PayrollApprovedMail($payroll, $request->user()));
+                } catch (\Throwable $exception) {
+                    report($exception);
+                }
+            }
         });
 
         return back()->with('success', 'Payroll approved. Payslips have been generated.');
