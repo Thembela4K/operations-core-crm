@@ -50,7 +50,9 @@
     @if($directorTrend['active'])
         @php
             // Expense bars, split by expense type and painted in warm tones.
-            $warm = ['#b91c1c', '#dc2626', '#ea580c', '#f97316', '#f59e0b', '#fbbf24', '#d97706', '#fb7185'];
+            // Wide steps between neighbours so the slices read apart: deep
+            // maroon, bright red, orange, amber, yellow, then dark brown.
+            $warm = ['#7f1d1d', '#ef4444', '#f97316', '#fbbf24', '#fde047', '#78350f', '#ec4899', '#a16207'];
             $categories = $directorTrend['categories'] ?? [];
             $palette = [];
             foreach (array_values($categories) as $index => $category) {
