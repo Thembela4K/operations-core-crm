@@ -33,6 +33,8 @@ class ReadOnlyRole
         'documents.store',
         'documents.company.store',
         'payroll.approve',
+        'projects.assign',
+        'documents.store',
     ];
 
     public function handle(Request $request, Closure $next): Response

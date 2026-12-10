@@ -703,7 +703,7 @@ class User extends Authenticatable
 
     public function canAdministerProjects(): bool
     {
-        return $this->hasRole(self::ROLE_BUSINESS_ADMIN);
+        return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
     }
 
     public function displayLogin(): string

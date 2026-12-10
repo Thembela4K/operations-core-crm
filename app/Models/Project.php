@@ -37,6 +37,7 @@ class Project extends Model
 
     protected $fillable = [
         'user_id',
+        'assigned_to',
         'department_id',
         'created_by',
         'title',
@@ -112,4 +113,18 @@ class Project extends Model
     {
         return $this->hasMany(ProjectScope::class);
     }
+
+    /**
+     * The person the project is assigned to, where that differs from the owner.
+     */
+    public function assignee(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    public function documents(): \Illuminate\Database\Eloquent\Relations\MorphMany
+    {
+        return $this->morphMany(Document::class, 'documentable');
+    }
+
 }

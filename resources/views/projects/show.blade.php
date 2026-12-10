@@ -152,4 +152,55 @@
         @endif
     </section>
 
+    @if($canAdminister)
+        <section class="panel mt-6">
+            <div class="panel-heading">
+                <h2 class="section-title">Assigned to</h2>
+                <span>{{ $project->assignee?->name ?? 'Unassigned' }}</span>
+            </div>
+            <form method="POST" action="{{ route('projects.assign', $project) }}" class="mt-4 flex flex-wrap items-end gap-3">
+                @csrf
+                <label class="min-w-64 flex-1">
+                    <span class="label">Assignee</span>
+                    <select class="input" name="assigned_to">
+                        <option value="">Unassigned</option>
+                        @foreach($staff as $person)
+                            <option value="{{ $person->id }}" @selected((int) $project->assigned_to === $person->id)>{{ $person->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <button class="btn-primary" type="submit">Assign</button>
+            </form>
+        </section>
+
+        <section class="panel mt-6">
+            <div class="panel-heading">
+                <h2 class="section-title">Attachments</h2>
+                <span>{{ $project->documents->count() }}</span>
+            </div>
+            <form method="POST" action="{{ route('documents.store') }}" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-end gap-3">
+                @csrf
+                <input type="hidden" name="module" value="project">
+                <input type="hidden" name="record_id" value="{{ $project->id }}">
+                <label class="min-w-64 flex-1"><span class="label">File</span><input class="input" type="file" name="document" required></label>
+                <label class="min-w-56"><span class="label">Title (optional)</span><input class="input" name="title" maxlength="255"></label>
+                <button class="btn-primary" type="submit">Attach</button>
+            </form>
+
+            @if($project->documents->isNotEmpty())
+                <ul class="mt-4 space-y-2 text-sm">
+                    @foreach($project->documents as $document)
+                        <li class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-2">
+                            <a class="link" href="{{ route('documents.download', $document) }}">{{ $document->title ?: $document->original_name }}</a>
+                            <span class="text-xs text-neutral-500">
+                                {{ $document->uploader?->name }} · {{ $document->created_at?->format('d M Y') }} · {{ number_format($document->size / 1024) }} KB
+                            </span>
+                        </li>
+                    @endforeach
+                </ul>
+            @else
+                <p class="empty mt-3">No attachments yet.</p>
+            @endif
+        </section>
+    @endif
 @endsection

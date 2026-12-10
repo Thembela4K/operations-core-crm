@@ -102,12 +102,16 @@ class ProjectController extends Controller
     {
         $this->authorizeView($request, $project);
 
-        $project->load(['user', 'department', 'creator', 'scopes.department', 'scopes.quotation']);
+        $project->load(['user', 'department', 'creator', 'assignee', 'scopes.department', 'scopes.quotation', 'documents.uploader']);
 
         return view('projects.show', [
             'departments' => \App\Models\Department::query()->where('is_active', true)->orderBy('name')->get(),
             'project' => $project,
             'canEdit' => $this->canEdit($request->user(), $project),
+            'canAdminister' => $request->user()->canAdministerProjects(),
+            'staff' => $request->user()->canAdministerProjects()
+                ? User::query()->where('is_active', true)->orderBy('name')->get()
+                : collect(),
         ]);
     }
 
@@ -254,6 +258,23 @@ class ProjectController extends Controller
     private function authorizeEdit(Request $request, Project $project): void
     {
         abort_unless($this->canEdit($request->user(), $project), 403);
+    }
+
+
+    /**
+     * Assign the project to a member of staff. Management roles only.
+     */
+    public function assign(Request $request, Project $project, AuditLogService $audit): RedirectResponse
+    {
+        $this->authorizeView($request, $project);
+        abort_unless($request->user()->canAdministerProjects(), 403);
+
+        $data = $request->validate(['assigned_to' => ['nullable', 'exists:users,id']]);
+
+        $project->update(['assigned_to' => $data['assigned_to'] ?: null]);
+        $audit->record('project_assigned', $project, 'Project assigned to '.($project->fresh()->assignee?->name ?? 'nobody').'.');
+
+        return back()->with('success', 'Project assigned.');
     }
 
     private function canEdit(User $user, Project $project): bool
