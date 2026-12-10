@@ -202,15 +202,45 @@
     @endforeach
 
     @if($sourceDocuments->isNotEmpty())
-        <details class="panel mt-6">
-            <summary class="cursor-pointer font-semibold">Purchase and expense PDFs</summary>
-            <p class="my-2 text-sm text-neutral-600">Reference documents for this period. Recorded liabilities determine the creditor balance.</p>
-            <ul class="space-y-1">
-                @foreach($sourceDocuments as $source)
-                    <li><a class="link" href="{{ route('finance-records.pdf', ['kind' => $source['kind'], 'record' => $source['id']]) }}" target="_blank" rel="noopener">{{ ucfirst($source['kind']) }} {{ $source['reference'] }}</a></li>
+        @php
+            $months = $sourceDocuments->groupBy('label')->sortKeys();
+            $documentTotal = $sourceDocuments->sum('amount');
+        @endphp
+        <section class="panel mt-6">
+            <div class="panel-heading">
+                <h2 class="section-title">Purchase and expense documents</h2>
+                <span>{{ $months->count() }} month{{ $months->count() === 1 ? '' : 's' }} · E{{ number_format($documentTotal, 2) }}</span>
+            </div>
+            <p class="mt-2 text-sm text-neutral-600">
+                Grouped by month for {{ $periodLabel }}. Open the expenses statement for the whole period instead of individual PDFs.
+            </p>
+            <p class="mt-3">
+                <a class="btn-secondary" href="{{ route('ledger.expenses-statement', array_filter(['from' => $from?->toDateString(), 'to' => $to?->toDateString()])) }}" target="_blank" rel="noopener">
+                    Open expenses statement (PDF)
+                </a>
+            </p>
+
+            <div class="mt-4 space-y-2">
+                @foreach($months as $month => $documents)
+                    <details class="rounded-lg border border-neutral-200 p-3" @if($loop->first) open @endif>
+                        <summary class="cursor-pointer">
+                            <strong>{{ $month }}</strong>
+                            <span class="text-sm text-neutral-500">— {{ $documents->count() }} document{{ $documents->count() === 1 ? '' : 's' }} · E{{ number_format($documents->sum('amount'), 2) }}</span>
+                        </summary>
+                        <ul class="mt-2 space-y-1 text-sm">
+                            @foreach($documents as $source)
+                                <li class="flex justify-between gap-3">
+                                    <a class="link" href="{{ route('finance-records.pdf', ['kind' => $source['kind'], 'record' => $source['id']]) }}" target="_blank" rel="noopener">
+                                        {{ ucfirst($source['kind']) }} {{ $source['reference'] }}@if($source['party']) — {{ $source['party'] }}@endif
+                                    </a>
+                                    <span class="text-neutral-500">E{{ number_format($source['amount'], 2) }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </details>
                 @endforeach
-            </ul>
-        </details>
+            </div>
+        </section>
     @endif
 
     <section class="panel mt-6">

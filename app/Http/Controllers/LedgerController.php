@@ -14,6 +14,7 @@ use App\Services\AuditLogService;
 use App\Services\CrmNotificationService;
 use App\Services\FinanceRecordPdfService;
 use Illuminate\Http\RedirectResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -333,6 +334,44 @@ class LedgerController extends Controller
         return $this->manualEntries(LedgerEntry::TYPE_CREDITOR, $from, $to);
     }
 
+    /**
+     * A single expenses statement for the chosen period: every expense in the
+     * range, grouped by month, with totals — not one PDF per expense.
+     */
+    public function expensesStatement(Request $request, FinanceRecordPdfService $pdfs): Response
+    {
+        if (! $request->user()->canManageLedger()) {
+            abort(403);
+        }
+
+        $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+
+        $from = $request->filled('from') ? \Illuminate\Support\Carbon::parse($request->string('from')->toString())->startOfDay() : null;
+        $to = $request->filled('to') ? \Illuminate\Support\Carbon::parse($request->string('to')->toString())->endOfDay() : null;
+
+        $expenses = Expense::query()
+            ->whereIn('status', ['Pending', 'Recorded'])
+            ->when($from, fn ($query) => $query->whereDate('expense_date', '>=', $from))
+            ->when($to, fn ($query) => $query->whereDate('expense_date', '<=', $to))
+            ->orderBy('expense_date')
+            ->get()
+            ->groupBy(fn (Expense $expense) => $expense->expense_date?->format('F Y') ?? 'No date');
+
+        $html = view('ledger.expenses-statement', [
+            'groups' => $expenses,
+            'periodLabel' => $this->periodLabel($from, $to),
+            'total' => $expenses->flatten()->sum(fn (Expense $expense) => (float) ($expense->total_amount ?? $expense->amount)),
+        ])->render();
+
+        return response($pdfs->renderHtml($html), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="expenses-statement.pdf"',
+        ]);
+    }
+
     private function sourceDocuments($from, $to): Collection
     {
         $purchases = PurchaseRecord::query()
@@ -341,7 +380,16 @@ class LedgerController extends Controller
             ->when($to, fn ($query) => $query->whereDate('expected_date', '<=', $to))
             ->orderBy('expected_date')
             ->get()
-            ->map(fn (PurchaseRecord $record) => ['kind' => 'purchase', 'id' => $record->id, 'reference' => $record->purchase_number]);
+            ->map(fn (PurchaseRecord $record) => [
+                'kind' => 'purchase',
+                'id' => $record->id,
+                'reference' => $record->purchase_number,
+                'date' => $record->expected_date?->toDateString(),
+                'month' => $record->expected_date?->format('Y-m'),
+                'label' => $record->expected_date?->format('F Y') ?? 'No date',
+                'amount' => (float) $record->amount,
+                'party' => $record->title,
+            ]);
 
         $expenses = Expense::query()
             ->whereIn('status', ['Pending', 'Recorded'])
@@ -349,9 +397,18 @@ class LedgerController extends Controller
             ->when($to, fn ($query) => $query->whereDate('expense_date', '<=', $to))
             ->orderBy('expense_date')
             ->get()
-            ->map(fn (Expense $record) => ['kind' => 'expense', 'id' => $record->id, 'reference' => $record->expense_number]);
+            ->map(fn (Expense $record) => [
+                'kind' => 'expense',
+                'id' => $record->id,
+                'reference' => $record->expense_number,
+                'date' => $record->expense_date?->toDateString(),
+                'month' => $record->expense_date?->format('Y-m'),
+                'label' => $record->expense_date?->format('F Y') ?? 'No date',
+                'amount' => (float) ($record->total_amount ?? $record->amount),
+                'party' => $record->payee,
+            ]);
 
-        return $purchases->concat($expenses);
+        return $purchases->concat($expenses)->sortBy('date')->values();
     }
 
     private function paymentFields(array $data, string $type, ?LedgerEntry $entry = null): array

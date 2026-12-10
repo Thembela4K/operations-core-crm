@@ -286,6 +286,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('statements/{client}/remind', [StatementController::class, 'remind'])->name('statements.remind');
         Route::get('debtors-creditors', [LedgerController::class, 'index'])->name('ledger.index');
         Route::get('debtors-creditors/print', [LedgerController::class, 'print'])->name('ledger.print');
+        Route::get('debtors-creditors/expenses-statement', [LedgerController::class, 'expensesStatement'])->name('ledger.expenses-statement');
         Route::get('debtors-creditors/month/{month}/pdf', [LedgerController::class, 'monthPdf'])
             ->where('month', '[0-9]{4}-(0[1-9]|1[0-2])')->name('ledger.month.pdf');
         Route::post('debtors-creditors/month/{month}/forward', [LedgerController::class, 'forwardMonth'])
