@@ -39,7 +39,7 @@
     $sections = [
         'People, plans & support' => [
             ['Create staff accounts', ['✓', ''], ['×', ''], ['✓', ''], ['×', ''], ['×', '']],
-            ['Edit staff account details and roles', ['✓', ''], ['×', ''], ['✓', ''], ['×', ''], ['×', '']],
+            ['Edit staff account details and roles', ['×', ''], ['×', ''], ['✓', ''], ['×', ''], ['×', '']],
             ['Deactivate or delete staff accounts', ['✓', ''], ['×', ''], ['✓', ''], ['×', ''], ['×', '']],
             ['Edit own account details', ['✓', ''], ['✓', ''], ['✓', ''], ['✓', ''], ['✓', '']],
             ['View anyone\'s Week Plan', ['✓', ''], ['✓', ''], ['✓', ''], ['✓', ''], ['✓', '']],
