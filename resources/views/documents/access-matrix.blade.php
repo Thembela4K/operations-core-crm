@@ -13,9 +13,6 @@
         .masthead { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0b2a3d; padding-bottom: 5px; }
         .masthead h1 { margin: 0; font-size: 16px; letter-spacing: .14em; text-transform: uppercase; color: #0b2a3d; }
         .masthead p { margin: 2px 0 0; font-size: 8.6px; letter-spacing: .16em; text-transform: uppercase; color: #6b7280; }
-        .masthead .stamp { text-align: right; font-size: 8.6px; color: #6b7280; line-height: 1.5; }
-        .lede { margin: 8px 0 4px; font-size: 10.4px; color: #334155; }
-        .lede strong { color: #0b2a3d; }
         table.matrix { width: 100%; border-collapse: collapse; margin-top: 4px; }
         table.matrix th, table.matrix td { border: 1px solid #cbd5e1; padding: 3.6px 5px; vertical-align: middle; }
         table.matrix thead th { background: #eef6fa; color: #0b2a3d; font-size: 8.2px; text-transform: uppercase; letter-spacing: .06em; text-align: center; }
@@ -122,18 +119,8 @@
             <h1>Operations Core CRM</h1>
             <p>Datamatics Eswatini / Access Matrix</p>
         </div>
-        <div class="stamp">
-            {{ count($sections) }} capability groups<br>
-            {{ now()->format('d M Y') }} · Review copy<br>
-            Proposed access, not a live system change
-        </div>
     </div>
 
-    <p class="lede">
-        <strong>Who can do what.</strong> Directors and the Managing Director appear together as <em>Management</em>.
-        Human Resources owns all account work: creation, editing and deletion. Weekly Reports are public to every member of staff;
-        Year Plans are visible to Management only. Payslips are personal — anyone may download their own and nobody may open another person’s.
-    </p>
 
     <table class="matrix">
         <thead>
