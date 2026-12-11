@@ -30,7 +30,6 @@
         .legend b { color: #0b2a3d; }
         .notes { margin-top: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; font-size: 6.9px; color: #475569; }
         .notes div b { color: #0b2a3d; letter-spacing: .04em; }
-        .foot { margin-top: 10px; border-top: 1px solid #111827; padding-top: 4px; font-size: 8px; color: #6b7280; display: flex; justify-content: space-between; }
         .page-break { page-break-before: always; }
     </style>
 </head>
@@ -160,10 +159,6 @@
         </tbody>
     </table>
 
-    <div class="foot">
-        <span>Datamatics Eswatini · Operations Core CRM · Access Matrix</span>
-        <span>Review copy · {{ now()->format('d M Y') }}</span>
-    </div>
 </div>
 </body>
 </html>
