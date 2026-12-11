@@ -145,9 +145,10 @@ class UserController extends Controller
 
     public function update(Request $request, User $user): RedirectResponse
     {
-        if (! $request->user()->is($user)) {
-            $this->guardManagedUser($request, $user);
-        }
+        // Account details are edited by Human Resources alone, never by the
+        // account holder.
+        $this->guardManagedUser($request, $user);
+        abort_unless($request->user()->canEditAccounts(), 403, 'Only Human Resources may edit account details.');
 
         $this->guardEditableUser($request, $user);
 

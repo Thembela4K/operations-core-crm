@@ -4,7 +4,7 @@
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1 class="page-title">{{ $meeting->exists ? 'Edit Meeting' : 'New Meeting' }}</h1>
-            <p class="page-subtitle">Anyone can call a meeting and tag the people involved.</p>
+            <p class="page-subtitle">Anyone can set a meeting and tag the people involved.</p>
         </div>
         <a class="btn-secondary" href="{{ route('meetings.index') }}">Back to meetings</a>
     </div>
