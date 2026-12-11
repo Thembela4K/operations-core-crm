@@ -36,7 +36,7 @@
 </head>
 <body>
 @php
-    $roles = ['Management', 'Business Development Manager', 'Human Resources', 'Front Desk', 'Departmental Users'];
+    $roles = ['Management', 'Business Development', 'Human Resources', 'Front Desk', 'Departmental Users'];
     // ✓ allowed, × not allowed, or [mark, note]
     $sections = [
         'People, plans & support' => [
