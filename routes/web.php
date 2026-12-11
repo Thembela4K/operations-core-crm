@@ -151,6 +151,18 @@ Route::middleware('auth')->group(function (): void {
     Route::post('payslips/{payslip}/reject', [\App\Http\Controllers\PayslipController::class, 'reject'])->name('payslips.reject');
     Route::get('payslips/{payslip}/print', [\App\Http\Controllers\PayslipController::class, 'print'])->name('payslips.print');
 
+    Route::get('access-matrix', [\App\Http\Controllers\AccessMatrixController::class, 'show'])->name('access-matrix');
+
+    /* Policies: read by all, written by Human Resources and Management. */
+    Route::get('policies', [\App\Http\Controllers\PolicyController::class, 'index'])->name('policies.index');
+    Route::get('policies/create', [\App\Http\Controllers\PolicyController::class, 'create'])->name('policies.create');
+    Route::post('policies', [\App\Http\Controllers\PolicyController::class, 'store'])->name('policies.store');
+    Route::get('policies/{policy}', [\App\Http\Controllers\PolicyController::class, 'show'])->name('policies.show');
+    Route::get('policies/{policy}/edit', [\App\Http\Controllers\PolicyController::class, 'edit'])->name('policies.edit');
+    Route::put('policies/{policy}', [\App\Http\Controllers\PolicyController::class, 'update'])->name('policies.update');
+    Route::delete('policies/{policy}', [\App\Http\Controllers\PolicyController::class, 'destroy'])->name('policies.destroy');
+    Route::post('policies/{policy}/acknowledge', [\App\Http\Controllers\PolicyController::class, 'acknowledge'])->name('policies.acknowledge');
+
     Route::get('meetings', [\App\Http\Controllers\MeetingController::class, 'index'])->name('meetings.index');
     Route::get('meetings/create', [\App\Http\Controllers\MeetingController::class, 'create'])->name('meetings.create');
     Route::post('meetings', [\App\Http\Controllers\MeetingController::class, 'store'])->name('meetings.store');
@@ -365,7 +377,6 @@ Route::middleware('auth')->group(function (): void {
         Route::post('documents', [DocumentController::class, 'store'])->name('documents.store');
         Route::post('documents/company', [DocumentController::class, 'storeCompany'])->name('documents.company.store');
         Route::get('documents', [DocumentController::class, 'index'])->name('documents.index');
-    Route::get('access-matrix', [\App\Http\Controllers\AccessMatrixController::class, 'show'])->name('access-matrix');
         Route::get('documents/{document}/preview', [DocumentController::class, 'preview'])->name('documents.preview');
         Route::get('documents/{document}/download', [DocumentController::class, 'download'])->name('documents.download');
         Route::delete('documents/{document}', [DocumentController::class, 'destroy'])->name('documents.destroy');

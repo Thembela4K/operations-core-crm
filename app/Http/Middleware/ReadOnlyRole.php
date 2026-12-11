@@ -35,6 +35,11 @@ class ReadOnlyRole
         'payroll.approve',
         'projects.assign',
         'documents.store',
+        // Management maintains the policy library alongside Human Resources.
+        'policies.store',
+        'policies.update',
+        'policies.destroy',
+        'policies.acknowledge',
     ];
 
     public function handle(Request $request, Closure $next): Response

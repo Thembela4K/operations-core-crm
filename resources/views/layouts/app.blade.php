@@ -55,144 +55,109 @@
                 $activeModule = 'admin';
             }
 
+            /*
+            | The rail is grouped into the four areas the business reviews:
+            | Management, Business Development, HR & Finance, and the
+            | departmental self-service tools.
+            */
             $moduleNav = [
                 [
-                    'key' => 'dashboard',
+                    'key' => 'dashboard', 'section' => 'Management',
                     'label' => 'Dashboard',
                     'meta' => $user->canSeeCompanyDeadlines() ? 'Company overview'
                         : ($user->canAccessModule('finance') ? 'Billing and work' : 'Personal work'),
-                    'route' => route('dashboard'),
-                    'visible' => true,
-                    'icon' => 'dashboard',
-                    'badge' => null,
+                    'route' => route('dashboard'), 'visible' => true, 'icon' => 'dashboard', 'badge' => null,
                 ],
                 [
-                    'key' => 'clients',
-                    'label' => 'Clients',
-                    'meta' => 'Accounts and contacts',
-                    'route' => route('clients.index'),
-                    'visible' => $user->canAccessModule('clients'),
-                    'icon' => 'clients',
-                    'badge' => null,
+                    'key' => 'reports', 'section' => 'Management',
+                    'label' => 'Reports', 'meta' => 'Performance and workload',
+                    'route' => route('reports.index'), 'visible' => $user->canAccessModule('reports'),
+                    'icon' => 'reports', 'badge' => null,
                 ],
                 [
-                    'key' => 'finance',
+                    'key' => 'clients', 'section' => 'Business Development',
+                    'label' => 'Clients', 'meta' => 'Accounts and contacts',
+                    'route' => route('clients.index'), 'visible' => $user->canAccessModule('clients'),
+                    'icon' => 'clients', 'badge' => null,
+                ],
+                [
+                    'key' => 'projects', 'section' => 'Business Development',
+                    'label' => 'Projects', 'meta' => 'Projects, scopes and quotations',
+                    'route' => route('projects.index'), 'visible' => true, 'icon' => 'operations', 'badge' => null,
+                ],
+                [
+                    'key' => 'operations', 'section' => 'Business Development',
+                    'label' => 'Operations', 'meta' => 'Quotations, orders and job cards',
+                    'route' => route('sales-quotations.index'), 'visible' => $user->canAccessSalesWork(),
+                    'icon' => 'operations', 'badge' => null,
+                ],
+                [
+                    'key' => 'suppliers', 'section' => 'Business Development',
+                    'label' => 'Suppliers', 'meta' => 'Supplier register and equipment',
+                    'route' => route('suppliers.index'), 'visible' => $user->canViewSuppliers(),
+                    'icon' => 'operations', 'badge' => null,
+                ],
+                [
+                    'key' => 'finance', 'section' => 'HR & Finance',
                     'label' => $user->canAccessModule('finance') ? 'Finance' : 'Invoices',
                     'meta' => $user->canAccessModule('finance') ? 'Invoices, payments, expenses' : 'Create and view your invoices',
-                    'route' => route('invoices.index'),
-                    'visible' => $user->canAccessInvoices(),
-                    'icon' => 'finance',
-                    'badge' => null,
+                    'route' => route('invoices.index'), 'visible' => $user->canAccessInvoices(),
+                    'icon' => 'finance', 'badge' => null,
                 ],
                 [
-                    'key' => 'reports',
-                    'label' => 'Reports',
-                    'meta' => 'Performance and workload',
-                    'route' => route('reports.index'),
-                    'visible' => $user->canAccessModule('reports'),
-                    'icon' => 'reports',
-                    'badge' => null,
+                    'key' => 'people', 'section' => 'HR & Finance',
+                    'label' => 'People', 'meta' => 'Accounts, contracts and leave',
+                    'route' => $user->canManageUsers() ? route('users.index') : route('leave.index'),
+                    'visible' => true, 'icon' => 'admin', 'badge' => null,
                 ],
                 [
-                    'key' => 'tickets',
-                    'label' => 'IT Service Desk',
-                    'meta' => 'Report and track IT issues',
-                    'route' => route('tickets.index'),
-                    'visible' => true,
-                    'icon' => 'documents',
-                    'badge' => null,
+                    'key' => 'policies', 'section' => 'HR & Finance',
+                    'label' => 'Policies', 'meta' => 'Company policy library',
+                    'route' => route('policies.index'), 'visible' => true, 'icon' => 'documents', 'badge' => null,
                 ],
                 [
-                    'key' => 'projects',
-                    'label' => 'Projects',
-                    'meta' => 'Projects, scopes and quotations',
-                    'route' => route('projects.index'),
-                    'visible' => true,
-                    'icon' => 'operations',
-                    'badge' => null,
+                    'key' => 'documents', 'section' => 'HR & Finance',
+                    'label' => 'Documents', 'meta' => 'Company document registry',
+                    'route' => route('documents.index'), 'visible' => true, 'icon' => 'documents', 'badge' => null,
                 ],
                 [
-                    'key' => 'operations',
-                    'label' => 'Operations',
-                    'meta' => 'Quotations, orders and job cards',
-                    'route' => route('sales-quotations.index'),
-                    'visible' => $user->canAccessSalesWork(),
-                    'icon' => 'operations',
-                    'badge' => null,
-                ],
-                [
-                    'key' => 'suppliers',
-                    'label' => 'Suppliers',
-                    'meta' => 'Supplier register and equipment',
-                    'route' => route('suppliers.index'),
-                    'visible' => $user->canViewSuppliers(),
-                    'icon' => 'operations',
-                    'badge' => null,
-                ],
-                [
-                    'key' => 'documents',
-                    'label' => 'Documents',
-                    'meta' => 'Company document registry',
-                    'route' => route('documents.index'),
-                    'visible' => true,
-                    'icon' => 'documents',
-                    'badge' => null,
-                ],
-                [
-                    'key' => 'leave',
-                    'label' => 'Leave',
-                    'meta' => 'Leave, attendance and balances',
-                    'route' => route('leave.index'),
-                    'visible' => true,
-                    'icon' => 'admin',
-                    'badge' => null,
-                ],
-                [
-                    'key' => 'approvals',
-                    'label' => 'Approvals',
-                    'meta' => 'Items waiting for a decision',
-                    'route' => route('approvals.index'),
-                    'visible' => $user->canAccessModule('approvals'),
-                    'icon' => 'reports',
-                    'badge' => null,
-                ],
-                [
-                    'key' => 'tasks',
-                    'label' => 'Week Plan',
-                    'meta' => 'Plan the week, meetings and reports',
-                    'route' => route('tasks.index'),
-                    'visible' => true,
-                    'icon' => 'tasks',
-                    'badge' => null,
-                ],
-                [
-                    'key' => 'profile',
-                    'label' => 'My Information',
-                    'meta' => 'Personal, contact and banking details',
-                    'route' => route('profile.information'),
-                    'visible' => true,
-                    'icon' => 'admin',
-                    'badge' => null,
-                ],
-                [
-                    'key' => 'admin',
-                    'label' => 'Admin',
-                    'meta' => 'Controls, users, departments',
-                    // Administration lands on the controls page rather than a lone list.
+                    'key' => 'admin', 'section' => 'HR & Finance',
+                    'label' => 'Admin', 'meta' => 'Departments and controls',
                     'route' => route('users.index'),
                     'visible' => $user->canAccessModule('admin') || $user->canAccessModule('users'),
-                    'icon' => 'admin',
-                    'badge' => null,
+                    'icon' => 'admin', 'badge' => null,
                 ],
                 [
-                    'key' => 'team',
-                    'label' => 'My Team',
-                    'meta' => 'Add trainees and interns',
+                    'key' => 'tasks', 'section' => 'Departmental Users',
+                    'label' => 'Week Plan', 'meta' => 'Plan the week, meetings and reports',
+                    'route' => route('tasks.index'), 'visible' => true, 'icon' => 'tasks', 'badge' => null,
+                ],
+                [
+                    'key' => 'tickets', 'section' => 'Departmental Users',
+                    'label' => 'IT Service Desk', 'meta' => 'Report and track IT issues',
+                    'route' => route('tickets.index'), 'visible' => true, 'icon' => 'documents', 'badge' => null,
+                ],
+                [
+                    'key' => 'profile', 'section' => 'Departmental Users',
+                    'label' => 'My Information', 'meta' => 'Personal, contact and banking details',
+                    'route' => route('profile.information'), 'visible' => true, 'icon' => 'admin', 'badge' => null,
+                ],
+                [
+                    'key' => 'team', 'section' => 'Departmental Users',
+                    'label' => 'My Team', 'meta' => 'Add trainees and interns',
                     'route' => route('team.create'),
                     'visible' => $user->canCreateTeamMembers() && ! $user->canAccessModule('users'),
-                    'icon' => 'admin',
-                    'badge' => null,
+                    'icon' => 'admin', 'badge' => null,
                 ],
+            ];
+
+            // Section colours: navy for Management, teal for Business
+            // Development, amber for HR & Finance, indigo for staff tools.
+            $sectionColours = [
+                'Management' => '#0b2a3d',
+                'Business Development' => '#0f766e',
+                'HR & Finance' => '#b45309',
+                'Departmental Users' => '#4338ca',
             ];
 
             $moduleLabels = collect($moduleNav)->keyBy('key');
@@ -363,7 +328,13 @@
                 <nav class="module-nav" aria-label="Primary modules">
                     @foreach($moduleNav as $moduleItem)
                         @if($moduleItem['visible'])
-                            <a class="module-nav-link {{ $activeModule === $moduleItem['key'] ? 'module-nav-link-active' : '' }}" href="{{ $moduleItem['route'] }}" title="{{ $moduleItem['label'] }}">
+                            @if($loop->first || ($moduleNav[$loop->index - 1]['section'] ?? null) !== $moduleItem['section'])
+                                <p class="module-section-label" style="--section-colour: {{ $sectionColours[$moduleItem['section']] ?? '#64748b' }}">
+                                    {{ $moduleItem['section'] }}
+                                </p>
+                            @endif
+                            <a class="module-nav-link {{ $activeModule === $moduleItem['key'] ? 'module-nav-link-active' : '' }}" href="{{ $moduleItem['route'] }}" title="{{ $moduleItem['label'] }}"
+                               style="--section-colour: {{ $sectionColours[$moduleItem['section']] ?? '#64748b' }}">
                                 <span class="module-icon">
                                     <svg viewBox="0 0 24 24" aria-hidden="true">
                                         @if($moduleItem['icon'] === 'dashboard')

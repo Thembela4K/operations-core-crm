@@ -14,7 +14,7 @@ class StaffContractTest extends TestCase
 
     public function test_the_business_admin_records_a_contract(): void
     {
-        $admin = $this->user('Admin', 'admin.contract@example.com', User::ROLE_BUSINESS_ADMIN);
+        $admin = $this->user('HR', 'hr.contract@example.com', User::ROLE_HR);
         $staff = $this->user('Officer', 'officer.contract@example.com', User::ROLE_DEPARTMENT_USER);
 
         $this->actingAs($admin)->post(route('staff-contracts.store'), [
@@ -65,7 +65,7 @@ class StaffContractTest extends TestCase
     {
         $this->travelTo(now()->setDate(2026, 12, 9));
 
-        $admin = $this->user('Admin', 'admin.expiry@example.com', User::ROLE_BUSINESS_ADMIN);
+        $admin = $this->user('Admin', 'admin.expiry@example.com', User::ROLE_HR);
         $staff = $this->user('Officer', 'officer4.contract@example.com', User::ROLE_DEPARTMENT_USER);
 
         foreach ([['2026-11-30', 'Expired'], ['2027-01-15', 'Expiring soon'], ['2027-09-30', 'Active']] as [$end, $expected]) {
@@ -80,7 +80,7 @@ class StaffContractTest extends TestCase
 
     public function test_the_timeline_moves_with_the_calendar_and_flags_the_renewal_window(): void
     {
-        $admin = $this->user('Admin', 'admin.timeline@example.com', User::ROLE_BUSINESS_ADMIN);
+        $admin = $this->user('Admin', 'admin.timeline@example.com', User::ROLE_HR);
         $staff = $this->user('Officer', 'officer.timeline@example.com', User::ROLE_DEPARTMENT_USER);
 
         $contract = StaffContract::query()->create([
@@ -114,7 +114,7 @@ class StaffContractTest extends TestCase
 
     public function test_each_category_applies_its_standard_term(): void
     {
-        $admin = $this->user('Admin', 'admin.terms@example.com', User::ROLE_BUSINESS_ADMIN);
+        $admin = $this->user('Admin', 'admin.terms@example.com', User::ROLE_HR);
 
         foreach ([['Full Time Employee', '12'], ['Trainee', '6'], ['Intern', '3']] as [$category, $months]) {
             $staff = $this->user($category.' Person', str_replace(' ', '.', strtolower($category)).'@example.com', User::ROLE_DEPARTMENT_USER);
@@ -150,7 +150,7 @@ class StaffContractTest extends TestCase
 
     public function test_a_contract_can_be_renewed_from_the_day_after_it_ends(): void
     {
-        $admin = $this->user('Admin', 'admin.renew@example.com', User::ROLE_BUSINESS_ADMIN);
+        $admin = $this->user('Admin', 'admin.renew@example.com', User::ROLE_HR);
         $staff = $this->user('Officer', 'officer.renew@example.com', User::ROLE_DEPARTMENT_USER);
 
         $contract = StaffContract::query()->create([
@@ -174,7 +174,7 @@ class StaffContractTest extends TestCase
     {
         $this->travelTo(now()->setDate(2026, 12, 9));
 
-        $admin = $this->user('Admin', 'admin.renew2@example.com', User::ROLE_BUSINESS_ADMIN);
+        $admin = $this->user('Admin', 'admin.renew2@example.com', User::ROLE_HR);
         $staff = $this->user('Officer', 'officer.renew2@example.com', User::ROLE_DEPARTMENT_USER);
 
         $contract = StaffContract::query()->create([

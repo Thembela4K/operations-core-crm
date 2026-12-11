@@ -36,19 +36,23 @@ class WorkflowSafeguardsTest extends TestCase
         $this->assertSame(4.0, app(LeaveService::class)->balanceFor($employee, 2026)['available']);
     }
 
-    public function test_year_plan_is_visible_to_staff_but_saved_only_by_its_editors(): void
+    public function test_year_plan_is_management_only_but_everyone_may_contribute(): void
     {
         $staff = $this->user(User::ROLE_DEPARTMENT_USER);
-        $manager = $this->user(User::ROLE_BUSINESS_ADMIN);
+        $manager = $this->user(User::ROLE_DIRECTOR);
         $data = ['year' => 2026, 'category' => YearPlan::CATEGORIES[0], 'title' => 'Planning test', 'status' => 'Planned'];
 
         $this->actingAs($manager)->post(route('year-plans.store'), $data)->assertSessionHasNoErrors();
         $plan = YearPlan::query()->firstOrFail();
 
-        $this->actingAs($staff)->get(route('year-plans.index', ['year' => 2026]))
-            ->assertOk()->assertSee('Planning test')->assertDontSee('Remove this item');
-        $this->put(route('year-plans.update', $plan), $data)->assertForbidden();
-        $this->delete(route('year-plans.destroy', $plan))->assertForbidden();
+        // Everyone may add an item; only Management may read the plan back.
+        $this->actingAs($staff)->post(route('year-plans.store'), [
+            'year' => 2026, 'category' => YearPlan::CATEGORIES[0], 'title' => 'Staff contribution', 'status' => 'Planned',
+        ])->assertSessionHasNoErrors();
+        $this->actingAs($staff)->get(route('year-plans.index', ['year' => 2026]))->assertForbidden();
+
+        $this->actingAs($manager)->get(route('year-plans.index', ['year' => 2026]))
+            ->assertOk()->assertSee('Planning test')->assertSee('Staff contribution');
         $this->assertModelExists($plan);
     }
 

@@ -70,19 +70,18 @@ class AccessControlTest extends TestCase
             '/documents' => 200,
             '/projects' => 200,
 
-            // The front desk onboards staff accounts, but not the admin panel.
-            '/users' => 200,
-            '/users/create' => 200,
+            // Accounts belong to Human Resources now: the front desk is out.
+            '/users' => 403,
+            '/users/create' => 403,
             '/departments' => 403,
         ]);
     }
 
-    public function test_the_front_desk_may_only_create_ordinary_staff(): void
+    public function test_the_front_desk_can_no_longer_create_accounts(): void
     {
         $department = $this->createDepartment('IT Department');
         $frontDesk = $this->user(User::ROLE_RECEPTION, 'Admin (Reception)');
 
-        // Ordinary staff: allowed.
         $this->actingAs($frontDesk)->post('/users', [
             'name' => 'New Starter',
             'email' => 'new.starter.frontdesk@example.com',
@@ -90,31 +89,9 @@ class AccessControlTest extends TestCase
             'department_id' => $department->id,
             'password' => 'password123',
             'activate_now' => '1',
-        ])->assertRedirect();
-
-        $this->assertDatabaseHas('users', ['email' => 'new.starter.frontdesk@example.com']);
-
-        // Administrator or director: refused.
-        $this->actingAs($frontDesk)->post('/users', [
-            'name' => 'Sneaky Director',
-            'email' => 'sneaky.director@example.com',
-            'role' => User::ROLE_DIRECTOR,
-            'department_id' => $department->id,
-            'password' => 'password123',
-            'activate_now' => '1',
         ])->assertForbidden();
 
-        $this->assertDatabaseMissing('users', ['email' => 'sneaky.director@example.com']);
-
-        // And they may not edit or delete an administrator.
-        $admin = $this->user(User::ROLE_BUSINESS_ADMIN);
-        $this->actingAs($frontDesk)->put('/users/'.$admin->id, [
-            'name' => 'Hijacked',
-            'email' => $admin->email,
-            'role' => User::ROLE_BUSINESS_ADMIN,
-        ])->assertForbidden();
-
-        $this->actingAs($frontDesk)->delete('/users/'.$admin->id)->assertForbidden();
+        $this->assertDatabaseMissing('users', ['email' => 'new.starter.frontdesk@example.com']);
     }
 
     public function test_director_gets_company_overview(): void
@@ -126,7 +103,7 @@ class AccessControlTest extends TestCase
             '/clients' => 200,
             '/invoices' => 200,
             '/expenses' => 200,
-            '/suppliers' => 403,
+            '/suppliers' => 200,
             '/purchases' => 200,
             '/approvals' => 200,
             '/reports' => 200,
@@ -134,7 +111,7 @@ class AccessControlTest extends TestCase
             '/documents' => 200,
             '/attendance/leave' => 200,
 
-            // Directors hold the full staff-account and admin permission.
+            // Management keeps account creation and the admin modules.
             '/users' => 200,
             '/users/create' => 200,
             '/departments' => 200,
@@ -179,19 +156,19 @@ class AccessControlTest extends TestCase
             '/reports' => 200,
             '/documents' => 200,
             '/projects' => 200,
-            '/users' => 200,
-            '/users/create' => 200,
-            '/departments' => 200,
+            '/users' => 403,
+            '/users/create' => 403,
+            '/departments' => 403,
         ]);
 
         // The business admin is no longer read-only: writes are allowed.
         $this->actingAs($user)->post('/clients', [])->assertStatus(302);
     }
 
-    public function test_business_admin_can_add_and_delete_users(): void
+    public function test_human_resources_can_add_and_delete_users(): void
     {
         $department = $this->createDepartment('IT Department');
-        $businessAdmin = $this->user(User::ROLE_BUSINESS_ADMIN);
+        $businessAdmin = $this->user(User::ROLE_HR);
 
         $this->actingAs($businessAdmin)->post('/users', [
             'name' => 'New Starter',
@@ -204,11 +181,11 @@ class AccessControlTest extends TestCase
 
         $this->assertDatabaseHas('users', ['email' => 'new.starter@example.com']);
 
-        // There is no higher role to escalate to, so a second admin is allowed.
+        // HR may add another account manager.
         $this->actingAs($businessAdmin)->post('/users', [
-            'name' => 'Second Admin',
+            'name' => 'Second HR',
             'email' => 'second.admin@example.com',
-            'role' => User::ROLE_BUSINESS_ADMIN,
+            'role' => User::ROLE_HR,
             'department_id' => $department->id,
             'password' => 'password123',
             'activate_now' => '1',
@@ -216,7 +193,7 @@ class AccessControlTest extends TestCase
 
         $this->assertDatabaseHas('users', ['email' => 'second.admin@example.com']);
 
-        // Admins may remove accounts.
+        // HR may remove accounts.
         $target = User::query()->where('email', 'new.starter@example.com')->firstOrFail();
 
         $this->actingAs($businessAdmin)->delete('/users/'.$target->id)->assertRedirect();
@@ -240,8 +217,9 @@ class AccessControlTest extends TestCase
             '/reports' => 200,
             '/documents' => 200,
             '/projects' => 200,
-            '/users' => 200,
-            '/departments' => 200,
+            // Accounts moved to Human Resources.
+            '/users' => 403,
+            '/departments' => 403,
         ]);
     }
 

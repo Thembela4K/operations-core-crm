@@ -78,16 +78,12 @@ class WeekPlanReport extends Model
         return $this->status === self::STATUS_DRAFT;
     }
 
+    /**
+     * Weekly reports are public: every member of staff reads every report.
+     * Writing is still limited to your own report.
+     */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        if ($user->canViewReports()) {
-            return $query;
-        }
-
-        if ($user->isDepartmentHead()) {
-            return $query->where('department_id', $user->department_id);
-        }
-
-        return $query->where('user_id', $user->id);
+        return $query->where('user_id', '>', 0);
     }
 }

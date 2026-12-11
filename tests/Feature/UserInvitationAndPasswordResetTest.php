@@ -15,10 +15,10 @@ class UserInvitationAndPasswordResetTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_invites_user_and_user_accepts_with_password(): void
+    public function test_hr_invites_user_and_user_accepts_with_password(): void
     {
         Mail::fake();
-        $admin = $this->user('Admin User', 'admin@example.com', User::ROLE_BUSINESS_ADMIN);
+        $admin = $this->user('HR User', 'hr@example.com', User::ROLE_HR);
         $department = $this->department('MIS Department');
 
         $this->actingAs($admin)->post(route('users.store'), [

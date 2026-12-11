@@ -16,6 +16,8 @@ class YearPlanController extends Controller
 {
     public function index(Request $request): View
     {
+        abort_unless($request->user()->seesYearPlans(), 403);
+
         $year = (int) ($request->input('year') ?: now()->year);
 
         return view('year-plans.index', [
@@ -61,7 +63,9 @@ class YearPlanController extends Controller
      */
     private function canEdit(User $user): bool
     {
-        return in_array($user->role, [User::ROLE_DIRECTOR, User::ROLE_BUSINESS_ADMIN], true);
+        // Everyone contributes items; Management and Business Development keep
+        // them tidy. Viewing the plan itself is Management only.
+        return $user->is_active && ! $user->isReadOnly();
     }
 
     private function validated(Request $request): array

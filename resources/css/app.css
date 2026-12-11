@@ -2241,3 +2241,19 @@
 .expense-bars__bar--stack { box-shadow: 0 0 0 1px rgba(15,23,42,.18); border-radius: 8px 8px 0 0; }
 [data-theme='dark'] .expense-bars__legend li { background: #16263c; border-color: #2b3f5a; }
 [data-theme='dark'] .expense-bars__slice + .expense-bars__slice { border-top-color: #0b1220; }
+
+/* Rail grouped into Management, Business Development, HR & Finance, staff tools */
+.module-section-label {
+    margin: 14px 0 6px;
+    padding-left: 10px;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--section-colour, #64748b);
+    border-left: 3px solid var(--section-colour, #64748b);
+}
+.module-nav-link { border-left: 3px solid transparent; }
+.module-nav-link:hover { border-left-color: var(--section-colour, #cbd5e1); }
+.module-nav-link-active { border-left-color: var(--section-colour, #087aa5) !important; }
+[data-theme='dark'] .module-section-label { color: var(--section-colour, #94a3b8); }

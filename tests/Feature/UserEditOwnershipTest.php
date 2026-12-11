@@ -39,18 +39,19 @@ class UserEditOwnershipTest extends TestCase
         $this->assertNotSame('Changed', $target->fresh()->name);
     }
 
-    public function test_people_can_still_edit_their_own_account(): void
+    public function test_people_can_no_longer_edit_their_own_account(): void
     {
         $department = $this->department();
         $officer = $this->user('Officer', 'self.own@example.com', User::ROLE_DEPARTMENT_USER, $department);
 
-        $this->actingAs($officer)->get(route('users.edit', $officer))->assertOk();
+        // Account details are Human Resources' work.
+        $this->actingAs($officer)->get(route('users.edit', $officer))->assertForbidden();
     }
 
-    public function test_the_business_admin_can_still_add_and_delete_accounts(): void
+    public function test_human_resources_can_still_add_and_delete_accounts(): void
     {
         $department = $this->department();
-        $admin = $this->user('Admin', 'admin.add@example.com', User::ROLE_BUSINESS_ADMIN, $department);
+        $admin = $this->user('HR', 'admin.add@example.com', User::ROLE_HR, $department);
 
         $this->actingAs($admin)->post(route('users.store'), [
             'name' => 'New Starter',

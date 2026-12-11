@@ -69,8 +69,11 @@ class TenderProposalController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
+        // Tender coordination belongs to Business Development and Management.
+        abort_unless($request->user()->canCoordinateTenders(), 403);
+
         return view('tender_proposals.create', [
             'tenderProposal' => new TenderProposal([
                 'tender_reference' => $this->nextTenderReference(),
@@ -85,6 +88,8 @@ class TenderProposalController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        abort_unless($request->user()->canCoordinateTenders(), 403);
+
         $data = $this->validateTenderProposal($request);
 
         // Blank inputs arrive as null; fill them from the defaults rather than

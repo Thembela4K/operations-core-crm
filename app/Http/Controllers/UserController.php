@@ -130,10 +130,8 @@ class UserController extends Controller
 
     public function edit(Request $request, User $user): View
     {
-        // Everyone may open their own account; nobody else's.
-        if (! $request->user()->is($user)) {
-            $this->guardManagedUser($request, $user);
-        }
+        // Account details are Human Resources' work: nobody edits their own record.
+        $this->guardManagedUser($request, $user);
 
         $this->guardEditableUser($request, $user);
 

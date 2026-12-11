@@ -34,6 +34,9 @@ class User extends Authenticatable
      */
     public const ROLE_BUSINESS_ADMIN = 'business_admin';
 
+    /** Human Resources: owns accounts, contracts, leave records and policies. */
+    public const ROLE_HR = 'hr';
+
     /**
      * Seniority inside a department. The role stays department_user; the level
      * says whether someone is a trainee, an intern, an officer or a head.
@@ -60,7 +63,8 @@ class User extends Authenticatable
     ];
 
     public const ROLES = [
-        self::ROLE_BUSINESS_ADMIN => 'Business Development Manager',
+        self::ROLE_BUSINESS_ADMIN => 'Business Development',
+        self::ROLE_HR => 'Human Resources',
         self::ROLE_DIRECTOR => 'Director',
         self::ROLE_MANAGING_DIRECTOR => 'Managing Director',
         self::ROLE_RECEPTION => 'Front Desk Admin',
@@ -100,6 +104,8 @@ class User extends Authenticatable
         ],
         'suppliers' => [
             self::ROLE_BUSINESS_ADMIN,
+            self::ROLE_DIRECTOR,
+            self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_RECEPTION,
             self::ROLE_DEPARTMENT_USER,
         ],
@@ -128,16 +134,25 @@ class User extends Authenticatable
             self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_RECEPTION,
         ],
+        // Accounts belong to Human Resources; Management keeps oversight.
         'users' => [
-            self::ROLE_BUSINESS_ADMIN,
+            self::ROLE_HR,
             self::ROLE_DIRECTOR,
             self::ROLE_MANAGING_DIRECTOR,
-            self::ROLE_RECEPTION,
         ],
         'admin' => [
-            self::ROLE_BUSINESS_ADMIN,
+            self::ROLE_HR,
             self::ROLE_DIRECTOR,
             self::ROLE_MANAGING_DIRECTOR,
+        ],
+        // The policy library is read by everyone and maintained by HR.
+        'policies' => [
+            self::ROLE_HR,
+            self::ROLE_DIRECTOR,
+            self::ROLE_MANAGING_DIRECTOR,
+            self::ROLE_BUSINESS_ADMIN,
+            self::ROLE_RECEPTION,
+            self::ROLE_DEPARTMENT_USER,
         ],
     ];
 
@@ -233,9 +248,13 @@ class User extends Authenticatable
     /**
      * Only the owner may edit a profile.
      */
+    /**
+     * Account details are maintained by Human Resources; staff may not edit
+     * their own record.
+     */
     public function canEditUserProfile(User $target): bool
     {
-        return $this->id === $target->id;
+        return $this->id === $target->id && $this->isHr();
     }
 
     public function invitations(): HasMany
@@ -446,7 +465,48 @@ class User extends Authenticatable
      */
     public function canManageUsers(): bool
     {
-        return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR, self::ROLE_RECEPTION);
+        return $this->hasRole(self::ROLE_HR, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
+    }
+
+    /** Direct and ESSPRA tenders: Business Development coordinates, Management oversees. */
+    public function canCoordinateTenders(): bool
+    {
+        return $this->is_active && ! $this->isReadOnly()
+            && $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
+    }
+
+    /** Year plans are strategic: visible to Management only. */
+    public function seesYearPlans(): bool
+    {
+        return $this->hasRole(self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
+    }
+
+    public function isHr(): bool
+    {
+        return $this->hasRole(self::ROLE_HR);
+    }
+
+    /** Creating an account: Human Resources, with Management able to do the same. */
+    public function canCreateAccounts(): bool
+    {
+        return $this->is_active && ! $this->isReadOnly()
+            && $this->hasRole(self::ROLE_HR, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
+    }
+
+    /** Editing someone else's account details: Human Resources only. */
+    public function canEditAccounts(): bool
+    {
+        return $this->is_active && ! $this->isReadOnly() && $this->isHr();
+    }
+
+    /**
+     * Policy writing is Management's and HR's work; the Managing Director is
+     * otherwise read-only but still writes here.
+     */
+    public function canManagePolicies(): bool
+    {
+        return $this->is_active
+            && $this->hasRole(self::ROLE_HR, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
     }
 
     /**
@@ -484,7 +544,7 @@ class User extends Authenticatable
 
     public function canDeleteUsers(): bool
     {
-        return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR);
+        return $this->hasRole(self::ROLE_HR, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
     }
 
     /**
@@ -516,7 +576,8 @@ class User extends Authenticatable
      */
     public function canViewSuppliers(): bool
     {
-        return $this->isBusinessAdmin() || $this->isItOfficer() || $this->hasRole(self::ROLE_RECEPTION);
+        return $this->isBusinessAdmin() || $this->isItOfficer()
+            || $this->hasRole(self::ROLE_RECEPTION, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
     }
 
     /**
@@ -526,7 +587,7 @@ class User extends Authenticatable
     public function canManageSuppliers(): bool
     {
         return $this->is_active && ! $this->isReadOnly()
-            && ($this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR, self::ROLE_RECEPTION) || $this->isItOfficer());
+            && ($this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR, self::ROLE_RECEPTION) || $this->isItOfficer());
     }
 
     /**

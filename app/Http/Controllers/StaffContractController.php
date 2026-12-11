@@ -110,8 +110,8 @@ class StaffContractController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->isBusinessAdmin() && ! $user->hasRole(User::ROLE_DIRECTOR)) {
-            abort(403, 'Only the business admin and directors manage staff contracts.');
+        if (! $user->hasRole(User::ROLE_HR, User::ROLE_DIRECTOR, User::ROLE_MANAGING_DIRECTOR)) {
+            abort(403, 'Human Resources and Management manage staff contracts.');
         }
     }
 }
