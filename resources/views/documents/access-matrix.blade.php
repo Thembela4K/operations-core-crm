@@ -63,7 +63,7 @@
             ['Create or update projects', ['✓', ''], ['✓', ''], ['×', ''], ['✓', 'Own or assigned'], ['✓', 'Own or assigned']],
             ['Assign or reassign a project owner', ['✓', ''], ['✓', ''], ['×', ''], ['×', ''], ['×', '']],
             ['Update tasks and assignments', ['✓', 'Scoped'], ['✓', 'Scoped'], ['×', ''], ['✓', 'Scoped'], ['✓', 'Own or assigned']],
-            ['Coordinate direct and ESSPRA tenders', ['✓', ''], ['✓', ''], ['×', ''], ['✓', ''], ['✓', 'Scoped']],
+            ['Coordinate direct and ESSPRA tenders', ['✓', ''], ['✓', ''], ['×', ''], ['×', ''], ['×', '']],
             ['Prepare sales quotations', ['×', ''], ['✓', ''], ['×', ''], ['✓', ''], ['✓', 'Scoped']],
             ['Approve sales quotations', ['✓', ''], ['×', ''], ['×', ''], ['×', ''], ['×', '']],
             ['Manage client records', ['✓', ''], ['✓', ''], ['×', ''], ['✓', ''], ['×', '']],
