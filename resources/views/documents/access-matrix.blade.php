@@ -47,7 +47,7 @@
             ['View all Weekly Reports', ['✓', ''], ['✓', ''], ['✓', ''], ['✓', ''], ['✓', '']],
             ['Set a meeting or invite colleagues', ['✓', ''], ['✓', ''], ['✓', ''], ['✓', ''], ['✓', '']],
             ['View Year Plans', ['✓', ''], ['×', ''], ['×', ''], ['×', ''], ['×', '']],
-            ['Add or update Year Plan items', ['✓', ''], ['×', ''], ['×', ''], ['×', ''], ['×', '']],
+            ['Add or update Year Plan items', ['✓', ''], ['✓', ''], ['✓', ''], ['✓', ''], ['✓', '']],
             ['Raise an IT ticket', ['✓', ''], ['✓', ''], ['✓', ''], ['✓', ''], ['✓', '']],
             ['Triage, assign or resolve IT tickets', ['×', ''], ['×', ''], ['×', ''], ['×', ''], ['✓', 'IT only']],
         ],
