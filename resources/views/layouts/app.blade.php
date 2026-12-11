@@ -44,6 +44,8 @@
                 $activeModule = 'dashboard';
             } elseif (request()->routeIs('analytics.*')) {
                 $activeModule = 'dashboard';
+            } elseif (request()->routeIs('audit.*')) {
+                $activeModule = 'audit';
             } elseif (request()->routeIs('reports.*')) {
                 $activeModule = 'reports';
             } elseif (request()->routeIs('tickets.*')) {
@@ -72,6 +74,12 @@
                     'key' => 'reports', 'section' => 'Management',
                     'label' => 'Reports', 'meta' => 'Performance and workload',
                     'route' => route('reports.index'), 'visible' => $user->canAccessModule('reports'),
+                    'icon' => 'reports', 'badge' => null,
+                ],
+                [
+                    'key' => 'audit', 'section' => 'Management',
+                    'label' => 'Audit Log', 'meta' => 'Who did what, and when',
+                    'route' => route('audit.index'), 'visible' => $user->canViewAuditLogs(),
                     'icon' => 'reports', 'badge' => null,
                 ],
                 [

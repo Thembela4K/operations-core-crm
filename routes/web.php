@@ -148,6 +148,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('payslips', [\App\Http\Controllers\PayslipController::class, 'store'])->name('payslips.store');
     Route::get('payslips/{payslip}/print', [\App\Http\Controllers\PayslipController::class, 'print'])->name('payslips.print');
 
+    Route::get('audit-logs', [\App\Http\Controllers\AuditLogController::class, 'index'])->name('audit.index');
     Route::get('access-matrix', [\App\Http\Controllers\AccessMatrixController::class, 'show'])->name('access-matrix');
 
     /* Policies: read by all, written by Human Resources and Management. */

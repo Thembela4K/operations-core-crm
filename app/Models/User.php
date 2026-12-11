@@ -468,6 +468,12 @@ class User extends Authenticatable
         return $this->hasRole(self::ROLE_HR, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
     }
 
+    /** The audit trail is Management's to read. */
+    public function canViewAuditLogs(): bool
+    {
+        return $this->hasRole(self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
+    }
+
     /** Direct and ESSPRA tenders: Business Development coordinates, Management oversees. */
     public function canCoordinateTenders(): bool
     {
