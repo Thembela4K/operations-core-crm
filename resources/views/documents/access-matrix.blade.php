@@ -15,6 +15,8 @@
         .masthead p { margin: 2px 0 0; font-size: 8.6px; letter-spacing: .16em; text-transform: uppercase; color: #6b7280; }
         table.matrix { width: 100%; border-collapse: collapse; margin-top: 4px; }
         table.matrix th, table.matrix td { border: 1px solid #cbd5e1; padding: 3.6px 5px; vertical-align: middle; }
+        table.matrix th.cap, table.matrix tbody th { width: 30%; }
+        table.matrix thead th { white-space: nowrap; }
         table.matrix thead th { background: #eef6fa; color: #0b2a3d; font-size: 8.2px; text-transform: uppercase; letter-spacing: .06em; text-align: center; }
         table.matrix thead th.cap { text-align: left; }
         table.matrix tbody th { text-align: left; font-weight: 400; font-size: 9.4px; background: #ffffff; }
@@ -63,7 +65,7 @@
             ['Assign or reassign a project owner', ['✓', ''], ['✓', ''], ['×', ''], ['×', ''], ['×', '']],
             ['Update tasks and assignments', ['✓', 'Scoped'], ['✓', 'Scoped'], ['×', ''], ['✓', 'Scoped'], ['✓', 'Own or assigned']],
             ['Coordinate direct and ESSPRA tenders', ['✓', ''], ['✓', ''], ['×', ''], ['✓', ''], ['✓', 'Scoped']],
-            ['Prepare sales quotations', ['✓', ''], ['✓', ''], ['×', ''], ['✓', ''], ['✓', 'Scoped']],
+            ['Prepare sales quotations', ['×', ''], ['✓', ''], ['×', ''], ['✓', ''], ['✓', 'Scoped']],
             ['Approve sales quotations', ['✓', ''], ['×', ''], ['×', ''], ['×', ''], ['×', '']],
             ['Manage client records', ['✓', ''], ['✓', ''], ['×', ''], ['✓', ''], ['×', '']],
             ['View, add or edit suppliers', ['✓', ''], ['✓', ''], ['×', ''], ['✓', ''], ['✓', 'IT only']],
@@ -77,7 +79,7 @@
             ['View or maintain staff contracts', ['✓', ''], ['×', ''], ['✓', ''], ['×', ''], ['×', '']],
             ['Request a payslip for a payroll month', ['✓', ''], ['✓', ''], ['✓', ''], ['✓', ''], ['✓', '']],
             ['Download, print or view own payslip', ['✓', ''], ['✓', ''], ['✓', ''], ['✓', ''], ['✓', '']],
-            ['View, print or download someone else\'s payslip', ['×', ''], ['×', ''], ['×', ''], ['×', ''], ['×', '']],
+            ['Open another person\'s payslip', ['×', ''], ['×', ''], ['×', ''], ['×', ''], ['×', '']],
         ],
     ];
 
