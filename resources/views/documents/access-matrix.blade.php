@@ -41,7 +41,6 @@
             ['Create staff accounts', ['✓', ''], ['×', ''], ['✓', ''], ['×', ''], ['×', '']],
             ['Edit staff account details and roles', ['×', ''], ['×', ''], ['✓', ''], ['×', ''], ['×', '']],
             ['Deactivate or delete staff accounts', ['✓', ''], ['×', ''], ['✓', ''], ['×', ''], ['×', '']],
-            ['Edit own account details', ['✓', ''], ['✓', ''], ['✓', ''], ['✓', ''], ['✓', '']],
             ['View anyone\'s Week Plan', ['✓', ''], ['✓', ''], ['✓', ''], ['✓', ''], ['✓', '']],
             ['Create or update own Week Plan', ['✓', ''], ['✓', ''], ['✓', ''], ['✓', ''], ['✓', '']],
             ['Submit own Weekly Report', ['✓', ''], ['✓', ''], ['✓', ''], ['✓', ''], ['✓', '']],
