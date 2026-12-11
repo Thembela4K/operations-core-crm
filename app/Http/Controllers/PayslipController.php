@@ -6,25 +6,23 @@ use App\Models\PayrollLine;
 use App\Models\PayrollRun;
 use App\Models\PayslipRequest;
 use App\Models\User;
-use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Employee payslips: an employee requests one for a payroll month, the business
- * approves it, and the approved slip can be printed.
+ * Employee payslips. A payslip is issued the moment an employee asks for it:
+ * there is no approval step, and nobody can open anyone else's slip.
  */
 class PayslipController extends Controller
 {
     public function index(Request $request): View
     {
         $user = $request->user();
-        $approver = $this->canApprove($user);
 
         $requests = PayslipRequest::query()
             ->with(['user', 'run', 'decider'])
-            ->when(! $approver, fn ($query) => $query->where('user_id', $user->id))
+            ->where('user_id', $user->id)
             // A slip only makes sense when the run has a line for that person.
             ->whereExists(fn ($query) => $query->selectRaw('1')
                 ->from('payroll_lines')
@@ -44,7 +42,6 @@ class PayslipController extends Controller
         return view('payslips.index', [
             'requests' => $requests,
             'available' => $available,
-            'approver' => $approver,
         ]);
     }
 
@@ -66,55 +63,20 @@ class PayslipController extends Controller
             return back()->with('warning', 'You can only request a payslip for a finalised payroll month you appear in.');
         }
 
-        PayslipRequest::query()->updateOrCreate(
+        // No approval step: the slip is issued immediately.
+        $slip = PayslipRequest::query()->updateOrCreate(
             ['user_id' => $request->user()->id, 'payroll_run_id' => $run->id],
             [
-                'status' => PayslipRequest::STATUS_REQUESTED,
+                'status' => PayslipRequest::STATUS_APPROVED,
                 'requested_at' => now(),
-                'decided_by' => null,
-                'decided_at' => null,
-                'decision_note' => null,
+                'decided_by' => $request->user()->id,
+                'decided_at' => now(),
+                'decision_note' => 'Issued on request.',
                 'employee_note' => $data['employee_note'] ?? null,
             ],
         );
 
-        return back()->with('success', 'Payslip requested. The business will review it.');
-    }
-
-    public function approve(Request $request, PayslipRequest $payslip, AuditLogService $audit): RedirectResponse
-    {
-        abort_unless($this->canApprove($request->user()), 403);
-
-        $data = $request->validate(['decision_note' => ['nullable', 'string', 'max:255']]);
-
-        $payslip->update([
-            'status' => PayslipRequest::STATUS_APPROVED,
-            'decided_by' => $request->user()->id,
-            'decided_at' => now(),
-            'decision_note' => $data['decision_note'] ?? null,
-        ]);
-
-        $audit->record('payslip_approved', $payslip, 'Payslip approved for '.$payslip->user?->name.'.');
-
-        return back()->with('success', 'Payslip approved.');
-    }
-
-    public function reject(Request $request, PayslipRequest $payslip, AuditLogService $audit): RedirectResponse
-    {
-        abort_unless($this->canApprove($request->user()), 403);
-
-        $data = $request->validate(['decision_note' => ['nullable', 'string', 'max:255']]);
-
-        $payslip->update([
-            'status' => PayslipRequest::STATUS_REJECTED,
-            'decided_by' => $request->user()->id,
-            'decided_at' => now(),
-            'decision_note' => $data['decision_note'] ?? null,
-        ]);
-
-        $audit->record('payslip_rejected', $payslip, 'Payslip declined for '.$payslip->user?->name.'.');
-
-        return back()->with('success', 'Payslip declined.');
+        return redirect()->route('payslips.print', $slip);
     }
 
     /**
@@ -123,11 +85,8 @@ class PayslipController extends Controller
      */
     public function print(Request $request, PayslipRequest $payslip): View
     {
-        $user = $request->user();
-        $owns = $payslip->user_id === $user->id;
-
-        abort_unless($owns || $this->canApprove($user), 403);
-        abort_unless($payslip->isApproved(), 403, 'This payslip has not been approved yet.');
+        // A payslip belongs to the employee named on it.
+        abort_unless($payslip->user_id === $request->user()->id, 403);
 
         $line = PayrollLine::query()
             ->where('payroll_run_id', $payslip->payroll_run_id)
@@ -144,30 +103,4 @@ class PayslipController extends Controller
     }
 
 
-    /**
-     * Approve every payslip still waiting for a decision on a payroll run.
-     */
-    public function approveAll(Request $request): RedirectResponse
-    {
-        abort_unless($this->canApprove($request->user()), 403);
-
-        $data = $request->validate(['payroll_run_id' => ['required', 'exists:payroll_runs,id']]);
-
-        $updated = PayslipRequest::query()
-            ->where('payroll_run_id', $data['payroll_run_id'])
-            ->where('status', PayslipRequest::STATUS_REQUESTED)
-            ->update([
-                'status' => PayslipRequest::STATUS_APPROVED,
-                'decided_by' => $request->user()->id,
-                'decided_at' => now(),
-                'decision_note' => 'Approved in bulk.',
-            ]);
-
-        return back()->with('success', $updated.' payslip(s) approved.');
-    }
-
-    private function canApprove(User $user): bool
-    {
-        return $user->isBusinessAdmin() || $user->hasRole(User::ROLE_DIRECTOR);
-    }
 }

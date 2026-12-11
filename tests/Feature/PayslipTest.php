@@ -14,26 +14,20 @@ class PayslipTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_an_employee_requests_and_the_business_approves_before_printing(): void
+    public function test_an_employee_requests_a_payslip_and_it_opens_immediately(): void
     {
         $admin = $this->user('Admin', 'admin.payslip@example.com', User::ROLE_BUSINESS_ADMIN);
         $employee = $this->user('Officer', 'officer.payslip@example.com', User::ROLE_DEPARTMENT_USER);
 
         $run = $this->finalisedRun($admin, $employee);
 
-        // Request
-        $this->actingAs($employee)->post(route('payslips.store'), ['payroll_run_id' => $run->id])->assertRedirect();
+        // No approval step: asking redirects straight to the printable slip.
+        $this->actingAs($employee)->post(route('payslips.store'), ['payroll_run_id' => $run->id])
+            ->assertRedirect();
+
         $slip = PayslipRequest::query()->firstOrFail();
-        $this->assertSame(PayslipRequest::STATUS_REQUESTED, $slip->status);
+        $this->assertTrue($slip->isApproved());
 
-        // Not printable yet
-        $this->actingAs($employee)->get(route('payslips.print', $slip))->assertForbidden();
-
-        // Business approves
-        $this->actingAs($admin)->post(route('payslips.approve', $slip))->assertRedirect();
-        $this->assertSame(PayslipRequest::STATUS_APPROVED, $slip->fresh()->status);
-
-        // Now the employee can print it
         $this->actingAs($employee)->get(route('payslips.print', $slip))
             ->assertOk()
             ->assertSee('Datamatics Eswatini')
@@ -69,7 +63,7 @@ class PayslipTest extends TestCase
     }
 
 
-    public function test_finalising_a_payroll_generates_payslips_awaiting_approval(): void
+    public function test_finalising_a_payroll_generates_payslips_for_active_employees(): void
     {
         // Payroll management is director-only, so the director finalises the run.
         $admin = $this->user('Director', 'director.auto@example.com', User::ROLE_DIRECTOR);
@@ -103,7 +97,7 @@ class PayslipTest extends TestCase
         $this->assertSame(1, PayslipRequest::query()->count());
         $slip = PayslipRequest::query()->firstOrFail();
         $this->assertSame($employee->id, $slip->user_id);
-        // Created already approved, because the Managing Director signed the payroll.
+        // Issued as soon as the payroll is approved: no separate payslip approval.
         $this->assertSame(PayslipRequest::STATUS_APPROVED, $slip->status);
         $this->actingAs($employee)->get(route('payslips.print', $slip))->assertOk()->assertSee('Net pay');
     }
