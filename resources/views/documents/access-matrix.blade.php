@@ -79,7 +79,6 @@
             ['View or maintain staff contracts', ['✓', ''], ['×', ''], ['✓', ''], ['×', ''], ['×', '']],
             ['Request a payslip for a payroll month', ['✓', ''], ['✓', ''], ['✓', ''], ['✓', ''], ['✓', '']],
             ['Download, print or view own payslip', ['✓', ''], ['✓', ''], ['✓', ''], ['✓', ''], ['✓', '']],
-            ['Open another person\'s payslip', ['×', ''], ['×', ''], ['×', ''], ['×', ''], ['×', '']],
         ],
     ];
 
