@@ -365,6 +365,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('documents', [DocumentController::class, 'store'])->name('documents.store');
         Route::post('documents/company', [DocumentController::class, 'storeCompany'])->name('documents.company.store');
         Route::get('documents', [DocumentController::class, 'index'])->name('documents.index');
+    Route::get('access-matrix', [\App\Http\Controllers\AccessMatrixController::class, 'show'])->name('access-matrix');
         Route::get('documents/{document}/preview', [DocumentController::class, 'preview'])->name('documents.preview');
         Route::get('documents/{document}/download', [DocumentController::class, 'download'])->name('documents.download');
         Route::delete('documents/{document}', [DocumentController::class, 'destroy'])->name('documents.destroy');
