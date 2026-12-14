@@ -33,7 +33,9 @@
             } elseif (request()->routeIs('projects.*')) {
                 $activeModule = 'projects';
             } elseif (request()->routeIs('leave.*')) {
-                $activeModule = 'leave';
+                $activeModule = 'people';
+            } elseif (request()->routeIs('policies.*')) {
+                $activeModule = 'policies';
             } elseif (request()->routeIs('suppliers.*') || request()->routeIs('purchases.*') || request()->routeIs('hardware.*')) {
                 $activeModule = 'suppliers';
             } elseif (request()->routeIs('documents.*')) {
@@ -210,8 +212,15 @@
                     ['label' => 'Project Register', 'route' => route('projects.index'), 'active' => request()->routeIs('projects.index') || request()->routeIs('projects.show'), 'visible' => true, 'badge' => null],
                     ['label' => 'Add Project', 'route' => route('projects.create'), 'active' => request()->routeIs('projects.create') || request()->routeIs('projects.edit'), 'visible' => true, 'badge' => null],
                 ],
-                'leave' => [
+                'policies' => [
+                    ['label' => 'Policy Library', 'route' => route('policies.index'), 'active' => request()->routeIs('policies.index') || request()->routeIs('policies.show'), 'visible' => true, 'badge' => null],
+                    ['label' => 'New Policy', 'route' => route('policies.create'), 'active' => request()->routeIs('policies.create') || request()->routeIs('policies.edit'), 'visible' => $user->canManagePolicies(), 'badge' => null],
+                ],
+                'people' => [
                     ['label' => 'Leave', 'route' => route('leave.index'), 'active' => request()->routeIs('leave.*'), 'visible' => true, 'badge' => null],
+                    ['label' => 'Staff Contracts', 'route' => route('staff-contracts.index'), 'active' => request()->routeIs('staff-contracts.*'), 'visible' => $user->canManageUsers(), 'badge' => null],
+                    ['label' => 'Accounts', 'route' => route('users.index'), 'active' => request()->routeIs('users.*'), 'visible' => $user->canAccessModule('users'), 'badge' => null],
+                    ['label' => 'Departments', 'route' => route('departments.index'), 'active' => request()->routeIs('departments.*'), 'visible' => $user->canAccessModule('admin'), 'badge' => null],
                 ],
                 'suppliers' => [
                     ['label' => 'Equipment', 'route' => route('hardware.index'), 'active' => request()->routeIs('hardware.*'), 'visible' => $user->canViewSuppliers(), 'badge' => null],
