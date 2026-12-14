@@ -83,6 +83,7 @@
             ['Add tender important dates', ['✓'], ['✓'], ['×'], ['×']],
             ['Update tender status', ['✓'], ['✓'], ['×'], ['×']],
             ['Record a tender submission', ['✓'], ['✓'], ['×'], ['✓', 'Scoped']],
+            ['Provide a report on an assigned tender', ['✓'], ['✓'], ['×'], ['✓', 'Assigned only']],
         ],
         'Human resources' => [
             ['Apply for leave or view own requests', ['✓'], ['✓'], ['✓'], ['✓']],
