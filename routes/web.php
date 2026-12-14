@@ -83,6 +83,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
     Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
 
+    Route::get('user-profile', [UserProfileController::class, 'mine'])->name('user-profile.index');
     Route::get('profile/information', [UserProfileController::class, 'own'])->name('profile.information');
     Route::put('profile/information', [UserProfileController::class, 'updateOwn'])->name('profile.information.update');
     Route::get('user-information', [UserProfileController::class, 'index'])->name('user-information.index');

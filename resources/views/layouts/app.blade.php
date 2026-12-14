@@ -52,6 +52,8 @@
                 $activeModule = 'reports';
             } elseif (request()->routeIs('tickets.*')) {
                 $activeModule = 'tickets';
+            } elseif (request()->routeIs('user-profile.*')) {
+                $activeModule = 'user-profile';
             } elseif (request()->routeIs('profile.*') || request()->routeIs('user-information.*')) {
                 $activeModule = 'profile';
             } elseif (request()->routeIs('users.*') || request()->routeIs('departments.*') || request()->routeIs('settings.*') || request()->routeIs('team.*')
@@ -149,10 +151,15 @@
                     'route' => route('tickets.index'), 'visible' => true, 'icon' => 'documents', 'badge' => null,
                 ],
                 [
+                    'key' => 'user-profile', 'section' => 'Departmental Users',
+                    'label' => 'User Profile', 'meta' => 'Your details, read only',
+                    'route' => route('user-profile.index'), 'visible' => true, 'icon' => 'admin', 'badge' => null,
+                ],
+                [
                     'key' => 'profile', 'section' => 'Departmental Users',
                     'label' => 'My Information', 'meta' => 'Personal, contact and banking details',
                     'route' => route('profile.information'),
-                    'visible' => $user->hasRole(\App\Models\User::ROLE_DIRECTOR, \App\Models\User::ROLE_MANAGING_DIRECTOR, \App\Models\User::ROLE_HR, \App\Models\User::ROLE_OFFICE_ADMIN, \App\Models\User::ROLE_RECEPTION, \App\Models\User::ROLE_BUSINESS_ADMIN),
+                    'visible' => $user->hasRole(\App\Models\User::ROLE_DIRECTOR, \App\Models\User::ROLE_MANAGING_DIRECTOR, \App\Models\User::ROLE_HR, \App\Models\User::ROLE_OFFICE_ADMIN),
                     'icon' => 'admin', 'badge' => null,
                 ],
                 [
@@ -214,6 +221,10 @@
                 'projects' => [
                     ['label' => 'Project Register', 'route' => route('projects.index'), 'active' => request()->routeIs('projects.index') || request()->routeIs('projects.show'), 'visible' => true, 'badge' => null],
                     ['label' => 'Add Project', 'route' => route('projects.create'), 'active' => request()->routeIs('projects.create') || request()->routeIs('projects.edit'), 'visible' => true, 'badge' => null],
+                ],
+                'user-profile' => [
+                    ['label' => 'My Profile', 'route' => route('user-profile.index'), 'active' => request()->routeIs('user-profile.*'), 'visible' => true, 'badge' => null],
+                    ['label' => 'Change Password', 'route' => route('profile.password'), 'active' => request()->routeIs('profile.password*'), 'visible' => true, 'badge' => null],
                 ],
                 'policies' => [
                     ['label' => 'Policy Library', 'route' => route('policies.index'), 'active' => request()->routeIs('policies.index') || request()->routeIs('policies.show'), 'visible' => true, 'badge' => null],

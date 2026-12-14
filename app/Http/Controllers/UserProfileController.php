@@ -31,6 +31,21 @@ class UserProfileController extends Controller
         );
     }
 
+    /**
+     * User Profile: a read-only view of the signed-in user's own record. Every
+     * member of staff may see their own information; only Human Resources edits it.
+     */
+    public function mine(Request $request): View
+    {
+        $user = $request->user();
+
+        return view('profile.mine', [
+            'subject' => $user,
+            'profile' => $user->profileOrCreate(),
+            'department' => $user->department,
+        ]);
+    }
+
     public function own(Request $request): View
     {
         $this->guardPeopleRecord($request);
