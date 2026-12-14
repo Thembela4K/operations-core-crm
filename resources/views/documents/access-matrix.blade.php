@@ -41,9 +41,9 @@
     // Cells: [mark, note, sub-field tag]
     $sections = [
         'People, plans and support' => [
-            ['Create a staff account', ['✓', '', 'HR'], ['×'], ['✓', '', 'HR'], ['×']],
+            ['Create a staff account', ['✓'], ['×'], ['✓', '', 'HR'], ['×']],
             ['Edit staff account details', ['×'], ['×'], ['✓', '', 'HR'], ['×']],
-            ['Deactivate a staff account', ['✓', '', 'HR'], ['×'], ['✓', '', 'HR'], ['×']],
+            ['Deactivate a staff account', ['✓'], ['×'], ['✓', '', 'HR'], ['×']],
             ['View anyone\'s week plan', ['✓'], ['✓'], ['✓'], ['✓']],
             ['Create or update own week plan', ['✓'], ['✓'], ['✓'], ['✓']],
             ['Submit own weekly report', ['✓'], ['✓'], ['✓'], ['✓']],
@@ -68,12 +68,12 @@
             ['Attach documents to a project', ['✓'], ['✓'], ['×'], ['✓', 'Own or assigned']],
         ],
         'Operations and sales' => [
-            ['Create a job card', ['✓'], ['✓'], ['×'], ['✓', 'Own or assigned']],
+            ['Create a job card', ['✓'], ['✓'], ['✓', '', 'FD'], ['✓', 'Own or assigned']],
             ['Move a job card through progress to completion', ['✓'], ['✓'], ['×'], ['✓', 'Own or assigned']],
             ['Create a sales quotation', ['×'], ['✓'], ['×'], ['✓', 'Scoped']],
             ['Submit a sales quotation', ['×'], ['✓'], ['×'], ['✓', 'Scoped']],
             ['Approve a sales quotation', ['✓'], ['×'], ['×'], ['×']],
-            ['Convert an accepted quotation to an invoice', ['✓'], ['✓'], ['✓', '', 'FIN'], ['×']],
+            ['Convert an accepted quotation to an invoice', ['✓'], ['×'], ['✓', '', 'FIN'], ['×']],
             ['Record work in the week plan', ['✓'], ['✓'], ['✓'], ['✓']],
         ],
         'Tenders' => [
@@ -95,11 +95,11 @@
         'Finance' => [
             ['Create an invoice', ['✓'], ['✓'], ['✓', '', 'FIN'], ['✓', 'IT only']],
             ['Issue an invoice', ['✓'], ['✓'], ['✓', '', 'FIN'], ['×']],
-            ['Record an invoice payment', ['✓'], ['✓'], ['✓', '', 'FIN'], ['×']],
-            ['Create and manage delivery notes', ['✓'], ['✓'], ['✓', '', 'FD'], ['×']],
-            ['Record or maintain expenses', ['✓'], ['✓'], ['✓', '', 'FIN'], ['×']],
+            ['Record an invoice payment', ['✓'], ['×'], ['✓', '', 'FIN'], ['×']],
+            ['Create and manage delivery notes', ['✓'], ['×'], ['✓', '', 'FD'], ['×']],
+            ['Record or maintain expenses', ['✓'], ['×'], ['✓', '', 'FIN'], ['×']],
             ['Raise a requisition', ['✓'], ['✓'], ['✓'], ['✓', 'Scoped']],
-            ['Administer requisition paperwork', ['✓'], ['✓'], ['✓', '', 'FIN'], ['×']],
+            ['Administer requisition paperwork', ['✓'], ['×'], ['✓', '', 'FIN'], ['×']],
             ['Approve requisitions and expenditure', ['✓'], ['×'], ['×'], ['×']],
             ['Confirm release of requisition funds', ['✓'], ['×'], ['×'], ['×']],
             ['Maintain debtor and creditor records', ['✓'], ['×'], ['×'], ['×']],
@@ -117,7 +117,7 @@
         ],
         'Management tools' => [
             ['View the audit log', ['✓'], ['×'], ['×'], ['×']],
-            ['View the access matrix', ['✓'], ['✓'], ['×'], ['×']],
+            ['View the access matrix', ['✓'], ['×'], ['×'], ['×']],
         ],
     ];
 
