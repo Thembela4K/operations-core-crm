@@ -13,15 +13,13 @@
         .masthead { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0b2a3d; padding-bottom: 4px; }
         .masthead h1 { margin: 0; font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: #0b2a3d; }
         .masthead p { margin: 2px 0 0; font-size: 8px; letter-spacing: .16em; text-transform: uppercase; color: #6b7280; }
-        .lede { margin: 5px 0 2px; font-size: 8.8px; color: #334155; line-height: 1.35; }
         table.matrix { width: 100%; border-collapse: collapse; margin-top: 4px; }
         table.matrix th, table.matrix td { border: 1px solid #cbd5e1; padding: 3px 4px; vertical-align: middle; }
         table.matrix thead th { background: #eef6fa; color: #0b2a3d; font-size: 7.6px; text-transform: uppercase; letter-spacing: .04em; text-align: center; }
-        table.matrix thead th.cap, table.matrix thead th.where { text-align: left; }
+        table.matrix thead th.cap { text-align: left; }
         table.matrix thead th small { display: block; margin-top: 2px; font-size: 6.6px; letter-spacing: .03em; color: #64748b; text-transform: none; }
-        table.matrix tbody th { text-align: left; font-weight: 400; font-size: 8.8px; width: 27%; }
-        table.matrix tbody td.where { text-align: left; font-size: 7.6px; color: #475569; width: 19%; }
-        table.matrix td { text-align: center; font-size: 11px; width: 13.5%; }
+        table.matrix tbody th { text-align: left; font-weight: 400; font-size: 9.2px; width: 38%; }
+        table.matrix td { text-align: center; font-size: 12px; width: 15.5%; }
         table.matrix tr.section th { background: #0b2a3d; color: #ffffff; font-size: 8px; text-transform: uppercase; letter-spacing: .1em; padding: 3px 4px; }
         .yes { color: #047857; font-weight: 700; font-size: 12px; line-height: 1; }
         .no { color: #b91c1c; font-size: 12px; line-height: 1; }
@@ -152,17 +150,10 @@
         </div>
     </div>
 
-    <p class="lede">
-        A <strong>task</strong> row is something a person does in the system — the column beside it names the screen where they do it,
-        so each row maps to a button or a form. A <strong>report</strong> row is something a person reads to judge performance;
-        those are collected together in the Reports block at the end.
-    </p>
-
     <table class="matrix">
         <thead>
             <tr>
                 <th class="cap">Task or report</th>
-                <th class="where">Where in the system</th>
                 @foreach($roles as [$role, $note])
                     <th>{{ $role }}<small>{{ $note }}</small></th>
                 @endforeach
@@ -170,11 +161,11 @@
         </thead>
         <tbody>
             @foreach($sections as $name => $rows)
-                <tr class="section"><th colspan="6">{{ $name }}</th></tr>
+                <tr class="section"><th colspan="5">{{ $name }}</th></tr>
                 @foreach($rows as $row)
                     <tr>
                         <th>{{ array_shift($row) }}</th>
-                        <td class="where">{{ array_shift($row) }}</td>
+                        @php array_shift($row); @endphp
                         @foreach($row as $mark)
                             {!! $cell($mark) !!}
                         @endforeach
