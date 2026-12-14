@@ -64,7 +64,7 @@
             */
             $moduleNav = [
                 [
-                    'key' => 'dashboard', 'section' => 'Management',
+                    'key' => 'dashboard', 'section' => null,
                     'label' => 'Dashboard',
                     'meta' => $user->canSeeCompanyDeadlines() ? 'Company overview'
                         : ($user->canAccessModule('finance') ? 'Billing and work' : 'Personal work'),
@@ -106,30 +106,31 @@
                     'icon' => 'operations', 'badge' => null,
                 ],
                 [
-                    'key' => 'finance', 'section' => 'HR & Finance',
+                    'key' => 'finance', 'section' => 'Business Administration',
                     'label' => $user->canAccessModule('finance') ? 'Finance' : 'Invoices',
                     'meta' => $user->canAccessModule('finance') ? 'Invoices, payments, expenses' : 'Create and view your invoices',
                     'route' => route('invoices.index'), 'visible' => $user->canAccessInvoices(),
                     'icon' => 'finance', 'badge' => null,
                 ],
                 [
-                    'key' => 'people', 'section' => 'HR & Finance',
-                    'label' => 'People', 'meta' => 'Accounts, contracts and leave',
+                    'key' => 'people', 'section' => 'Business Administration',
+                    'label' => $user->canManageUsers() ? 'Human Resources' : 'Leave',
+                    'meta' => $user->canManageUsers() ? 'Accounts, contracts and leave' : 'Leave, attendance and balances',
                     'route' => $user->canManageUsers() ? route('users.index') : route('leave.index'),
                     'visible' => true, 'icon' => 'admin', 'badge' => null,
                 ],
                 [
-                    'key' => 'policies', 'section' => 'HR & Finance',
+                    'key' => 'policies', 'section' => 'Business Administration',
                     'label' => 'Policies', 'meta' => 'Company policy library',
                     'route' => route('policies.index'), 'visible' => true, 'icon' => 'documents', 'badge' => null,
                 ],
                 [
-                    'key' => 'documents', 'section' => 'HR & Finance',
+                    'key' => 'documents', 'section' => 'Business Administration',
                     'label' => 'Documents', 'meta' => 'Company document registry',
                     'route' => route('documents.index'), 'visible' => true, 'icon' => 'documents', 'badge' => null,
                 ],
                 [
-                    'key' => 'admin', 'section' => 'HR & Finance',
+                    'key' => 'admin', 'section' => 'Business Administration',
                     'label' => 'Admin', 'meta' => 'Departments and controls',
                     'route' => route('users.index'),
                     'visible' => $user->canAccessModule('admin') || $user->canAccessModule('users'),
@@ -164,7 +165,7 @@
             $sectionColours = [
                 'Management' => '#0b2a3d',
                 'Business Development' => '#0f766e',
-                'HR & Finance' => '#b45309',
+                'Business Administration' => '#b45309',
                 'Departmental Users' => '#4338ca',
             ];
 
@@ -335,15 +336,20 @@
                 <div class="sidebar-section-label">Modules</div>
 
                 <nav class="module-nav" aria-label="Primary modules">
-                    @foreach($moduleNav as $moduleItem)
-                        @if($moduleItem['visible'])
-                            @if($loop->first || ($moduleNav[$loop->index - 1]['section'] ?? null) !== $moduleItem['section'])
-                                <p class="module-section-label" style="--section-colour: {{ $sectionColours[$moduleItem['section']] ?? '#64748b' }}">
-                                    {{ $moduleItem['section'] }}
-                                </p>
-                            @endif
+                    @php
+                        $railItems = collect($moduleNav)->filter(fn ($item) => $item['visible'])->values();
+                        // Only draw a section heading when the signed-in user can
+                        // actually see something inside that section.
+                        $sectionIsVisible = fn ($section) => $railItems->contains(fn ($item) => ($item['section'] ?? null) === $section);
+                    @endphp
+                    @foreach($railItems as $moduleItem)
+                        @if(($moduleItem['section'] ?? null) !== null && ($loop->first || ($railItems[$loop->index - 1]['section'] ?? null) !== $moduleItem['section']) && $sectionIsVisible($moduleItem['section']))
+                            <p class="module-section-label" style="--section-colour: {{ $sectionColours[$moduleItem['section']] ?? '#64748b' }}">
+                                {{ $moduleItem['section'] }}
+                            </p>
+                        @endif
                             <a class="module-nav-link {{ $activeModule === $moduleItem['key'] ? 'module-nav-link-active' : '' }}" href="{{ $moduleItem['route'] }}" title="{{ $moduleItem['label'] }}"
-                               style="--section-colour: {{ $sectionColours[$moduleItem['section']] ?? '#64748b' }}">
+                               style="--section-colour: {{ $sectionColours[$moduleItem['section'] ?? ''] ?? '#64748b' }}">
                                 <span class="module-icon">
                                     <svg viewBox="0 0 24 24" aria-hidden="true">
                                         @if($moduleItem['icon'] === 'dashboard')
@@ -373,7 +379,6 @@
                                     <span class="nav-badge" aria-label="{{ $moduleItem['badge'] }} unread operations">{{ $moduleItem['badge'] }}</span>
                                 @endif
                             </a>
-                        @endif
                     @endforeach
                 </nav>
 
