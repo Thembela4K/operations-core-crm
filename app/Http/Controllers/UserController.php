@@ -30,7 +30,7 @@ class UserController extends Controller
     {
         $actor = $request->user();
 
-        abort_unless($actor->canCreateTeamMembers(), 403);
+        abort_unless($actor->canCreateAccounts(), 403);
 
         // Officers and heads only ever add juniors to their own department.
         $restricted = ! $actor->canManageUsers();
@@ -55,7 +55,7 @@ class UserController extends Controller
     {
         $actor = $request->user();
 
-        abort_unless($actor->canCreateTeamMembers(), 403);
+        abort_unless($actor->canCreateAccounts(), 403);
 
         $data = $this->validatedForInvite($request);
         $this->guardAssignableRole($request, (string) $data['role']);

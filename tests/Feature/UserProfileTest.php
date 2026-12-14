@@ -16,15 +16,18 @@ class UserProfileTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_an_employee_can_open_and_save_their_own_information(): void
+    public function test_an_employee_no_longer_maintains_their_own_information(): void
     {
         $user = $this->user('Employee', 'employee@example.com', User::ROLE_DEPARTMENT_USER);
+        $hr = $this->user('HR', 'hr.profile@example.com', User::ROLE_HR);
 
-        $this->actingAs($user)->get(route('profile.information'))
-            ->assertOk()
-            ->assertSee('My Information');
+        // People records belong to Human Resources now.
+        $this->actingAs($user)->get(route('profile.information'))->assertForbidden();
 
-        $this->actingAs($user)->put(route('profile.information.update'), [
+        // HR opens and saves the record.
+        $this->actingAs($hr)->get(route('profile.information'))->assertOk();
+
+        $this->actingAs($hr)->put(route('profile.information.update'), [
             'phone' => '(+268) 7600 0000',
             'personal_email' => 'employee.personal@example.com',
             'city' => 'Mbabane',
@@ -34,7 +37,7 @@ class UserProfileTest extends TestCase
             'bank_account_type' => 'Savings',
         ])->assertRedirect();
 
-        $profile = $user->fresh()->profile;
+        $profile = $hr->fresh()->profile;
 
         $this->assertSame('(+268) 7600 0000', $profile->phone);
         $this->assertSame('Mbabane', $profile->city);
@@ -100,7 +103,7 @@ class UserProfileTest extends TestCase
 
     public function test_personal_email_must_be_valid(): void
     {
-        $user = $this->user('Employee', 'employee5@example.com', User::ROLE_DEPARTMENT_USER);
+        $user = $this->user('HR', 'hr5@example.com', User::ROLE_HR);
 
         $this->actingAs($user)
             ->put(route('profile.information.update'), ['personal_email' => 'not-an-email'])

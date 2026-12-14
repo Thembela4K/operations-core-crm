@@ -151,13 +151,16 @@
                 [
                     'key' => 'profile', 'section' => 'Departmental Users',
                     'label' => 'My Information', 'meta' => 'Personal, contact and banking details',
-                    'route' => route('profile.information'), 'visible' => true, 'icon' => 'admin', 'badge' => null,
+                    'route' => route('profile.information'),
+                    'visible' => $user->hasRole(\App\Models\User::ROLE_DIRECTOR, \App\Models\User::ROLE_MANAGING_DIRECTOR, \App\Models\User::ROLE_HR, \App\Models\User::ROLE_OFFICE_ADMIN, \App\Models\User::ROLE_RECEPTION, \App\Models\User::ROLE_BUSINESS_ADMIN),
+                    'icon' => 'admin', 'badge' => null,
                 ],
                 [
                     'key' => 'team', 'section' => 'Departmental Users',
                     'label' => 'My Team', 'meta' => 'Add trainees and interns',
                     'route' => route('team.create'),
-                    'visible' => $user->canCreateTeamMembers() && ! $user->canAccessModule('users'),
+                    // Adding staff is Human Resources' work now.
+                    'visible' => $user->canCreateAccounts() && ! $user->canAccessModule('users'),
                     'icon' => 'admin', 'badge' => null,
                 ],
             ];
@@ -239,10 +242,10 @@
                     ['label' => 'Management Controls', 'route' => route('reports.management'), 'active' => request()->routeIs('reports.management'), 'visible' => $user->canManagePayroll() && $user->canManageLedger(), 'badge' => null],
                 ],
                 'team' => [
-                    ['label' => 'Add Team Member', 'route' => route('team.create'), 'active' => request()->routeIs('team.*'), 'visible' => true, 'badge' => null],
+                    ['label' => 'Add Team Member', 'route' => route('team.create'), 'active' => request()->routeIs('team.*'), 'visible' => $user->canCreateAccounts(), 'badge' => null],
                 ],
                 'profile' => [
-                    ['label' => 'My Information', 'route' => route('profile.information'), 'active' => request()->routeIs('profile.information*'), 'visible' => true, 'badge' => null],
+                    ['label' => 'My Information', 'route' => route('profile.information'), 'active' => request()->routeIs('profile.information*'), 'visible' => ! $user->hasRole(\App\Models\User::ROLE_DEPARTMENT_USER), 'badge' => null],
                     ['label' => 'Password', 'route' => route('profile.password'), 'active' => request()->routeIs('profile.password*'), 'visible' => true, 'badge' => null],
                     ['label' => 'Staff Information', 'route' => route('user-information.index'), 'active' => request()->routeIs('user-information.*'), 'visible' => $user->canViewAllUserProfiles(), 'badge' => null],
                 ],

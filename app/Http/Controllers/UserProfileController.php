@@ -21,8 +21,19 @@ use Illuminate\View\View;
  */
 class UserProfileController extends Controller
 {
+    /** Human Resources and Management keep people records; staff may not edit their own. */
+    private function guardPeopleRecord(Request $request): void
+    {
+        abort_unless(
+            $request->user()->hasRole(\App\Models\User::ROLE_HR, \App\Models\User::ROLE_OFFICE_ADMIN, \App\Models\User::ROLE_DIRECTOR, \App\Models\User::ROLE_MANAGING_DIRECTOR),
+            403,
+            'People records are maintained by Human Resources.',
+        );
+    }
+
     public function own(Request $request): View
     {
+        $this->guardPeopleRecord($request);
         $user = $request->user();
 
         return view('profile.information', [
@@ -35,6 +46,7 @@ class UserProfileController extends Controller
 
     public function updateOwn(Request $request, AuditLogService $audit): RedirectResponse
     {
+        $this->guardPeopleRecord($request);
         $user = $request->user();
         $profile = $user->profileOrCreate();
 
