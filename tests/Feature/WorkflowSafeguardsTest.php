@@ -49,7 +49,10 @@ class WorkflowSafeguardsTest extends TestCase
         $this->actingAs($staff)->post(route('year-plans.store'), [
             'year' => 2026, 'category' => YearPlan::CATEGORIES[0], 'title' => 'Staff contribution', 'status' => 'Planned',
         ])->assertSessionHasNoErrors();
-        $this->actingAs($staff)->get(route('year-plans.index', ['year' => 2026]))->assertForbidden();
+        $this->actingAs($staff)->get(route('year-plans.index', ['year' => 2026]))
+            ->assertOk()
+            ->assertSee('Staff contribution')
+            ->assertDontSee('Planning test');
 
         $this->actingAs($manager)->get(route('year-plans.index', ['year' => 2026]))
             ->assertOk()->assertSee('Planning test')->assertSee('Staff contribution');

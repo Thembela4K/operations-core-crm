@@ -16,15 +16,18 @@ class YearPlanController extends Controller
 {
     public function index(Request $request): View
     {
-        abort_unless($request->user()->seesYearPlans(), 403);
-
+        $user = $request->user();
         $year = (int) ($request->input('year') ?: now()->year);
 
+        // Everyone may contribute, but only Management reads the whole plan:
+        // a staff member sees the items they added themselves.
         return view('year-plans.index', [
             'year' => $year,
-            'canEdit' => $this->canEdit($request->user()),
+            'canEdit' => $this->canEdit($user),
+            'canViewAll' => $user->seesYearPlans(),
             'plans' => YearPlan::query()
                 ->where('year', $year)
+                ->when(! $user->seesYearPlans(), fn ($query) => $query->where('created_by', $user->id))
                 ->orderBy('category')
                 ->orderBy('target_date')
                 ->get(),

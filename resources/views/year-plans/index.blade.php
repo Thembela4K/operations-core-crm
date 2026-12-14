@@ -4,7 +4,7 @@
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1 class="page-title">Year Plan {{ $year }}</h1>
-            <p class="page-subtitle">Yearly objectives, subscriptions, tenders and licences.</p>
+            <p class="page-subtitle">{{ $canViewAll ? 'Yearly objectives, subscriptions, tenders and licences.' : 'Your contributions to the year plan. Management reads the whole plan.' }}</p>
         </div>
         <form method="GET" class="flex items-end gap-2">
             <label><span class="label">Year</span><input class="input w-32" type="number" name="year" value="{{ $year }}"></label>
