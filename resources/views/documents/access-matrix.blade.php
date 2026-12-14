@@ -33,7 +33,7 @@
         ['Management', 'Director and Managing Director'],
         ['Business Development', 'Projects and operations'],
         ['Business Administration', 'Office Administrator — Human Resources, Finance, Front Desk'],
-        ['Departmental Users', 'IT, MIS, GIS and other teams'],
+        ['Departmental Users', 'IT, MIS and GIS'],
     ];
 
     // [task, where, management, business development, business administration, departmental users]
