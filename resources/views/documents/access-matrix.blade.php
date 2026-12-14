@@ -73,7 +73,7 @@
             ['Create a sales quotation', ['×'], ['✓'], ['×'], ['✓', 'Scoped']],
             ['Submit a sales quotation', ['×'], ['✓'], ['×'], ['✓', 'Scoped']],
             ['Approve a sales quotation', ['✓'], ['×'], ['×'], ['×']],
-            ['Convert an accepted quotation to an invoice', ['✓'], ['×'], ['✓', '', 'FIN'], ['×']],
+            ['Convert an accepted quotation to an invoice', ['✓'], ['✓'], ['✓', '', 'FIN'], ['×']],
             ['Record work in the week plan', ['✓'], ['✓'], ['✓'], ['✓']],
         ],
         'Tenders' => [
@@ -106,6 +106,8 @@
             ['Forward the monthly debtors and creditors pack', ['✓'], ['×'], ['×'], ['×']],
             ['Prepare payroll', ['✓'], ['×'], ['×'], ['×']],
             ['Approve submitted payroll', ['✓'], ['×'], ['×'], ['×']],
+            ['Record a receipt against an issued invoice', ['✓'], ['×'], ['✓', '', 'FIN'], ['×']],
+            ['View or download an invoice receipt', ['✓'], ['✓'], ['✓', '', 'FIN'], ['×']],
             ['View the finance dashboard and reports', ['✓'], ['✓', 'Scoped'], ['✓', '', 'FIN'], ['×']],
         ],
         'Clients, suppliers and documents' => [
