@@ -179,7 +179,8 @@
                 'finance' => [
                     ['label' => 'Invoices', 'route' => route('invoices.index'), 'active' => request()->routeIs('invoices.*'), 'visible' => $user->canAccessModule('finance_docs'), 'badge' => null],
                     ['label' => 'Expenses', 'route' => route('expenses.index'), 'active' => request()->routeIs('expenses.*'), 'visible' => $user->canAccessModule('finance'), 'badge' => null],
-                    ['label' => 'Delivery Notes', 'route' => route('delivery-notes.index'), 'active' => request()->routeIs('delivery-notes.*'), 'visible' => $user->canAccessModule('finance_docs'), 'badge' => null],
+                    ['label' => 'Receipts', 'route' => route('receipts.index'), 'active' => request()->routeIs('receipts.*'), 'visible' => $user->canAccessModule('finance_docs'), 'badge' => null],
+                    ['label' => 'Delivery Notes', 'route' => route('delivery-notes.index'), 'active' => request()->routeIs('delivery-notes.*'), 'visible' => $user->canAccessModule('finance'), 'badge' => null],
                     ['label' => 'Debtors & Creditors', 'route' => route('ledger.index'), 'active' => request()->routeIs('ledger.*'), 'visible' => $user->canAccessModule('finance'), 'badge' => null],
                     ['label' => 'Item Catalog', 'route' => route('catalog-items.index'), 'active' => request()->routeIs('catalog-items.*'), 'visible' => $user->canManageFinance(), 'badge' => null],
                     ['label' => 'Payslips', 'route' => route('payslips.index'), 'active' => request()->routeIs('payslips.*'), 'visible' => true, 'badge' => null],

@@ -277,18 +277,20 @@ Route::middleware('auth')->group(function (): void {
     */
     Route::middleware('module:finance_docs')->group(function (): void {
         Route::post('invoices/customers', [InvoiceController::class, 'storeCustomer'])->name('invoices.customers.store');
+        Route::get('receipts', [\App\Http\Controllers\ReceiptController::class, 'index'])->name('receipts.index');
         Route::resource('invoices', InvoiceController::class)->except(['destroy']);
         Route::get('invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
         Route::get('invoices/{invoice}/pdf', [OfficialDocumentController::class, 'invoice'])->name('invoices.pdf');
 
+    });
+
+    Route::middleware('module:finance')->group(function (): void {
         Route::resource('delivery-notes', DeliveryNoteController::class);
         Route::post('delivery-notes/{delivery_note}/issue', [DeliveryNoteController::class, 'issue'])->name('delivery-notes.issue');
         Route::post('delivery-notes/{delivery_note}/delivered', [DeliveryNoteController::class, 'markDelivered'])->name('delivery-notes.delivered');
         Route::post('delivery-notes/{delivery_note}/cancel', [DeliveryNoteController::class, 'cancel'])->name('delivery-notes.cancel');
         Route::get('delivery-notes/{delivery_note}/print', [DeliveryNoteController::class, 'print'])->name('delivery-notes.print');
-    });
 
-    Route::middleware('module:finance')->group(function (): void {
         Route::resource('invoices', InvoiceController::class)->only('destroy');
         Route::resource('catalog-items', \App\Http\Controllers\CatalogItemController::class)->except(['show']);
 

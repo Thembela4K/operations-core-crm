@@ -17,7 +17,7 @@ class AccessMatrixController extends Controller
         // Management, the BDM and HR own this document; everyone else reads
         // their own capabilities in the portal.
         abort_unless(
-            $user->isManagingDirector() || $user->hasRole(\App\Models\User::ROLE_DIRECTOR, \App\Models\User::ROLE_BUSINESS_ADMIN),
+            $user->isManagingDirector() || $user->hasRole(\App\Models\User::ROLE_DIRECTOR),
             403,
         );
 

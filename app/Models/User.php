@@ -37,6 +37,9 @@ class User extends Authenticatable
     /** Human Resources: owns accounts, contracts, leave records and policies. */
     public const ROLE_HR = 'hr';
 
+    /** Business Administration: one office administrator covering HR, Finance and Front Desk. */
+    public const ROLE_OFFICE_ADMIN = 'office_admin';
+
     /**
      * Seniority inside a department. The role stays department_user; the level
      * says whether someone is a trainee, an intern, an officer or a head.
@@ -65,6 +68,7 @@ class User extends Authenticatable
     public const ROLES = [
         self::ROLE_BUSINESS_ADMIN => 'Business Development',
         self::ROLE_HR => 'Human Resources',
+        self::ROLE_OFFICE_ADMIN => 'Office Administrator',
         self::ROLE_DIRECTOR => 'Director',
         self::ROLE_MANAGING_DIRECTOR => 'Managing Director',
         self::ROLE_RECEPTION => 'Front Desk Admin',
@@ -87,28 +91,32 @@ class User extends Authenticatable
             self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_RECEPTION,
             self::ROLE_DEPARTMENT_USER,
-        ],
+                    self::ROLE_OFFICE_ADMIN,
+],
         'operations' => [
             self::ROLE_BUSINESS_ADMIN,
             self::ROLE_DIRECTOR,
             self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_RECEPTION,
             self::ROLE_DEPARTMENT_USER,
-        ],
+                    self::ROLE_OFFICE_ADMIN,
+],
         'documents' => [
             self::ROLE_BUSINESS_ADMIN,
             self::ROLE_DIRECTOR,
             self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_RECEPTION,
             self::ROLE_DEPARTMENT_USER,
-        ],
+                    self::ROLE_OFFICE_ADMIN,
+],
         'suppliers' => [
             self::ROLE_BUSINESS_ADMIN,
             self::ROLE_DIRECTOR,
             self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_RECEPTION,
             self::ROLE_DEPARTMENT_USER,
-        ],
+                    self::ROLE_OFFICE_ADMIN,
+],
         // Finance documents only: invoices and delivery notes.
         'finance_docs' => [
             self::ROLE_BUSINESS_ADMIN,
@@ -118,12 +126,14 @@ class User extends Authenticatable
             // Department users reach the controllers, which restrict invoices to
             // the people who may create them (IT) and to their own department.
             self::ROLE_DEPARTMENT_USER,
-        ],
+                    self::ROLE_OFFICE_ADMIN,
+],
         'finance' => [
             self::ROLE_DIRECTOR,
             self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_RECEPTION,
-        ],
+                    self::ROLE_OFFICE_ADMIN,
+],
         'approvals' => [
             self::ROLE_DIRECTOR,
             self::ROLE_MANAGING_DIRECTOR,
@@ -133,21 +143,25 @@ class User extends Authenticatable
             self::ROLE_DIRECTOR,
             self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_RECEPTION,
-        ],
+                    self::ROLE_OFFICE_ADMIN,
+],
         // Accounts belong to Human Resources; Management keeps oversight.
         'users' => [
             self::ROLE_HR,
+            self::ROLE_OFFICE_ADMIN,
             self::ROLE_DIRECTOR,
             self::ROLE_MANAGING_DIRECTOR,
         ],
         'admin' => [
             self::ROLE_HR,
+            self::ROLE_OFFICE_ADMIN,
             self::ROLE_DIRECTOR,
             self::ROLE_MANAGING_DIRECTOR,
         ],
         // The policy library is read by everyone and maintained by HR.
         'policies' => [
             self::ROLE_HR,
+            self::ROLE_OFFICE_ADMIN,
             self::ROLE_DIRECTOR,
             self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_BUSINESS_ADMIN,
@@ -290,6 +304,8 @@ class User extends Authenticatable
             self::ROLE_DIRECTOR,
             self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_RECEPTION,
+            self::ROLE_OFFICE_ADMIN,
+            self::ROLE_HR,
         );
     }
 
@@ -322,7 +338,7 @@ class User extends Authenticatable
 
     public function canManageClients(): bool
     {
-        return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR, self::ROLE_RECEPTION);
+        return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR, self::ROLE_RECEPTION, self::ROLE_OFFICE_ADMIN);
     }
 
 
@@ -332,13 +348,14 @@ class User extends Authenticatable
      */
     public function canManageExpenses(): bool
     {
-        return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR, self::ROLE_RECEPTION);
+        // Business Administration keeps the books; Business Development does not.
+        return $this->hasRole(self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR, self::ROLE_RECEPTION, self::ROLE_OFFICE_ADMIN);
     }
 
     public function canCreateInvoices(): bool
     {
         return $this->is_active && ! $this->isReadOnly()
-            && ($this->hasRole(self::ROLE_DIRECTOR, self::ROLE_RECEPTION, self::ROLE_BUSINESS_ADMIN)
+            && ($this->hasRole(self::ROLE_DIRECTOR, self::ROLE_RECEPTION, self::ROLE_OFFICE_ADMIN, self::ROLE_BUSINESS_ADMIN)
                 || $this->isItOfficer());
     }
 
@@ -353,23 +370,37 @@ class User extends Authenticatable
      */
     public function canManageFinanceDocuments(): bool
     {
+        // Invoices: Business Development may raise and issue them.
         return $this->hasRole(
             self::ROLE_BUSINESS_ADMIN,
             self::ROLE_DIRECTOR,
+            self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_RECEPTION,
+            self::ROLE_OFFICE_ADMIN,
+        );
+    }
+
+    /** Delivery notes are Business Administration's paperwork, not Business Development's. */
+    public function canManageDeliveryNotes(): bool
+    {
+        return $this->hasRole(
+            self::ROLE_DIRECTOR,
+            self::ROLE_MANAGING_DIRECTOR,
+            self::ROLE_RECEPTION,
+            self::ROLE_OFFICE_ADMIN,
         );
     }
 
     public function canManageFinance(): bool
     {
-        // Finance belongs to the front desk and the directors; the business
-        // admin runs operations, not the books.
-        return $this->hasRole(self::ROLE_RECEPTION);
+        // Finance belongs to Business Administration; Business Development runs
+        // operations and does not touch the books.
+        return $this->hasRole(self::ROLE_RECEPTION, self::ROLE_OFFICE_ADMIN);
     }
 
     public function canDraftFinance(): bool
     {
-        return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_RECEPTION, self::ROLE_DEPARTMENT_USER);
+        return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_RECEPTION, self::ROLE_OFFICE_ADMIN, self::ROLE_DEPARTMENT_USER);
     }
 
     /**
@@ -413,10 +444,12 @@ class User extends Authenticatable
      */
     public function canAdministerRequisitions(): bool
     {
+        // Requisition paperwork is Business Administration and Management work.
         return $this->hasRole(
             self::ROLE_DIRECTOR,
+            self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_RECEPTION,
-            self::ROLE_BUSINESS_ADMIN,
+            self::ROLE_OFFICE_ADMIN,
         );
     }
 
@@ -465,7 +498,7 @@ class User extends Authenticatable
      */
     public function canManageUsers(): bool
     {
-        return $this->hasRole(self::ROLE_HR, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
+        return $this->hasRole(self::ROLE_HR, self::ROLE_OFFICE_ADMIN, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
     }
 
     /** The audit trail is Management's to read. */
@@ -496,13 +529,13 @@ class User extends Authenticatable
     public function canCreateAccounts(): bool
     {
         return $this->is_active && ! $this->isReadOnly()
-            && $this->hasRole(self::ROLE_HR, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
+            && $this->hasRole(self::ROLE_HR, self::ROLE_OFFICE_ADMIN, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
     }
 
     /** Editing someone else's account details: Human Resources only. */
     public function canEditAccounts(): bool
     {
-        return $this->is_active && ! $this->isReadOnly() && $this->isHr();
+        return $this->is_active && ! $this->isReadOnly() && $this->hasRole(self::ROLE_HR, self::ROLE_OFFICE_ADMIN);
     }
 
     /**
@@ -512,7 +545,7 @@ class User extends Authenticatable
     public function canManagePolicies(): bool
     {
         return $this->is_active
-            && $this->hasRole(self::ROLE_HR, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
+            && $this->hasRole(self::ROLE_HR, self::ROLE_OFFICE_ADMIN, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
     }
 
     /**
@@ -550,7 +583,7 @@ class User extends Authenticatable
 
     public function canDeleteUsers(): bool
     {
-        return $this->hasRole(self::ROLE_HR, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
+        return $this->hasRole(self::ROLE_HR, self::ROLE_OFFICE_ADMIN, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
     }
 
     /**
@@ -583,7 +616,7 @@ class User extends Authenticatable
     public function canViewSuppliers(): bool
     {
         return $this->isBusinessAdmin() || $this->isItOfficer()
-            || $this->hasRole(self::ROLE_RECEPTION, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
+            || $this->hasRole(self::ROLE_RECEPTION, self::ROLE_OFFICE_ADMIN, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
     }
 
     /**
@@ -737,8 +770,8 @@ class User extends Authenticatable
 
     public function canApproveLeave(): bool
     {
-        // Approving leave is a director decision; the business admin does not approve.
-        return $this->role === self::ROLE_DIRECTOR;
+        // Leave is approved by Management and by Human Resources in Business Administration.
+        return $this->hasRole(self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR, self::ROLE_HR, self::ROLE_OFFICE_ADMIN);
     }
 
     /**
@@ -747,12 +780,12 @@ class User extends Authenticatable
      */
     public function canManageHolidays(): bool
     {
-        return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR);
+        return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR, self::ROLE_HR, self::ROLE_OFFICE_ADMIN);
     }
 
     public function canViewAllLeave(): bool
     {
-        return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR, self::ROLE_RECEPTION);
+        return $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR, self::ROLE_RECEPTION, self::ROLE_OFFICE_ADMIN, self::ROLE_HR);
     }
 
     /**

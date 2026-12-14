@@ -28,7 +28,7 @@ class AccessControlTest extends TestCase
             '/clients' => 200,
             '/sales-quotations' => 200,
             '/job-cards' => 200,
-            '/delivery-notes' => 200,
+            '/delivery-notes' => 403,
             '/requisitions' => 200,
             '/tender-proposals' => 200,
             '/quotations' => 200,
