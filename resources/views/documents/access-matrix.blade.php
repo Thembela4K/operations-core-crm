@@ -15,16 +15,16 @@
         .masthead p { margin: 2px 0 0; font-size: 8.6px; letter-spacing: .16em; text-transform: uppercase; color: #6b7280; }
         table.matrix { width: 100%; border-collapse: collapse; margin-top: 6px; }
         table.matrix th, table.matrix td { border: 1px solid #cbd5e1; padding: 3.4px 5px; vertical-align: middle; }
-        table.matrix th.cap, table.matrix tbody th { width: 34%; }
+        table.matrix th.cap, table.matrix tbody th { width: 32%; }
         table.matrix thead th { background: #eef6fa; color: #0b2a3d; font-size: 8.4px; text-transform: uppercase; letter-spacing: .05em; text-align: center; }
         table.matrix thead th.cap { text-align: left; }
         table.matrix thead th small { display: block; margin-top: 2px; font-size: 7px; letter-spacing: .04em; color: #64748b; text-transform: none; }
         table.matrix tbody th { text-align: left; font-weight: 400; font-size: 9.4px; }
-        table.matrix td { text-align: center; font-size: 12px; }
+        table.matrix td { text-align: center; font-size: 12px; width: 16%; }
         table.matrix tr.section th { background: #0b2a3d; color: #ffffff; font-size: 8.6px; text-transform: uppercase; letter-spacing: .1em; padding: 3.6px 5px; }
         .yes { color: #047857; font-weight: 700; font-size: 13px; line-height: 1; }
         .no { color: #b91c1c; font-size: 13px; line-height: 1; }
-        .tag { display: block; margin-top: 1px; font-size: 6.6px; letter-spacing: .04em; color: #64748b; text-transform: uppercase; }
+        .tag { display: block; margin-top: 2px; font-size: 7.2px; line-height: 1.2; letter-spacing: .01em; color: #475569; }
         .scope { display: block; font-size: 8px; color: #64748b; line-height: 1.25; }
     </style>
 </head>
@@ -33,7 +33,7 @@
     $roles = [
         ['Management', 'Director and Managing Director'],
         ['Business Development', 'Projects and operations'],
-        ['Business Administration', 'Office Administrator · HR · Finance · Front Desk'],
+        ['Business Administration', 'Office Administrator — Human Resources, Finance, Front Desk'],
         ['Departmental Users', 'IT, MIS, GIS and other teams'],
     ];
 
@@ -41,9 +41,9 @@
     // Cells: [mark, note, sub-field tag]
     $sections = [
         'People, plans and support' => [
-            ['Create a staff account', ['✓'], ['×'], ['✓', '', 'HR'], ['×']],
-            ['Edit staff account details', ['×'], ['×'], ['✓', '', 'HR'], ['×']],
-            ['Deactivate a staff account', ['✓'], ['×'], ['✓', '', 'HR'], ['×']],
+            ['Create a staff account', ['✓'], ['×'], ['✓', '', 'Human Resources'], ['×']],
+            ['Edit staff account details', ['×'], ['×'], ['✓', '', 'Human Resources'], ['×']],
+            ['Deactivate a staff account', ['✓'], ['×'], ['✓', '', 'Human Resources'], ['×']],
             ['View anyone\'s week plan', ['✓'], ['✓'], ['✓'], ['✓']],
             ['Create or update own week plan', ['✓'], ['✓'], ['✓'], ['✓']],
             ['Submit own weekly report', ['✓'], ['✓'], ['✓'], ['✓']],
@@ -57,8 +57,8 @@
         'Policies' => [
             ['Read a policy', ['✓'], ['✓'], ['✓'], ['✓']],
             ['Acknowledge a policy', ['✓'], ['✓'], ['✓'], ['✓']],
-            ['Create or update a policy', ['✓'], ['×'], ['✓', '', 'HR'], ['×']],
-            ['Publish or withdraw a policy', ['✓'], ['×'], ['✓', '', 'HR'], ['×']],
+            ['Create or update a policy', ['✓'], ['×'], ['✓', '', 'Human Resources'], ['×']],
+            ['Publish or withdraw a policy', ['✓'], ['×'], ['✓', '', 'Human Resources'], ['×']],
         ],
         'Projects' => [
             ['Register a project', ['✓'], ['✓'], ['×'], ['✓', 'Own projects']],
@@ -68,12 +68,12 @@
             ['Attach documents to a project', ['✓'], ['✓'], ['×'], ['✓', 'Own or assigned']],
         ],
         'Operations and sales' => [
-            ['Create a job card', ['✓'], ['✓'], ['✓', '', 'FD'], ['✓', 'Own or assigned']],
+            ['Create a job card', ['✓'], ['✓'], ['✓', '', 'Front Desk'], ['✓', 'Own or assigned']],
             ['Move a job card through progress to completion', ['✓'], ['✓'], ['×'], ['✓', 'Own or assigned']],
             ['Create a sales quotation', ['×'], ['✓'], ['×'], ['✓', 'Scoped']],
             ['Submit a sales quotation', ['×'], ['✓'], ['×'], ['✓', 'Scoped']],
             ['Approve a sales quotation', ['✓'], ['×'], ['×'], ['×']],
-            ['Convert an accepted quotation to an invoice', ['✓'], ['✓'], ['✓', '', 'FIN'], ['×']],
+            ['Convert an accepted quotation to an invoice', ['✓'], ['✓'], ['✓', '', 'Finance'], ['×']],
             ['Record work in the week plan', ['✓'], ['✓'], ['✓'], ['✓']],
         ],
         'Tenders' => [
@@ -86,35 +86,35 @@
         ],
         'Human resources' => [
             ['Apply for leave or view own requests', ['✓'], ['✓'], ['✓'], ['✓']],
-            ['Approve or decline leave', ['✓'], ['×'], ['✓', '', 'HR'], ['×']],
-            ['Maintain the holiday calendar', ['✓'], ['×'], ['✓', '', 'HR'], ['×']],
-            ['View or maintain staff contracts', ['✓'], ['×'], ['✓', '', 'HR'], ['×']],
+            ['Approve or decline leave', ['✓'], ['×'], ['✓', '', 'Human Resources'], ['×']],
+            ['Maintain the holiday calendar', ['✓'], ['×'], ['✓', '', 'Human Resources'], ['×']],
+            ['View or maintain staff contracts', ['✓'], ['×'], ['✓', '', 'Human Resources'], ['×']],
             ['Request a payslip for a payroll month', ['✓'], ['✓'], ['✓'], ['✓']],
             ['Download, print or view own payslip', ['✓'], ['✓'], ['✓'], ['✓']],
         ],
         'Finance' => [
-            ['Create an invoice', ['✓'], ['✓'], ['✓', '', 'FIN'], ['✓', 'IT only']],
-            ['Issue an invoice', ['✓'], ['✓'], ['✓', '', 'FIN'], ['×']],
-            ['Record an invoice payment', ['✓'], ['×'], ['✓', '', 'FIN'], ['×']],
-            ['Create and manage delivery notes', ['✓'], ['×'], ['✓', '', 'FD'], ['×']],
-            ['Record or maintain expenses', ['✓'], ['×'], ['✓', '', 'FIN'], ['×']],
+            ['Create an invoice', ['✓'], ['✓'], ['✓', '', 'Finance'], ['✓', 'IT only']],
+            ['Issue an invoice', ['✓'], ['✓'], ['✓', '', 'Finance'], ['×']],
+            ['Record an invoice payment', ['✓'], ['×'], ['✓', '', 'Finance'], ['×']],
+            ['Create and manage delivery notes', ['✓'], ['×'], ['✓', '', 'Front Desk'], ['×']],
+            ['Record or maintain expenses', ['✓'], ['×'], ['✓', '', 'Finance'], ['×']],
             ['Raise a requisition', ['✓'], ['✓'], ['✓'], ['✓', 'Scoped']],
-            ['Administer requisition paperwork', ['✓'], ['×'], ['✓', '', 'FIN'], ['×']],
+            ['Administer requisition paperwork', ['✓'], ['×'], ['✓', '', 'Finance'], ['×']],
             ['Approve requisitions and expenditure', ['✓'], ['×'], ['×'], ['×']],
             ['Confirm release of requisition funds', ['✓'], ['×'], ['×'], ['×']],
             ['Maintain debtor and creditor records', ['✓'], ['×'], ['×'], ['×']],
             ['Forward the monthly debtors and creditors pack', ['✓'], ['×'], ['×'], ['×']],
             ['Prepare payroll', ['✓'], ['×'], ['×'], ['×']],
             ['Approve submitted payroll', ['✓'], ['×'], ['×'], ['×']],
-            ['Record a receipt against an issued invoice', ['✓'], ['×'], ['✓', '', 'FIN'], ['×']],
-            ['View or download an invoice receipt', ['✓'], ['✓'], ['✓', '', 'FIN'], ['×']],
-            ['View the finance dashboard and reports', ['✓'], ['✓', 'Scoped'], ['✓', '', 'FIN'], ['×']],
+            ['Record a receipt against an issued invoice', ['✓'], ['×'], ['✓', '', 'Finance'], ['×']],
+            ['View or download an invoice receipt', ['✓'], ['✓'], ['✓', '', 'Finance'], ['×']],
+            ['View the finance dashboard and reports', ['✓'], ['✓', 'Scoped'], ['✓', '', 'Finance'], ['×']],
         ],
         'Clients, suppliers and documents' => [
-            ['Manage client records', ['✓'], ['✓'], ['✓', '', 'FD'], ['×']],
-            ['View the supplier register', ['✓'], ['✓'], ['✓', '', 'FD'], ['✓', 'IT only']],
-            ['Add or edit suppliers', ['✓'], ['✓'], ['✓', '', 'FD'], ['✓', 'IT only']],
-            ['Upload a company document', ['✓'], ['✓'], ['✓', '', 'FD'], ['×']],
+            ['Manage client records', ['✓'], ['✓'], ['✓', '', 'Front Desk'], ['×']],
+            ['View the supplier register', ['✓'], ['✓'], ['✓', '', 'Front Desk'], ['✓', 'IT only']],
+            ['Add or edit suppliers', ['✓'], ['✓'], ['✓', '', 'Front Desk'], ['✓', 'IT only']],
+            ['Upload a company document', ['✓'], ['✓'], ['✓', '', 'Front Desk'], ['×']],
             ['Download a company document', ['✓'], ['✓'], ['✓'], ['✓']],
         ],
         'Management tools' => [
