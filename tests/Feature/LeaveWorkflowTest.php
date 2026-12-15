@@ -67,14 +67,14 @@ class LeaveWorkflowTest extends TestCase
         );
     }
 
-    public function test_balance_defaults_to_twelve_working_days(): void
+    public function test_balance_defaults_to_fifteen_working_days(): void
     {
         $user = $this->user('Annual User', 'annual@example.com', User::ROLE_DEPARTMENT_USER);
 
         $balance = app(LeaveService::class)->balanceFor($user, 2026);
 
-        $this->assertSame(12.0, $balance['entitlement']);
-        $this->assertSame(12.0, $balance['remaining']);
+        $this->assertSame(15.0, $balance['entitlement']);
+        $this->assertSame(15.0, $balance['remaining']);
         $this->assertSame(0.0, $balance['taken']);
     }
 
@@ -100,7 +100,7 @@ class LeaveWorkflowTest extends TestCase
         $pendingBalance = app(LeaveService::class)->balanceFor($employee, 2026);
         $this->assertSame(0.0, $pendingBalance['taken']);
         $this->assertSame(3.0, $pendingBalance['pending']);
-        $this->assertSame(9.0, $pendingBalance['available']);
+        $this->assertSame(12.0, $pendingBalance['available']);
 
         $this->actingAs($director)
             ->post(route('leave.approve', $leave), ['decision_note' => 'Enjoy'])
@@ -108,7 +108,7 @@ class LeaveWorkflowTest extends TestCase
 
         $approvedBalance = app(LeaveService::class)->balanceFor($employee, 2026);
         $this->assertSame(3.0, $approvedBalance['taken']);
-        $this->assertSame(9.0, $approvedBalance['remaining']);
+        $this->assertSame(12.0, $approvedBalance['remaining']);
         $this->assertSame(LeaveApplication::STATUS_APPROVED, $leave->fresh()->status);
         $this->assertSame($director->id, $leave->fresh()->decided_by);
     }
@@ -133,7 +133,7 @@ class LeaveWorkflowTest extends TestCase
         $balance = app(LeaveService::class)->balanceFor($employee, 2026);
 
         $this->assertSame(0.0, $balance['taken']);
-        $this->assertSame(12.0, $balance['remaining']);
+        $this->assertSame(15.0, $balance['remaining']);
         $this->assertSame(LeaveApplication::STATUS_REJECTED, $leave->fresh()->status);
     }
 
@@ -141,11 +141,11 @@ class LeaveWorkflowTest extends TestCase
     {
         $employee = $this->user('Leave User', 'leave@example.com', User::ROLE_DEPARTMENT_USER);
 
-        // 2 Mar - 18 Mar 2026 contains 13 working days.
+        // 2 Mar - 24 Mar 2026 contains 17 working days: more than the 15-day allowance.
         $this->actingAs($employee)->post(route('leave.store'), [
             'leave_type' => LeaveApplication::TYPE_ANNUAL,
             'from_date' => '2026-03-02',
-            'to_date' => '2026-03-18',
+            'to_date' => '2026-03-24',
         ])->assertSessionHasErrors('from_date');
 
         $this->assertDatabaseCount('leave_applications', 0);
@@ -155,11 +155,11 @@ class LeaveWorkflowTest extends TestCase
     {
         $employee = $this->user('Leave User', 'leave@example.com', User::ROLE_DEPARTMENT_USER);
 
-        // Uses the whole 12-day allowance.
+        // Uses the whole 15-day allowance (2 Mar - 20 Mar 2026 = 15 working days).
         $this->actingAs($employee)->post(route('leave.store'), [
             'leave_type' => LeaveApplication::TYPE_ANNUAL,
             'from_date' => '2026-03-02',
-            'to_date' => '2026-03-17',
+            'to_date' => '2026-03-20',
         ])->assertRedirect();
 
         $this->actingAs($employee)->post(route('leave.store'), [
@@ -278,13 +278,13 @@ class LeaveWorkflowTest extends TestCase
         $this->assertSame(2, preg_match_all('/\/Type\s+\/Page\b/', $response->getContent()));
     }
 
-    public function test_entitlement_is_twelve_and_year_specific(): void
+    public function test_entitlement_is_fifteen_and_year_specific(): void
     {
         $user = $this->user('Annual User', 'annual@example.com', User::ROLE_DEPARTMENT_USER);
 
         $entitlement = LeaveEntitlement::forUser($user, 2026);
 
-        $this->assertSame(12.0, $entitlement->totalDays());
+        $this->assertSame(15.0, $entitlement->totalDays());
         $this->assertSame(2026, $entitlement->year);
         $this->assertDatabaseHas('leave_entitlements', ['user_id' => $user->id, 'year' => 2026]);
     }

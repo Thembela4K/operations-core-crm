@@ -10,7 +10,7 @@ class LeaveEntitlement extends Model
     /**
      * Standard annual leave allowance, in working days, per calendar year.
      */
-    public const DEFAULT_ANNUAL_DAYS = 12;
+    public const DEFAULT_ANNUAL_DAYS = 15;
 
     protected $fillable = [
         'user_id',
@@ -36,7 +36,7 @@ class LeaveEntitlement extends Model
 
     /**
      * Returns the entitlement row for a user and year, creating the default
-     * 12-day allowance the first time it is requested.
+     * 15-day allowance the first time it is requested.
      */
     public static function forUser(User $user, int $year): self
     {

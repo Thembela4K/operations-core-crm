@@ -28,12 +28,12 @@ class WorkflowSafeguardsTest extends TestCase
 
         $leave = LeaveApplication::query()->firstOrFail();
         $this->assertEquals(8, $leave->working_days);
-        $this->assertSame(4.0, app(LeaveService::class)->balanceFor($employee, 2026)['available']);
+        $this->assertSame(7.0, app(LeaveService::class)->balanceFor($employee, 2026)['available']);
 
         $this->actingAs($director)->post(route('leave.approve', $leave))
             ->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(LeaveApplication::STATUS_APPROVED, $leave->fresh()->status);
-        $this->assertSame(4.0, app(LeaveService::class)->balanceFor($employee, 2026)['available']);
+        $this->assertSame(7.0, app(LeaveService::class)->balanceFor($employee, 2026)['available']);
     }
 
     public function test_year_plan_is_management_only_but_everyone_may_contribute(): void
