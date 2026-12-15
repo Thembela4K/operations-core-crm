@@ -72,6 +72,7 @@
                         <div class="bill">
                             <div class="bill-name">{{ $invoice->client?->name }}</div>
                             <div class="address">{{ $invoice->client?->address }}</div>
+                            @if($invoice->client?->tin_number)<div class="address"><strong>TIN:</strong> {{ $invoice->client->tin_number }}</div>@endif
                         </div>
                         @if($invoice->ship_to)<div class="address"><strong>Ship To:</strong> {{ $invoice->ship_to }}</div>@endif
                     </td></tr>

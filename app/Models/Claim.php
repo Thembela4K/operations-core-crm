@@ -48,4 +48,10 @@ class Claim extends Model
     {
         return $this->belongsTo(User::class, 'decided_by');
     }
+
+    public function documents(): \Illuminate\Database\Eloquent\Relations\MorphMany
+    {
+        return $this->morphMany(Document::class, 'documentable');
+    }
+
 }

@@ -76,7 +76,7 @@ class ClaimController extends Controller
         abort_unless($claim->user_id === $request->user()->id || $this->canDecide($request->user()), 403);
 
         return view('claims.show', [
-            'claim' => $claim->load(['user.department', 'decider']),
+            'claim' => $claim->load(['user.department', 'decider', 'documents.uploader']),
             'manager' => $this->canDecide($request->user()),
         ]);
     }

@@ -135,7 +135,7 @@ class DocumentController extends Controller
     public function store(Request $request, AuditLogService $audit, DocumentTextExtractor $textExtractor): RedirectResponse
     {
         $data = $request->validate([
-            'module' => ['required', 'in:tender_proposal,quotation,submission,expense,requisition,task,project,sales_quotation,invoice,payment'],
+            'module' => ['required', 'in:tender_proposal,quotation,submission,expense,requisition,task,project,claim,sales_quotation,invoice,payment'],
             'record_id' => ['required', 'integer'],
             'category' => ['nullable', Rule::in(array_keys(Document::CATEGORIES))],
             'title' => ['nullable', 'string', 'max:255'],
@@ -227,7 +227,7 @@ class DocumentController extends Controller
         $this->authorizeRecordAccess($request, $document->documentable);
     }
 
-    private function resolveRecord(string $module, int $id): TenderProposal|Quotation|Submission|Expense|Requisition|CrmTask|\App\Models\Project|SalesQuotation|Invoice|Payment
+    private function resolveRecord(string $module, int $id): TenderProposal|Quotation|Submission|Expense|Requisition|CrmTask|\App\Models\Project|\App\Models\Claim|SalesQuotation|Invoice|Payment
     {
         return match ($module) {
             'tender_proposal' => TenderProposal::query()->findOrFail($id),
@@ -236,6 +236,7 @@ class DocumentController extends Controller
             'requisition' => Requisition::query()->findOrFail($id),
             'task' => CrmTask::query()->findOrFail($id),
             'project' => \App\Models\Project::query()->findOrFail($id),
+            'claim' => \App\Models\Claim::query()->findOrFail($id),
             'sales_quotation' => SalesQuotation::query()->findOrFail($id),
             'invoice' => Invoice::query()->findOrFail($id),
             'payment' => Payment::query()->findOrFail($id),
@@ -379,7 +380,7 @@ class DocumentController extends Controller
             || $record instanceof Submission || $record instanceof Expense
             || $record instanceof Requisition || $record instanceof CrmTask
             || $record instanceof SalesQuotation || $record instanceof Invoice
-            || $record instanceof Payment || $record instanceof \App\Models\Project;
+            || $record instanceof Payment || $record instanceof \App\Models\Project || $record instanceof \App\Models\Claim;
     }
 
     private function authorizeRecordMutation(Request $request, ?Model $record): void
@@ -394,6 +395,17 @@ class DocumentController extends Controller
         // may file papers without holding write access.
         if ($request->user()->isManagingDirector()) {
             return;
+        }
+
+        if ($record instanceof \App\Models\Claim) {
+            $isOwner = $record->user_id === $request->user()->id;
+            $isDecider = $request->user()->canManageExpenses() || $request->user()->isHr() || $request->user()->hasRole(\App\Models\User::ROLE_MANAGING_DIRECTOR);
+
+            if ($isOwner || $isDecider) {
+                return;
+            }
+
+            abort(403);
         }
 
         if ($record instanceof \App\Models\Project) {

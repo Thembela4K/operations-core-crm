@@ -48,4 +48,33 @@
             <p class="mt-4 text-sm text-neutral-600"><strong>Decision note:</strong> {{ $claim->decision_note }}</p>
         @endif
     </section>
+    <section class="panel mt-6">
+        <div class="panel-heading">
+            <h2 class="section-title">Receipts and attachments</h2>
+            <span>{{ $claim->documents->count() }}</span>
+        </div>
+
+        @if($claim->documents->isNotEmpty())
+            <ul class="mt-4 space-y-2 text-sm">
+                @foreach($claim->documents as $document)
+                    <li class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-2">
+                        <a class="link" href="{{ route('documents.download', $document) }}">{{ $document->title ?: $document->original_name }}</a>
+                        <span class="text-xs text-neutral-500">{{ $document->uploader?->name }} · {{ $document->created_at?->format('d M Y') }} · {{ number_format($document->size / 1024) }} KB</span>
+                    </li>
+                @endforeach
+            </ul>
+        @else
+            <p class="empty mt-3">No receipts attached yet.</p>
+        @endif
+
+        <form method="POST" action="{{ route('documents.store') }}" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-end gap-3">
+            @csrf
+            <input type="hidden" name="module" value="claim">
+            <input type="hidden" name="record_id" value="{{ $claim->id }}">
+            <label class="min-w-64 flex-1"><span class="label">Receipt</span><input class="input" type="file" name="document" required></label>
+            <label class="min-w-56"><span class="label">Title (optional)</span><input class="input" name="title" maxlength="255" placeholder="e.g. Fuel slip — 12 Dec"></label>
+            <button class="btn-primary" type="submit">Attach Receipt</button>
+        </form>
+    </section>
+
 @endsection

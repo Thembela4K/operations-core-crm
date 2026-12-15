@@ -45,14 +45,17 @@ class OfficialDocumentService
         return app(FinanceRecordPdfService::class)->get($invoice, refresh: true);
     }
 
-    public function payment(Payment $payment): Document
+    /** The text lines that make up a payment receipt. */
+    public function paymentLines(Payment $payment): array
     {
         $payment->load(['invoice.client', 'recorder']);
         $invoice = $payment->invoice;
-        $lines = [
+
+        return [
             'Receipt: '.$payment->payment_number,
             'Invoice: '.$invoice->invoice_number,
             'Client: '.$invoice->client->name,
+            'Client TIN: '.($invoice->client->tin_number ?: 'Not recorded'),
             'Payment Date: '.$payment->payment_date?->toDateString(),
             'Method: '.$payment->method,
             'Reference: '.($payment->reference ?: 'None'),
@@ -61,8 +64,11 @@ class OfficialDocumentService
             '',
             (string) $payment->notes,
         ];
+    }
 
-        return $this->store($payment, $payment->payment_number.'.pdf', $lines, 'Payment receipt PDF', Document::CATEGORY_RECEIPT);
+    public function payment(Payment $payment): Document
+    {
+        return $this->store($payment, $payment->payment_number.'.pdf', $this->paymentLines($payment), 'Payment receipt PDF', Document::CATEGORY_RECEIPT);
     }
 
     public function requisition(Requisition $requisition): Document

@@ -60,6 +60,7 @@
         <strong>{{ $client->name }}</strong><br>
         {{ $client->address }} {{ $client->city }}<br>
         {{ $client->billing_email ?: $client->email }}
+        @if($client->tin_number)<br>TIN: {{ $client->tin_number }}@endif
     </div>
 
     <table style="margin-top: 12px;">
