@@ -475,4 +475,67 @@ class TenderProposalController extends Controller
         ]);
     }
 
+
+    /**
+     * Track record: every submitted tender with its outcome (won, lost or
+     * still awaiting a decision), and the totals behind them.
+     */
+    public function trackRecord(Request $request): View
+    {
+        abort_unless($request->user()->canCoordinateTenders() || $request->user()->canViewPortfolio(), 403);
+
+        $outcome = $request->string('outcome')->toString();
+
+        $tenders = \App\Models\TenderProposal::query()
+            ->submitted()
+            ->when($outcome === 'Won' || $outcome === 'Lost', fn ($query) => $query->where('outcome', $outcome))
+            ->when($outcome === 'Pending', fn ($query) => $query->whereNull('outcome'))
+            ->when($request->filled('search'), function ($query) use ($request): void {
+                $search = $request->string('search')->toString();
+                $query->where(function ($inner) use ($search): void {
+                    $inner->where('tender_reference', 'like', "%{$search}%")
+                        ->orWhere('title', 'like', "%{$search}%");
+                });
+            })
+            ->orderByDesc('outcome_date')
+            ->orderByDesc('closing_date')
+            ->get();
+
+        $all = \App\Models\TenderProposal::query()->submitted()->get();
+        $won = $all->where('outcome', 'Won');
+        $lost = $all->where('outcome', 'Lost');
+        $decided = $won->count() + $lost->count();
+
+        return view('tender_proposals.track-record', [
+            'tenders' => $tenders,
+            'outcome' => $outcome,
+            'totals' => [
+                'submitted' => $all->count(),
+                'won' => $won->count(),
+                'lost' => $lost->count(),
+                'pending' => $all->whereNull('outcome')->count(),
+                'win_rate' => $decided > 0 ? round($won->count() / $decided * 100) : null,
+                'won_value' => (float) $won->sum('budget'),
+            ],
+        ]);
+    }
+
+    /** Record the outcome of a submitted tender. */
+    public function recordOutcome(Request $request, TenderProposal $tenderProposal): RedirectResponse
+    {
+        abort_unless($request->user()->canCoordinateTenders(), 403);
+
+        $data = $request->validate([
+            'outcome' => ['required', 'in:'.implode(',', \App\Models\TenderProposal::OUTCOMES)],
+            'outcome_date' => ['nullable', 'date'],
+        ]);
+
+        $tenderProposal->update([
+            'outcome' => $data['outcome'],
+            'outcome_date' => $data['outcome_date'] ?? now()->toDateString(),
+        ]);
+
+        return back()->with('success', 'Tender marked as '.$data['outcome'].'.');
+    }
+
 }

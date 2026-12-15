@@ -13,6 +13,12 @@ class TenderProposal extends Model
 {
     use HasFactory;
 
+    public const OUTCOME_WON = 'Won';
+
+    public const OUTCOME_LOST = 'Lost';
+
+    public const OUTCOMES = [self::OUTCOME_WON, self::OUTCOME_LOST];
+
     public const STATUSES = [
         'Draft',
         'Assigned',
@@ -52,6 +58,8 @@ class TenderProposal extends Model
     public const RISKS = ['Low', 'Medium', 'High'];
 
     protected $fillable = [
+        'outcome',
+        'outcome_date',
         'tender_reference',
         'title',
         'procurement_type',
@@ -73,6 +81,7 @@ class TenderProposal extends Model
     protected function casts(): array
     {
         return [
+            'outcome_date' => 'date',
             'rating' => 'decimal:1',
             'budget' => 'decimal:2',
             'progress_percent' => 'integer',
@@ -140,4 +149,14 @@ class TenderProposal extends Model
             });
         });
     }
+
+    /** Tenders that were submitted (won, lost, or still awaiting a decision). */
+    public function scopeSubmitted($query)
+    {
+        return $query->where(function ($inner): void {
+            $inner->whereNotNull('outcome')
+                ->orWhereIn('status', ['Draft Submitted', 'Finished Submitted', 'Closed']);
+        });
+    }
+
 }

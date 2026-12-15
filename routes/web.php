@@ -389,12 +389,14 @@ Route::middleware('auth')->group(function (): void {
     |--------------------------------------------------------------------------
     */
     Route::middleware('role:'.User::ROLE_BUSINESS_ADMIN.','.User::ROLE_DIRECTOR)->group(function (): void {
+        Route::get('tender-proposals/track-record', [TenderProposalController::class, 'trackRecord'])->name('tender-proposals.track-record');
         Route::get('tender-proposals/create', [TenderProposalController::class, 'create'])->name('tender-proposals.create');
         Route::post('tender-proposals', [TenderProposalController::class, 'store'])->name('tender-proposals.store');
         Route::delete('tender-proposals/{tender_proposal}', [TenderProposalController::class, 'destroy'])->name('tender-proposals.destroy');
         Route::post('tender-proposals/{tender_proposal}/assign', [TenderProposalController::class, 'assign'])->name('tender-proposals.assign');
         Route::post('tender-proposals/{tender_proposal}/share', [TenderProposalController::class, 'share'])->name('tender-proposals.share');
         Route::post('tender-proposals/{tender_proposal}/status', [TenderProposalController::class, 'moveStatus'])->name('tender-proposals.status');
+        Route::post('tender-proposals/{tender_proposal}/outcome', [TenderProposalController::class, 'recordOutcome'])->name('tender-proposals.outcome');
     });
 
     Route::middleware('role:'.User::ROLE_BUSINESS_ADMIN.','.User::ROLE_RECEPTION)->group(function (): void {
