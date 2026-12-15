@@ -80,7 +80,7 @@
                         </td>
                         <td>
                             <span class="inline-flex rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-700">{{ $contract->category }}</span>
-                            <span class="mt-1 block text-xs text-neutral-500">{{ $contract->defaultMonths() ? $contract->defaultMonths().' months' : 'Project based' }}</span>
+                            <span class="mt-1 block text-xs text-neutral-500">{{ $contract->ends_on ? ($contract->ends_on->diffInMonths($contract->started_on).' month term') : 'Project based' }}</span>
                         </td>
                         <td>{{ $contract->started_on?->format('d M Y') }}</td>
                         <td>{{ $contract->ends_on?->format('d M Y') ?? 'Open ended' }}</td>
@@ -122,11 +122,7 @@
                         </td>
                         <td class="text-right">
                             <div class="flex justify-end gap-3">
-                                <form method="POST" action="{{ route('staff-contracts.renew', $contract) }}"
-                                      onsubmit="return confirm('Renew this contract for another {{ $contract->defaultMonths() ?? 'project' }} term?')">
-                                    @csrf
-                                    <button class="link" type="submit">Renew</button>
-                                </form>
+                                <a class="link" href="{{ route('staff-contracts.renew.form', $contract) }}">Renew</a>
                                 <form method="POST" action="{{ route('staff-contracts.destroy', $contract) }}" onsubmit="return confirm('Remove this contract record?')">
                                     @csrf @method('DELETE')
                                     <button class="link text-rose-700" type="submit">Remove</button>
@@ -158,13 +154,13 @@
                 <select class="input" name="category" required>
                     @foreach(\App\Models\StaffContract::CATEGORIES as $category => $months)
                         <option value="{{ $category }}" @selected(old('category') === $category)>
-                            {{ $category }}{{ $months ? ' — '.$months.' months' : ' — project based' }}
+                            {{ $category }}
                         </option>
                     @endforeach
                 </select>
             </label>
             <label><span class="label">Started on</span><input class="input" type="date" name="started_on" value="{{ old('started_on') }}" required></label>
-            <label><span class="label">Runs out (blank uses the category term)</span><input class="input" type="date" name="ends_on" value="{{ old('ends_on') }}"></label>
+            <label><span class="label">Runs out (leave blank for open ended)</span><input class="input" type="date" name="ends_on" value="{{ old('ends_on') }}"></label>
             <label><span class="label">Reference / note</span><input class="input" name="notes" value="{{ old('notes') }}" placeholder="e.g. renewal 2027"></label>
             <label class="md:col-span-2">
                 <span class="label">Job description</span>

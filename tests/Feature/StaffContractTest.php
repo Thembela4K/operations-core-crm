@@ -112,83 +112,72 @@ class StaffContractTest extends TestCase
         $this->assertSame(100.0, $contract->fresh()->progressPercent());
     }
 
-    public function test_each_category_applies_its_standard_term(): void
+    public function test_dates_are_entered_by_hand_not_calculated(): void
     {
-        $admin = $this->user('Admin', 'admin.terms@example.com', User::ROLE_HR);
+        $hr = $this->user('HR', 'hr.manual@example.com', User::ROLE_HR);
+        $staff = $this->user('Officer', 'officer.manual@example.com', User::ROLE_DEPARTMENT_USER);
 
-        foreach ([['Full Time Employee', '12'], ['Trainee', '6'], ['Intern', '3']] as [$category, $months]) {
-            $staff = $this->user($category.' Person', str_replace(' ', '.', strtolower($category)).'@example.com', User::ROLE_DEPARTMENT_USER);
-
-            $this->actingAs($admin)->post(route('staff-contracts.store'), [
-                'user_id' => $staff->id,
-                'category' => $category,
-                'started_on' => '2026-01-01',
-            ])->assertRedirect();
-
-            $contract = StaffContract::query()->where('user_id', $staff->id)->firstOrFail();
-            $this->assertSame('2026-01-01', $contract->started_on->toDateString());
-            $this->assertSame((int) $months, (int) $contract->started_on->diffInMonths($contract->ends_on));
-        }
-
-        // A data collector is project based: no invented end date.
-        $collector = $this->user('Collector', 'collector.terms@example.com', User::ROLE_DEPARTMENT_USER);
-        $this->actingAs($admin)->post(route('staff-contracts.store'), [
-            'user_id' => $collector->id,
-            'category' => 'Data Collector',
+        // Category alone does not invent an end date: blank means open ended.
+        $this->actingAs($hr)->post(route('staff-contracts.store'), [
+            'user_id' => $staff->id,
+            'category' => 'Full Time Employee',
             'started_on' => '2026-01-01',
         ])->assertRedirect();
 
-        $this->assertNull(StaffContract::query()->where('user_id', $collector->id)->firstOrFail()->ends_on);
+        $contract = StaffContract::query()->firstOrFail();
+        $this->assertSame('2026-01-01', $contract->started_on->toDateString());
+        $this->assertNull($contract->ends_on);
 
-        $this->actingAs($admin)->get(route('staff-contracts.index'))
-            ->assertOk()
-            ->assertSee('Full Time Employee')
-            ->assertSee('Trainee')
-            ->assertSee('Intern')
-            ->assertSee('Data Collector');
+        // The typed dates are kept exactly as entered, whatever the category says.
+        $this->actingAs($hr)->post(route('staff-contracts.store'), [
+            'user_id' => $staff->id,
+            'category' => 'Intern',
+            'started_on' => '2026-02-03',
+            'ends_on' => '2026-02-28',
+        ])->assertRedirect();
+
+        $typed = StaffContract::query()->whereDate('started_on', '2026-02-03')->firstOrFail();
+        $this->assertSame('2026-02-28', $typed->ends_on->toDateString());
     }
 
-    public function test_a_contract_can_be_renewed_from_the_day_after_it_ends(): void
+    public function test_a_renewal_uses_the_dates_entered_in_the_form(): void
     {
-        $admin = $this->user('Admin', 'admin.renew@example.com', User::ROLE_HR);
-        $staff = $this->user('Officer', 'officer.renew@example.com', User::ROLE_DEPARTMENT_USER);
+        $hr = $this->user('HR', 'hr.renewform@example.com', User::ROLE_HR);
+        $staff = $this->user('Officer', 'officer.renewform@example.com', User::ROLE_DEPARTMENT_USER);
 
         $contract = StaffContract::query()->create([
             'user_id' => $staff->id, 'category' => 'Intern',
             'started_on' => '2026-01-01', 'ends_on' => '2026-03-31',
-            'job_description' => 'GIS mapping support.', 'created_by' => $admin->id,
+            'job_description' => 'GIS mapping support.', 'created_by' => $hr->id,
         ]);
 
-        $this->actingAs($admin)->post(route('staff-contracts.renew', $contract))->assertRedirect();
+        // The form offers the next day as a suggestion and accepts typed dates.
+        $this->actingAs($hr)->get(route('staff-contracts.renew.form', $contract))
+            ->assertOk()
+            ->assertSee('New start date')->assertSee('New end date');
+
+        $this->actingAs($hr)->post(route('staff-contracts.renew', $contract), [
+            'category' => 'Intern',
+            'started_on' => '2026-04-15',
+            'ends_on' => '2026-05-20',
+            'job_description' => 'Extended GIS support.',
+        ])->assertRedirect(route('staff-contracts.index'));
 
         $renewal = StaffContract::query()->where('id', '!=', $contract->id)->firstOrFail();
-        $this->assertSame('2026-04-01', $renewal->started_on->toDateString());
-        // Intern term is three months.
-        $this->assertSame('2026-07-01', $renewal->ends_on->toDateString());
-        $this->assertSame('Intern', $renewal->category);
-        $this->assertSame('GIS mapping support.', $renewal->job_description);
-        $this->assertSame(2, StaffContract::query()->count());
+        $this->assertSame('2026-04-15', $renewal->started_on->toDateString());
+        $this->assertSame('2026-05-20', $renewal->ends_on->toDateString());
+        $this->assertSame('Extended GIS support.', $renewal->job_description);
+
+        // Without a typed end date it is open ended, not calculated.
+        $this->actingAs($hr)->post(route('staff-contracts.renew', $contract), [
+            'category' => 'Trainee',
+            'started_on' => '2026-06-01',
+        ])->assertRedirect(route('staff-contracts.index'));
+
+        $open = StaffContract::query()->whereDate('started_on', '2026-06-01')->firstOrFail();
+        $this->assertNull($open->ends_on);
     }
 
-    public function test_renewing_an_expired_contract_keeps_continuity(): void
-    {
-        $this->travelTo(now()->setDate(2026, 12, 9));
-
-        $admin = $this->user('Admin', 'admin.renew2@example.com', User::ROLE_HR);
-        $staff = $this->user('Officer', 'officer.renew2@example.com', User::ROLE_DEPARTMENT_USER);
-
-        $contract = StaffContract::query()->create([
-            'user_id' => $staff->id, 'category' => 'Trainee',
-            'started_on' => '2026-01-01', 'ends_on' => '2026-06-30', 'created_by' => $admin->id,
-        ]);
-
-        $this->actingAs($admin)->post(route('staff-contracts.renew', $contract))->assertRedirect();
-
-        $renewal = StaffContract::query()->where('id', '!=', $contract->id)->firstOrFail();
-        // Starts the day after the old term ended, not on today's date.
-        $this->assertSame('2026-07-01', $renewal->started_on->toDateString());
-        $this->assertSame('2027-01-01', $renewal->ends_on->toDateString());
-    }
     private function user(string $name, string $email, string $role): User
     {
         $department = Department::query()->firstOrCreate(['slug' => 'mis-department'], ['name' => 'MIS Department', 'is_active' => true]);

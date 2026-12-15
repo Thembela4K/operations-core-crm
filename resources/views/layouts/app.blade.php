@@ -84,7 +84,7 @@
                     'key' => 'audit', 'section' => 'Management',
                     'label' => 'Audit Log', 'meta' => 'Who did what, and when',
                     'route' => route('audit.index'), 'visible' => $user->canViewAuditLogs(),
-                    'icon' => 'reports', 'badge' => null,
+                    'icon' => 'audit', 'badge' => null,
                 ],
                 [
                     'key' => 'clients', 'section' => 'Business Development',
@@ -95,7 +95,7 @@
                 [
                     'key' => 'projects', 'section' => 'Business Development',
                     'label' => 'Projects', 'meta' => 'Projects, scopes and quotations',
-                    'route' => route('projects.index'), 'visible' => true, 'icon' => 'operations', 'badge' => null,
+                    'route' => route('projects.index'), 'visible' => true, 'icon' => 'projects', 'badge' => null,
                 ],
                 [
                     'key' => 'operations', 'section' => 'Business Development',
@@ -107,26 +107,26 @@
                     'key' => 'suppliers', 'section' => 'Business Development',
                     'label' => 'Suppliers', 'meta' => 'Supplier register and equipment',
                     'route' => route('suppliers.index'), 'visible' => $user->canViewSuppliers(),
-                    'icon' => 'operations', 'badge' => null,
+                    'icon' => 'suppliers', 'badge' => null,
                 ],
                 [
                     'key' => 'finance', 'section' => 'Business Administration',
                     'label' => $user->canAccessModule('finance') ? 'Finance' : 'Invoices',
                     'meta' => $user->canAccessModule('finance') ? 'Invoices, payments, expenses' : 'Create and view your invoices',
                     'route' => route('invoices.index'), 'visible' => $user->canAccessInvoices(),
-                    'icon' => 'finance', 'badge' => null,
+                    'icon' => $user->canAccessModule('finance') ? 'finance' : 'invoices', 'badge' => null,
                 ],
                 [
                     'key' => 'people', 'section' => 'Business Administration',
                     'label' => $user->canManageUsers() ? 'Human Resources' : 'Leave',
                     'meta' => $user->canManageUsers() ? 'Accounts, contracts and leave' : 'Leave, attendance and balances',
                     'route' => $user->canManageUsers() ? route('users.index') : route('leave.index'),
-                    'visible' => true, 'icon' => 'admin', 'badge' => null,
+                    'visible' => true, 'icon' => $user->canManageUsers() ? 'people' : 'leave', 'badge' => null,
                 ],
                 [
                     'key' => 'policies', 'section' => 'Business Administration',
                     'label' => 'Policies', 'meta' => 'Company policy library',
-                    'route' => route('policies.index'), 'visible' => true, 'icon' => 'documents', 'badge' => null,
+                    'route' => route('policies.index'), 'visible' => true, 'icon' => 'policies', 'badge' => null,
                 ],
                 [
                     'key' => 'documents', 'section' => 'Business Administration',
@@ -148,19 +148,19 @@
                 [
                     'key' => 'tickets', 'section' => 'Departmental Users',
                     'label' => 'IT Service Desk', 'meta' => 'Report and track IT issues',
-                    'route' => route('tickets.index'), 'visible' => true, 'icon' => 'documents', 'badge' => null,
+                    'route' => route('tickets.index'), 'visible' => true, 'icon' => 'tickets', 'badge' => null,
                 ],
                 [
                     'key' => 'user-profile', 'section' => 'Departmental Users',
                     'label' => 'User Profile', 'meta' => 'Your details, read only',
-                    'route' => route('user-profile.index'), 'visible' => true, 'icon' => 'admin', 'badge' => null,
+                    'route' => route('user-profile.index'), 'visible' => true, 'icon' => 'user-profile', 'badge' => null,
                 ],
                 [
                     'key' => 'profile', 'section' => 'Departmental Users',
                     'label' => 'My Information', 'meta' => 'Personal, contact and banking details',
                     'route' => route('profile.information'),
                     'visible' => $user->hasRole(\App\Models\User::ROLE_DIRECTOR, \App\Models\User::ROLE_MANAGING_DIRECTOR, \App\Models\User::ROLE_HR, \App\Models\User::ROLE_OFFICE_ADMIN),
-                    'icon' => 'admin', 'badge' => null,
+                    'icon' => 'profile', 'badge' => null,
                 ],
                 [
                     'key' => 'team', 'section' => 'Departmental Users',
@@ -168,7 +168,7 @@
                     'route' => route('team.create'),
                     // Adding staff is Human Resources' work now.
                     'visible' => $user->canCreateAccounts() && ! $user->canAccessModule('users'),
-                    'icon' => 'admin', 'badge' => null,
+                    'icon' => 'team', 'badge' => null,
                 ],
             ];
 
@@ -349,7 +349,7 @@
                 <div class="sidebar-head">
                     <span class="sidebar-nav-title">Navigation</span>
 
-                    <button class="sidebar-toggle" type="button" data-sidebar-toggle aria-label="Collapse sidebar" aria-pressed="false">
+                    <button class="sidebar-toggle" type="button" data-sidebar-toggle aria-controls="crm-primary-modules" aria-label="Collapse sidebar" aria-pressed="false">
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M15 6l-6 6 6 6" />
                         </svg>
@@ -358,7 +358,7 @@
 
                 <div class="sidebar-section-label">Modules</div>
 
-                <nav class="module-nav" aria-label="Primary modules">
+                <nav class="module-nav" id="crm-primary-modules" aria-label="Primary modules">
                     @php
                         $railItems = collect($moduleNav)->filter(fn ($item) => $item['visible'])->values();
                         // Only draw a section heading when the signed-in user can
@@ -367,32 +367,16 @@
                     @endphp
                     @foreach($railItems as $moduleItem)
                         @if(($moduleItem['section'] ?? null) !== null && ($loop->first || ($railItems[$loop->index - 1]['section'] ?? null) !== $moduleItem['section']) && $sectionIsVisible($moduleItem['section']))
-                            <p class="module-section-label" style="--section-colour: {{ $sectionColours[$moduleItem['section']] ?? '#64748b' }}">
+                            <p class="module-section-label" data-rail-group="{{ $moduleItem['section'] }}" style="--section-colour: {{ $sectionColours[$moduleItem['section']] ?? '#64748b' }}">
                                 {{ $moduleItem['section'] }}
                             </p>
                         @endif
                             <a class="module-nav-link {{ $activeModule === $moduleItem['key'] ? 'module-nav-link-active' : '' }}" href="{{ $moduleItem['route'] }}" title="{{ $moduleItem['label'] }}"
+                               aria-label="{{ $moduleItem['label'] }}" data-module="{{ $moduleItem['key'] }}" data-rail-group="{{ $moduleItem['section'] ?? 'Overview' }}"
+                               @if($activeModule === $moduleItem['key']) aria-current="location" @endif
                                style="--section-colour: {{ $sectionColours[$moduleItem['section'] ?? ''] ?? '#64748b' }}">
                                 <span class="module-icon">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                                        @if($moduleItem['icon'] === 'dashboard')
-                                            <path d="M4 13h6v7H4zM14 4h6v16h-6zM4 4h6v5H4z" />
-                                        @elseif($moduleItem['icon'] === 'clients')
-                                            <path d="M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a6 6 0 0 1 12 0M17 10a3 3 0 1 0 0-6M16 14a5 5 0 0 1 5 5" />
-                                        @elseif($moduleItem['icon'] === 'finance')
-                                            <path d="M4 7h16M6 7V5h12v2M6 7v12h12V7M8 11h8M8 15h5" />
-                                        @elseif($moduleItem['icon'] === 'operations')
-                                            <path d="M5 5h14v14H5zM8 9h8M8 13h8M8 17h4" />
-                                        @elseif($moduleItem['icon'] === 'tasks')
-                                            <path d="M7 4h10v3H7zM5 7h14v13H5zM8 11h3M8 15h6M14 11h2" />
-                                        @elseif($moduleItem['icon'] === 'analytics')
-                                            <path d="M4 19h16M6 15l4-5 3 3 5-7" />
-                                        @elseif($moduleItem['icon'] === 'reports')
-                                            <path d="M5 19V5M5 19h15M9 16V9M13 16V7M17 16v-5" />
-                                        @else
-                                            <path d="M12 4l8 4v8l-8 4-8-4V8zM12 4v16M4 8l8 4 8-4" />
-                                        @endif
-                                    </svg>
+                                    <x-sidebar-module-icon :name="$moduleItem['icon']" />
                                 </span>
                                 <span class="module-label">
                                     <strong>{{ $moduleItem['label'] }}</strong>

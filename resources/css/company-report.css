@@ -7,6 +7,13 @@
     --report-previous: #64748b;
 }
 
+@media screen {
+    /* Keep in-page report shortcuts clear of both sticky navigation bars. */
+    .company-report :is(#report-overdue-clients, #report-operations) {
+        scroll-margin-block-start: var(--report-sticky-offset, 15rem);
+    }
+}
+
 [data-theme='dark'] .company-report {
     --report-grid-line: var(--night-border);
     --report-billed: #56b6e8;

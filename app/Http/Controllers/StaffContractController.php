@@ -41,13 +41,6 @@ class StaffContractController extends Controller
             'notes' => ['nullable', 'string', 'max:255'],
         ]);
 
-        // Standard terms fill the end date: 12 months full time, 6 trainee,
-        // 3 intern. Data collectors are project based and stay blank.
-        if (blank($data['ends_on'] ?? null)) {
-            $defaultEnd = StaffContract::defaultEndFor($data['category'], \Carbon\CarbonImmutable::parse($data['started_on']));
-            $data['ends_on'] = $defaultEnd?->toDateString();
-        }
-
         StaffContract::query()->create($data + ['created_by' => $request->user()->id]);
 
         return back()->with('success', 'Contract recorded.');
@@ -79,31 +72,42 @@ class StaffContractController extends Controller
 
 
     /**
-     * Renew a contract: a new record starts the day after the current one ends
-     * (or today for an open-ended or already expired contract) and keeps the
-     * same category, description and standard term.
+     * The renewal form. Both dates are entered by the person renewing; nothing
+     * is calculated from the category. The start is suggested as the day after
+     * the current term ends, and can be changed.
+     */
+    public function renewForm(Request $request, StaffContract $contract): View
+    {
+        $this->authorizeContracts($request);
+
+        return view('staff_contracts.renew', [
+            'contract' => $contract->load('user.department'),
+            'suggestedStart' => ($contract->ends_on?->copy()->addDay() ?? now()->startOfDay())->toDateString(),
+            'categories' => array_keys(StaffContract::CATEGORIES),
+        ]);
+    }
+
+    /**
+     * Save the renewal with the dates that were actually typed.
      */
     public function renew(Request $request, StaffContract $contract): RedirectResponse
     {
         $this->authorizeContracts($request);
 
-        // Continuity: the renewal begins the day after the previous term ends,
-        // so there is no gap in the record. An open-ended contract renews today.
-        $start = $contract->ends_on?->copy()->addDay() ?? now()->startOfDay();
+        $data = $request->validate([
+            'category' => ['required', 'in:'.implode(',', array_keys(StaffContract::CATEGORIES))],
+            'started_on' => ['required', 'date'],
+            'ends_on' => ['nullable', 'date', 'after:started_on'],
+            'job_description' => ['nullable', 'string', 'max:5000'],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ]);
 
-        $end = StaffContract::defaultEndFor($contract->category, \Carbon\CarbonImmutable::parse($start->toDateString()));
-
-        $renewal = StaffContract::query()->create([
+        StaffContract::query()->create($data + [
             'user_id' => $contract->user_id,
-            'category' => $contract->category,
-            'started_on' => $start->toDateString(),
-            'ends_on' => $end?->toDateString(),
-            'job_description' => $contract->job_description,
-            'notes' => 'Renewal of contract #'.$contract->id,
             'created_by' => $request->user()->id,
         ]);
 
-        return back()->with('success', 'Contract renewed from '.$renewal->started_on->format('d M Y').'.');
+        return redirect()->route('staff-contracts.index')->with('success', 'Contract renewed from '.$data['started_on'].'.');
     }
 
     private function authorizeContracts(Request $request): void

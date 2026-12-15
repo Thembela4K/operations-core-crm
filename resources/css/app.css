@@ -535,10 +535,6 @@
         @apply mx-auto w-full max-w-[1760px] min-w-0 px-4 py-8 sm:px-6 lg:px-8;
     }
 
-    .sidebar-is-collapsed .app-frame {
-        grid-template-columns: 78px minmax(0, 1fr);
-    }
-
     .sidebar-is-collapsed .sidebar-brand-copy,
     .sidebar-is-collapsed .sidebar-section-label,
     .sidebar-is-collapsed .sidebar-nav-title,
@@ -2299,6 +2295,11 @@
     border-bottom: 1px solid var(--hairline);
 }
 
+/* The pinned bar must not show scrolling report text through its controls. */
+.global-header {
+    background: #ffffff;
+}
+
 /* Sidebar: soft surface, finer type, active pill. */
 .app-sidebar {
     background:
@@ -2607,6 +2608,10 @@
     border-color: rgba(148, 163, 184, 0.14);
 }
 
+[data-theme='dark'] .global-header {
+    background: #0b1622;
+}
+
 [data-theme='dark'] .panel,
 [data-theme='dark'] .metric,
 [data-theme='dark'] .metric-card {
@@ -2677,4 +2682,106 @@
 
 [data-theme='dark'] .link {
     color: #6cc7e8;
+}
+
+/* Primary module rail: semantic icons, readable group tints and a compact collapsed rail. */
+.app-sidebar {
+    --rail-ink: #23364a;
+    --rail-muted: #506175;
+    --rail-focus: #087aa5;
+    --rail-divider: #d5dfe9;
+}
+
+.app-sidebar .sidebar-head { padding-bottom: .75rem; }
+.app-sidebar .sidebar-section-label { margin-top: .95rem; }
+
+.app-sidebar .module-nav {
+    gap: .3rem;
+    margin-top: .7rem;
+    overscroll-behavior: contain;
+    scroll-padding: .4rem;
+}
+
+.app-sidebar [data-rail-group] { --rail-accent: #236a89; --rail-icon-bg: #e9f4fa; }
+.app-sidebar [data-rail-group='Management'] { --rail-accent: #1d4f82; --rail-icon-bg: #e7f0fc; }
+.app-sidebar [data-rail-group='Business Development'] { --rail-accent: #11685f; --rail-icon-bg: #e5f5ef; }
+.app-sidebar [data-rail-group='Business Administration'] { --rail-accent: #8a4b08; --rail-icon-bg: #fbf0de; }
+.app-sidebar [data-rail-group='Departmental Users'] { --rail-accent: #4b3e98; --rail-icon-bg: #eeebfb; }
+
+.app-sidebar .module-section-label {
+    color: var(--rail-accent);
+    border-left-color: var(--rail-accent);
+    margin: .65rem 0 .2rem;
+}
+
+.app-sidebar .module-nav-link {
+    min-height: 3.15rem;
+    gap: .65rem;
+    padding: .38rem .55rem;
+    transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.app-sidebar .module-icon {
+    width: 2.125rem;
+    height: 2.125rem;
+    border-radius: .55rem;
+    color: var(--rail-accent);
+    background: var(--rail-icon-bg);
+}
+
+.app-sidebar .module-icon { transition: none; }
+.app-sidebar .module-icon svg { width: 1.2rem; height: 1.2rem; }
+[data-theme='dark'] .app-sidebar .module-icon { color: var(--rail-accent); }
+.app-sidebar .module-label strong { color: var(--rail-ink); }
+.app-sidebar .module-label small { color: var(--rail-muted); }
+
+.app-sidebar .module-nav-link-active {
+    background: var(--rail-icon-bg) !important;
+    border-color: var(--rail-divider) !important;
+    border-left-color: var(--rail-accent) !important;
+    box-shadow: none;
+}
+
+.app-sidebar :is(.module-nav-link, .sidebar-toggle):focus-visible {
+    outline: 2px solid var(--rail-focus);
+    outline-offset: -2px;
+}
+
+[data-theme='dark'] .app-sidebar {
+    --rail-ink: #eef4fb;
+    --rail-muted: #acbed3;
+    --rail-focus: #8ad7ff;
+    --rail-divider: #30435b;
+}
+
+[data-theme='dark'] .app-sidebar [data-rail-group] { --rail-accent: #8ad7ff; --rail-icon-bg: #162c40; }
+[data-theme='dark'] .app-sidebar [data-rail-group='Management'] { --rail-accent: #a6caff; --rail-icon-bg: #1b2f49; }
+[data-theme='dark'] .app-sidebar [data-rail-group='Business Development'] { --rail-accent: #78dfc9; --rail-icon-bg: #153835; }
+[data-theme='dark'] .app-sidebar [data-rail-group='Business Administration'] { --rail-accent: #f7ca87; --rail-icon-bg: #392d23; }
+[data-theme='dark'] .app-sidebar [data-rail-group='Departmental Users'] { --rail-accent: #c9baff; --rail-icon-bg: #2b294b; }
+
+@media (min-width: 1024px) {
+    .sidebar-is-collapsed .app-frame { grid-template-columns: 78px minmax(0, 1fr); }
+    .sidebar-is-collapsed .sidebar-head { justify-content: center; }
+    .sidebar-is-collapsed .app-sidebar .module-section-label {
+        font-size: 0;
+        padding: 0;
+        margin: .45rem .65rem .25rem;
+        border: 0;
+        border-top: 1px solid var(--rail-divider);
+        height: 0;
+    }
+    .sidebar-is-collapsed .app-sidebar .module-nav-link {
+        padding-inline: .25rem;
+        min-height: 2.8rem;
+    }
+}
+
+@media (max-width: 1023px) {
+    .app-sidebar .sidebar-head,
+    .app-sidebar .module-section-label { display: none; }
+    .app-sidebar .module-nav { margin-top: 0; }
+    .app-sidebar .module-nav-link { min-width: max-content; min-height: 2.8rem; padding-inline: .65rem; }
+    .app-sidebar .module-label small { display: none; }
+    .app-sidebar .module-icon { width: 1.85rem; height: 1.85rem; }
 }

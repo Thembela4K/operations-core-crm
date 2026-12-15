@@ -1,5 +1,25 @@
 import './assistant';
 
+document.addEventListener('DOMContentLoaded', () => {
+    const report = document.querySelector('.company-report');
+    const header = document.querySelector('.global-header');
+    const moduleHeader = document.querySelector('.module-header');
+    if (!report || !header || !moduleHeader) return;
+
+    const updateReportOffset = () => {
+        const offset = header.getBoundingClientRect().height
+            + moduleHeader.getBoundingClientRect().height + 12;
+        report.style.setProperty('--report-sticky-offset', `${Math.ceil(offset)}px`);
+    };
+
+    updateReportOffset();
+    if ('ResizeObserver' in window) {
+        const observer = new ResizeObserver(updateReportOffset);
+        observer.observe(header);
+        observer.observe(moduleHeader);
+    }
+});
+
 const sidebarStorageKey = 'operations-core-crm-sidebar-collapsed';
 
 const applySidebarState = (collapsed) => {

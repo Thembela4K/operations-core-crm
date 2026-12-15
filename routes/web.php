@@ -445,6 +445,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('staff-contracts', [\App\Http\Controllers\StaffContractController::class, 'store'])->name('staff-contracts.store');
         Route::put('staff-contracts/{contract}', [\App\Http\Controllers\StaffContractController::class, 'update'])->name('staff-contracts.update');
         Route::delete('staff-contracts/{contract}', [\App\Http\Controllers\StaffContractController::class, 'destroy'])->name('staff-contracts.destroy');
+        Route::get('staff-contracts/{contract}/renew', [\App\Http\Controllers\StaffContractController::class, 'renewForm'])->name('staff-contracts.renew.form');
         Route::post('staff-contracts/{contract}/renew', [\App\Http\Controllers\StaffContractController::class, 'renew'])->name('staff-contracts.renew');
     });
 
