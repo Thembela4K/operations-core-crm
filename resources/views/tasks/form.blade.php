@@ -38,6 +38,24 @@
     </label>
     <label><span class="label">Due Date</span><input class="input" type="date" name="due_date" value="{{ old('due_date', optional($task->due_date)->format('Y-m-d')) }}"></label>
     <label>
+        <span class="label">Follow-up date</span>
+        <input class="input" type="date" name="follow_up_date" value="{{ old('follow_up_date', optional($task->follow_up_date)->format('Y-m-d')) }}">
+        <span class="mt-1 block text-xs text-neutral-500">When to chase this task next.</span>
+    </label>
+    <label>
+        <span class="label">Selection / submission status</span>
+        <select class="input" name="submission_status">
+            <option value="">—</option>
+            @foreach(\App\Models\CrmTask::SUBMISSION_STATUSES as $submission)
+                <option value="{{ $submission }}" @selected(old('submission_status', $task->submission_status) === $submission)>{{ $submission }}</option>
+            @endforeach
+        </select>
+    </label>
+    <label class="lg:col-span-2">
+        <span class="label">Follow-up note</span>
+        <input class="input" name="follow_up_note" value="{{ old('follow_up_note', $task->follow_up_note) }}" maxlength="255" placeholder="What to chase or who was contacted">
+    </label>
+    <label>
         <span class="label">Duration (days)</span>
         <input class="input" type="number" min="1" max="365" name="duration_days" value="{{ old('duration_days', $task->duration_days) }}" placeholder="e.g. 3">
         <span class="mt-1 block text-xs text-neutral-500">How many days this entry is expected to take.</span>

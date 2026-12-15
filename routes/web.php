@@ -121,6 +121,9 @@ Route::middleware('auth')->group(function (): void {
     Route::post('tickets/{ticket}/quotations/{quotation}/send', [TicketController::class, 'sendQuotation'])->name('tickets.quotations.send');
 
     Route::post('projects/{project}/assign', [ProjectController::class, 'assign'])->name('projects.assign');
+    Route::post('projects/{project}/income', [ProjectController::class, 'storeIncomeSegment'])->name('projects.income.store');
+    Route::post('projects/{project}/income/{segment}/payment', [ProjectController::class, 'recordSegmentPayment'])->name('projects.income.payment');
+    Route::delete('projects/{project}/income/{segment}', [ProjectController::class, 'destroyIncomeSegment'])->name('projects.income.destroy');
     Route::post('projects/{project}/scopes', [\App\Http\Controllers\ProjectScopeController::class, 'store'])->name('projects.scopes.store');
     Route::delete('project-scopes/{scope}', [\App\Http\Controllers\ProjectScopeController::class, 'destroy'])->name('project-scopes.destroy');
 
@@ -153,6 +156,13 @@ Route::middleware('auth')->group(function (): void {
     Route::get('access-matrix', [\App\Http\Controllers\AccessMatrixController::class, 'show'])->name('access-matrix');
 
     /* Policies: read by all, written by Human Resources and Management. */
+    Route::get('claims', [\App\Http\Controllers\ClaimController::class, 'index'])->name('claims.index');
+    Route::get('claims/create', [\App\Http\Controllers\ClaimController::class, 'create'])->name('claims.create');
+    Route::post('claims', [\App\Http\Controllers\ClaimController::class, 'store'])->name('claims.store');
+    Route::get('claims/{claim}', [\App\Http\Controllers\ClaimController::class, 'show'])->name('claims.show');
+    Route::post('claims/{claim}/approve', [\App\Http\Controllers\ClaimController::class, 'approve'])->name('claims.approve');
+    Route::post('claims/{claim}/reject', [\App\Http\Controllers\ClaimController::class, 'reject'])->name('claims.reject');
+    Route::post('claims/{claim}/paid', [\App\Http\Controllers\ClaimController::class, 'markPaid'])->name('claims.paid');
     Route::get('policies', [\App\Http\Controllers\PolicyController::class, 'index'])->name('policies.index');
     Route::get('policies/create', [\App\Http\Controllers\PolicyController::class, 'create'])->name('policies.create');
     Route::post('policies', [\App\Http\Controllers\PolicyController::class, 'store'])->name('policies.store');

@@ -15,6 +15,7 @@ class Client extends Model
         'phone',
         'billing_email',
         'vat_number',
+        'tin_number',
         'address',
         'city',
         'country',

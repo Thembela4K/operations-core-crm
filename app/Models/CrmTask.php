@@ -11,6 +11,10 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class CrmTask extends Model
 {
+    /** What happened to the deliverable this task was for. */
+    public const SUBMISSION_STATUSES = ['Not submitted', 'Submitted', 'Returned', 'Accepted'];
+
+
     public const STATUS_TO_DO = 'To Do';
 
     public const STATUS_IN_PROGRESS = 'In Progress';
@@ -45,6 +49,9 @@ class CrmTask extends Model
         'status',
         'priority',
         'due_date',
+        'follow_up_date',
+        'follow_up_note',
+        'submission_status',
         'duration_days',
         'started_at',
         'completed_at',
@@ -54,6 +61,7 @@ class CrmTask extends Model
     {
         return [
             'due_date' => 'date',
+            'follow_up_date' => 'date',
             'duration_days' => 'integer',
             'started_at' => 'datetime',
             'completed_at' => 'datetime',

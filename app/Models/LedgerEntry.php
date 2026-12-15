@@ -19,6 +19,7 @@ class LedgerEntry extends Model
         'type',
         'name',
         'reference',
+        'tin_number',
         'amount',
         'proposed',
         'confirmed_paid',

@@ -102,7 +102,7 @@ class ProjectController extends Controller
     {
         $this->authorizeView($request, $project);
 
-        $project->load(['user', 'department', 'creator', 'assignee', 'scopes.department', 'scopes.quotation', 'documents.uploader']);
+        $project->load(['user', 'department', 'creator', 'assignee', 'scopes.department', 'scopes.quotation', 'documents.uploader', 'incomeSegments']);
 
         return view('projects.show', [
             'departments' => \App\Models\Department::query()->where('is_active', true)->orderBy('name')->get(),
@@ -162,6 +162,65 @@ class ProjectController extends Controller
     /**
      * @return array<string, mixed>
      */
+    /** Add an agreed income split to a project. */
+    public function storeIncomeSegment(Request $request, Project $project, AuditLogService $audit): RedirectResponse
+    {
+        $this->authorizeView($request, $project);
+        abort_unless($request->user()->canAdministerProjects(), 403);
+
+        $data = $request->validate([
+            'label' => ['required', 'string', 'max:160'],
+            'percentage' => ['required', 'numeric', 'min:0', 'max:100'],
+            'amount' => ['nullable', 'numeric', 'min:0'],
+            'due_date' => ['nullable', 'date'],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        // An amount may be given directly; otherwise it is the agreed share of
+        // the contract value.
+        $amount = isset($data['amount']) && $data['amount'] !== null
+            ? round((float) $data['amount'], 2)
+            : round((float) $project->contract_value * (float) $data['percentage'] / 100, 2);
+
+        $project->incomeSegments()->create($data + ['amount' => $amount, 'paid_amount' => 0]);
+        $audit->record('project_income_segment_added', $project, "Income segment '{$data['label']}' added to project: {$project->title}.");
+
+        return back()->with('success', 'Income segment added.');
+    }
+
+    /** Record money received against an income segment. */
+    public function recordSegmentPayment(Request $request, Project $project, \App\Models\ProjectIncomeSegment $segment, AuditLogService $audit): RedirectResponse
+    {
+        $this->authorizeView($request, $project);
+        abort_unless($request->user()->canAdministerProjects(), 403);
+        abort_unless($segment->project_id === $project->id, 404);
+
+        $data = $request->validate([
+            'paid_amount' => ['required', 'numeric', 'min:0', 'max:'.(float) $segment->amount],
+            'paid_on' => ['nullable', 'date'],
+        ]);
+
+        $segment->update([
+            'paid_amount' => round((float) $data['paid_amount'], 2),
+            'paid_on' => $data['paid_on'] ?? now()->toDateString(),
+        ]);
+        $audit->record('project_income_received', $project, "E".number_format((float) $data['paid_amount'], 2)." received for '{$segment->label}' on {$project->title}.");
+
+        return back()->with('success', 'Payment recorded.');
+    }
+
+    public function destroyIncomeSegment(Request $request, Project $project, \App\Models\ProjectIncomeSegment $segment, AuditLogService $audit): RedirectResponse
+    {
+        $this->authorizeView($request, $project);
+        abort_unless($request->user()->canAdministerProjects(), 403);
+        abort_unless($segment->project_id === $project->id, 404);
+
+        $segment->delete();
+        $audit->record('project_income_segment_removed', $project, "Income segment removed from project: {$project->title}.");
+
+        return back()->with('success', 'Income segment removed.');
+    }
+
     private function validated(Request $request): array
     {
         return $request->validate([
@@ -169,6 +228,7 @@ class ProjectController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
             'status' => ['required', Rule::in(Project::STATUSES)],
+            'contract_value' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99'],
             'progress_percent' => ['required', 'integer', 'min:0', 'max:100'],
             'comment' => ['nullable', 'string', 'max:2000'],
             'planned_date' => ['nullable', 'date'],

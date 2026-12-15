@@ -203,4 +203,91 @@
             @endif
         </section>
     @endif
+    @php
+        $segments = $project->incomeSegments;
+        $contractValue = (float) $project->contract_value;
+        $received = (float) $segments->sum('paid_amount');
+        $outstanding = max(0, $contractValue - $received);
+        $receivedPct = $contractValue > 0 ? round($received / $contractValue * 100, 1) : 0;
+    @endphp
+    <section class="panel mt-6">
+        <div class="panel-heading">
+            <h2 class="section-title">Project income</h2>
+            <span>Agreed E{{ number_format($contractValue, 2) }}</span>
+        </div>
+
+        <div class="mt-4 grid gap-4 sm:grid-cols-3">
+            <div class="metric-card">
+                <span>Received</span>
+                <strong>E{{ number_format($received, 2) }}</strong>
+                <p class="metric-foot">{{ $receivedPct }}% of the agreed value</p>
+            </div>
+            <div class="metric-card">
+                <span>Yet to be paid</span>
+                <strong>E{{ number_format($outstanding, 2) }}</strong>
+                <p class="metric-foot">Outstanding on this project</p>
+            </div>
+            <div class="metric-card">
+                <span>Payment segments</span>
+                <strong>{{ $segments->count() }}</strong>
+                <p class="metric-foot">Agreed splits</p>
+            </div>
+        </div>
+
+        <div class="mt-4 h-2 w-full overflow-hidden rounded-full bg-neutral-100">
+            <div class="h-full rounded-full bg-[#087aa5]" style="width: {{ min(100, $receivedPct) }}%"></div>
+        </div>
+
+        @if($segments->isNotEmpty())
+            <div class="mt-4 overflow-x-auto">
+                <table class="data-table">
+                    <thead>
+                        <tr><th>Segment</th><th class="text-right">Share</th><th class="text-right">Amount</th><th>Due</th><th class="text-right">Paid</th><th class="text-right">Balance</th>@if($canAdminister)<th class="text-right">Record payment</th>@endif</tr>
+                    </thead>
+                    <tbody>
+                        @foreach($segments as $segment)
+                            <tr>
+                                <td><strong>{{ $segment->label }}</strong>@if($segment->notes)<span class="block text-xs text-neutral-500">{{ $segment->notes }}</span>@endif</td>
+                                <td class="text-right tabular-nums">{{ number_format((float) $segment->percentage, 2) }}%</td>
+                                <td class="text-right tabular-nums">E{{ number_format((float) $segment->amount, 2) }}</td>
+                                <td>{{ $segment->due_date?->format('d M Y') ?? '—' }}</td>
+                                <td class="text-right tabular-nums">E{{ number_format((float) $segment->paid_amount, 2) }}@if($segment->paid_on)<span class="block text-xs text-neutral-500">{{ $segment->paid_on->format('d M Y') }}</span>@endif</td>
+                                <td class="text-right tabular-nums {{ $segment->isPaid() ? 'text-emerald-700' : '' }}">E{{ number_format($segment->balance(), 2) }}</td>
+                                @if($canAdminister)
+                                    <td class="text-right">
+                                        <div class="flex flex-wrap items-start justify-end gap-2">
+                                            <form class="flex flex-wrap items-end justify-end gap-2" method="POST" action="{{ route('projects.income.payment', [$project, $segment]) }}">
+                                                @csrf
+                                                <input class="input w-28" type="number" step="0.01" min="0" max="{{ (float) $segment->amount }}" name="paid_amount" value="{{ (float) $segment->paid_amount }}" aria-label="Amount paid">
+                                                <input class="input w-36" type="date" name="paid_on" value="{{ $segment->paid_on?->toDateString() ?? now()->toDateString() }}" aria-label="Paid on">
+                                                <button class="btn-secondary" type="submit">Save</button>
+                                            </form>
+                                            <form method="POST" action="{{ route('projects.income.destroy', [$project, $segment]) }}" onsubmit="return confirm('Remove this income segment?')">
+                                                @csrf @method('DELETE')
+                                                <button class="link text-rose-700" type="submit">Remove</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                @endif
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @else
+            <p class="empty mt-4">No income segments agreed yet.</p>
+        @endif
+
+        @if($canAdminister)
+            <form class="mt-5 grid gap-3 md:grid-cols-5" method="POST" action="{{ route('projects.income.store', $project) }}">
+                @csrf
+                <label class="md:col-span-2"><span class="label">Segment</span><input class="input" name="label" required maxlength="160" placeholder="e.g. Deposit, Phase 1, Final"></label>
+                <label><span class="label">Share (%)</span><input class="input" type="number" step="0.01" min="0" max="100" name="percentage" required></label>
+                <label><span class="label">Amount (optional)</span><input class="input" type="number" step="0.01" min="0" name="amount" placeholder="Auto from %"></label>
+                <label><span class="label">Due date</span><input class="input" type="date" name="due_date"></label>
+                <div class="md:col-span-5 flex justify-end"><button class="btn-primary" type="submit">Add Income Segment</button></div>
+            </form>
+        @endif
+    </section>
+
 @endsection

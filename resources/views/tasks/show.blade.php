@@ -18,6 +18,8 @@
             <dl class="mt-4 grid gap-4 md:grid-cols-2">
                 <div><dt class="label">Assignee</dt><dd>{{ $task->assignee?->name ?: 'Unassigned' }}</dd></div>
                 <div><dt class="label">Due Date</dt><dd>{{ $task->due_date?->toFormattedDateString() ?: 'No due date' }}</dd></div>
+                        <div><dt class="label">Follow-up</dt><dd>{{ $task->follow_up_date?->toFormattedDateString() ?: 'No follow-up set' }}@if($task->follow_up_note)<span class="block text-xs text-neutral-500">{{ $task->follow_up_note }}</span>@endif</dd></div>
+                        <div><dt class="label">Submission status</dt><dd>{{ $task->submission_status ?: '—' }}</dd></div>
                 <div><dt class="label">Created By</dt><dd>{{ $task->creator?->name ?: 'System' }}</dd></div>
                 <div><dt class="label">Linked Record</dt><dd>{{ $task->taskable ? class_basename($task->taskable).' #'.$task->taskable->getKey() : 'Standalone' }}</dd></div>
                 <div class="md:col-span-2"><dt class="label">Description</dt><dd class="whitespace-pre-line">{{ $task->description ?: 'No description.' }}</dd></div>

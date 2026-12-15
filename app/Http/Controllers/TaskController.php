@@ -239,6 +239,9 @@ class TaskController extends Controller
             'department_id' => ['nullable', 'exists:departments,id'],
             'assigned_to' => ['nullable', 'exists:users,id'],
             'due_date' => ['nullable', 'date'],
+            'follow_up_date' => ['nullable', 'date'],
+            'follow_up_note' => ['nullable', 'string', 'max:255'],
+            'submission_status' => ['nullable', Rule::in(CrmTask::SUBMISSION_STATUSES)],
             'duration_days' => ['nullable', 'integer', 'min:1', 'max:365'],
             'related_record' => ['nullable', 'string'],
         ]);

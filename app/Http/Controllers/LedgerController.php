@@ -219,6 +219,7 @@ class LedgerController extends Controller
             'type' => ['required', 'in:debtor,creditor'],
             'name' => ['required', 'string', 'max:160'],
             'reference' => ['nullable', 'string', 'max:80'],
+            'tin_number' => ['nullable', 'string', 'max:40'],
             'amount' => ['required', 'numeric', 'min:0', 'max:9999999999999.99'],
             'proposed' => ['nullable', 'numeric', 'min:0'],
             'balance' => ['nullable', 'numeric', 'min:0', 'lte:amount'],

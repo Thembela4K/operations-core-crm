@@ -43,6 +43,7 @@ class Project extends Model
         'title',
         'description',
         'status',
+        'contract_value',
         'progress_percent',
         'comment',
         'planned_date',
@@ -61,6 +62,7 @@ class Project extends Model
             'target_date' => 'date',
             'completed_at' => 'datetime',
             'progress_percent' => 'integer',
+            'contract_value' => 'decimal:2',
         ];
     }
 
@@ -125,6 +127,23 @@ class Project extends Model
     public function documents(): \Illuminate\Database\Eloquent\Relations\MorphMany
     {
         return $this->morphMany(Document::class, 'documentable');
+    }
+
+
+    /** The agreed income splits for this project. */
+    public function incomeSegments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ProjectIncomeSegment::class)->orderBy('due_date')->orderBy('id');
+    }
+
+    public function incomePaid(): float
+    {
+        return round((float) $this->incomeSegments->sum('paid_amount'), 2);
+    }
+
+    public function incomeOutstanding(): float
+    {
+        return round(max(0, (float) $this->contract_value - $this->incomePaid()), 2);
     }
 
 }

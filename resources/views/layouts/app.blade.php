@@ -36,6 +36,8 @@
                 $activeModule = 'people';
             } elseif (request()->routeIs('policies.*')) {
                 $activeModule = 'policies';
+            } elseif (request()->routeIs('claims.*')) {
+                $activeModule = 'claims';
             } elseif (request()->routeIs('suppliers.*') || request()->routeIs('purchases.*') || request()->routeIs('hardware.*')) {
                 $activeModule = 'suppliers';
             } elseif (request()->routeIs('documents.*')) {
@@ -122,6 +124,11 @@
                     'meta' => $user->canManageUsers() ? 'Accounts, contracts and leave' : 'Leave, attendance and balances',
                     'route' => $user->canManageUsers() ? route('users.index') : route('leave.index'),
                     'visible' => true, 'icon' => $user->canManageUsers() ? 'people' : 'leave', 'badge' => null,
+                ],
+                [
+                    'key' => 'claims', 'section' => 'Business Administration',
+                    'label' => 'Claims', 'meta' => 'Staff expense claims and reimbursements',
+                    'route' => route('claims.index'), 'visible' => true, 'icon' => 'finance', 'badge' => null,
                 ],
                 [
                     'key' => 'policies', 'section' => 'Business Administration',
@@ -226,6 +233,10 @@
                 'user-profile' => [
                     ['label' => 'My Profile', 'route' => route('user-profile.index'), 'active' => request()->routeIs('user-profile.*'), 'visible' => true, 'badge' => null],
                     ['label' => 'Change Password', 'route' => route('profile.password'), 'active' => request()->routeIs('profile.password*'), 'visible' => true, 'badge' => null],
+                ],
+                'claims' => [
+                    ['label' => 'Claims', 'route' => route('claims.index'), 'active' => request()->routeIs('claims.index') || request()->routeIs('claims.show'), 'visible' => true, 'badge' => null],
+                    ['label' => 'New Claim', 'route' => route('claims.create'), 'active' => request()->routeIs('claims.create'), 'visible' => true, 'badge' => null],
                 ],
                 'policies' => [
                     ['label' => 'Policy Library', 'route' => route('policies.index'), 'active' => request()->routeIs('policies.index') || request()->routeIs('policies.show'), 'visible' => true, 'badge' => null],

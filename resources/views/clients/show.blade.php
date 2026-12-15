@@ -18,6 +18,7 @@
                 @if(auth()->user()->canViewClientFinancials())
                     <div><dt class="label">Billing Email</dt><dd>{{ $client->billing_email ?: 'Not set' }}</dd></div>
                     <div><dt class="label">VAT / Tax Number</dt><dd>{{ $client->vat_number ?: 'Not set' }}</dd></div>
+                    <div><dt class="label">TIN Number</dt><dd>{{ $client->tin_number ?: 'Not set' }}</dd></div>
                 @endif
                 <div class="md:col-span-2"><dt class="label">Address</dt><dd class="whitespace-pre-line">{{ $client->address ?: 'No address captured.' }}</dd></div>
                 <div class="md:col-span-2"><dt class="label">Notes</dt><dd class="whitespace-pre-line">{{ $client->notes ?: 'No notes.' }}</dd></div>

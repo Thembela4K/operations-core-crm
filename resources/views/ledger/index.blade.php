@@ -185,6 +185,7 @@
                         <div class="grid gap-3 md:grid-cols-4">
                             <label><span class="label">{{ $section['party'] }}</span><input class="input" name="name" value="{{ $isRetry ? old('name') : '' }}" maxlength="160" required></label>
                             <label><span class="label">Reference (optional)</span><input class="input" name="reference" value="{{ $isRetry ? old('reference') : '' }}" maxlength="80"></label>
+                            <label><span class="label">TIN number (optional)</span><input class="input" name="tin_number" value="{{ $isRetry ? old('tin_number') : '' }}" maxlength="40"></label>
                             <label><span class="label">Original amount (E)</span><input class="input" type="number" step="0.01" min="0" name="amount" value="{{ $isRetry ? old('amount') : '' }}" required></label>
                             <label><span class="label">Due date (optional)</span><input class="input" type="date" name="due_date" value="{{ $isRetry ? old('due_date') : '' }}"></label>
                             @if($section['type'] === 'creditor')

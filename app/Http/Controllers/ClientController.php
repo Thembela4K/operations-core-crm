@@ -102,6 +102,7 @@ class ClientController extends Controller
             'phone' => ['nullable', 'string', 'max:50'],
             'billing_email' => ['nullable', 'email', 'max:255'],
             'vat_number' => ['nullable', 'string', 'max:80'],
+            'tin_number' => ['nullable', 'string', 'max:40'],
             'address' => ['nullable', 'string'],
             'city' => ['nullable', 'string', 'max:120'],
             'country' => ['nullable', 'string', 'max:120'],
