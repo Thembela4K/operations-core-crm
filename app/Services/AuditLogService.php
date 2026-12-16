@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Http\Middleware\IdentifyAuditBrowser;
 use App\Models\AuditLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ class AuditLogService
             'auditable_id' => $record?->getKey(),
             'user_id' => Auth::id(),
             'event' => $event,
+            'browser_id' => $request instanceof Request ? $request->attributes->get(IdentifyAuditBrowser::ATTRIBUTE) : null,
             'description' => $description,
             'old_values' => $oldValues ?: null,
             'new_values' => $newValues ?: null,

@@ -30,6 +30,7 @@ class AuditLogController extends Controller
                         ->orWhere('auditable_type', 'like', "%{$search}%");
                 });
             })
+            ->when($request->filled('browser_id'), fn ($query) => $query->where('browser_id', strtolower($request->string('browser_id')->trim()->toString())))
             ->when($request->filled('from'), fn ($query) => $query->whereDate('created_at', '>=', $request->date('from')))
             ->when($request->filled('to'), fn ($query) => $query->whereDate('created_at', '<=', $request->date('to')))
             ->latest('id')

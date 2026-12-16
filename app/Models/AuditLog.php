@@ -18,6 +18,7 @@ class AuditLog extends Model
         'new_values',
         'ip_address',
         'user_agent',
+        'browser_id',
     ];
 
     protected function casts(): array

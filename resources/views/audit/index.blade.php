@@ -35,7 +35,11 @@
             <label><span class="label">From</span><input class="input" type="date" name="from" value="{{ request('from') }}"></label>
             <label><span class="label">To</span><input class="input" type="date" name="to" value="{{ request('to') }}"></label>
         </div>
-        <div class="md:col-span-5 flex justify-end gap-2">
+        <label class="md:col-span-2">
+            <span class="label">Browser ID</span>
+            <input class="input" name="browser_id" value="{{ request('browser_id') }}" placeholder="Paste a Browser ID">
+        </label>
+        <div class="md:col-span-3 flex items-end justify-end gap-2">
             <a class="btn-secondary" href="{{ route('audit.index') }}">Reset</a>
             <button class="btn-primary" type="submit">Apply filters</button>
         </div>
@@ -49,7 +53,7 @@
         <table class="data-table mt-4">
             <thead>
                 <tr>
-                    <th>When</th><th>Person</th><th>Event</th><th>Description</th><th>Record</th><th>Address</th>
+                    <th>When</th><th>Person</th><th>Event</th><th>Description</th><th>Record</th><th>Browser ID</th><th>IP address</th>
                 </tr>
             </thead>
             <tbody>
@@ -69,10 +73,17 @@
                                 —
                             @endif
                         </td>
+                        <td class="whitespace-nowrap text-xs">
+                            @if($log->browser_id)
+                                <a class="link font-mono" title="Filter audit entries by this browser" href="{{ route('audit.index', array_merge(request()->only('event', 'user_id', 'from', 'to', 'search'), ['browser_id' => $log->browser_id])) }}">{{ $log->browser_id }}</a>
+                            @else
+                                <span class="text-neutral-500">Not recorded</span>
+                            @endif
+                        </td>
                         <td class="text-xs text-neutral-500">{{ $log->ip_address ?: '—' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="6"><p class="empty">No audit entries match these filters.</p></td></tr>
+                    <tr><td colspan="7"><p class="empty">No audit entries match these filters.</p></td></tr>
                 @endforelse
             </tbody>
         </table>
