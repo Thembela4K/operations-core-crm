@@ -79,6 +79,7 @@ class StaffContractController extends Controller
     public function renewForm(Request $request, StaffContract $contract): View
     {
         $this->authorizeContracts($request);
+        abort_if($request->user()->isReadOnly(), 403);
 
         return view('staff_contracts.renew', [
             'contract' => $contract->load('user.department'),

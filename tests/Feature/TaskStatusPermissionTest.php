@@ -38,8 +38,13 @@ class TaskStatusPermissionTest extends TestCase
         $trainee = $this->user('Trainee Person', 'trainee@example.com', $department, User::LEVEL_TRAINEE);
         $task = $this->task($owner, $department);
 
-        $this->actingAs($trainee)
-            ->post(route('tasks.status', $task), ['status' => CrmTask::STATUS_DONE])
+        $this->actingAs($trainee)->get(route('tasks.show', $task))
+            ->assertOk()
+            ->assertDontSee(route('tasks.edit', $task), false)
+            ->assertDontSee(route('tasks.status', $task), false)
+            ->assertSee(route('tasks.comments.store', $task), false);
+
+        $this->post(route('tasks.status', $task), ['status' => CrmTask::STATUS_DONE])
             ->assertForbidden();
 
         $this->assertSame(CrmTask::STATUS_IN_PROGRESS, $task->fresh()->status);

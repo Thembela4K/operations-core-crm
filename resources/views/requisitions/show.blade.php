@@ -20,16 +20,16 @@
             <a class="btn-secondary" href="{{ route('requisitions.index') }}">Back</a>
             <a class="btn-secondary" href="{{ route('requisitions.print', $requisition) }}" target="_blank">Print</a>
             <a class="btn-secondary" href="{{ route('requisitions.pdf', $requisition) }}">PDF</a>
-            @if($canEdit)
+            @if($canEdit && ! $user->isReadOnly())
                 <a class="btn-secondary" href="{{ route('requisitions.edit', $requisition) }}">Edit</a>
                 @if($requisition->status !== \App\Models\Requisition::STATUS_SUBMITTED)
                     <form method="POST" action="{{ route('requisitions.submit', $requisition) }}">@csrf<button class="btn-primary" type="submit">Submit</button></form>
                 @endif
             @endif
-            @if($canCancel)
+            @if($canCancel && ! $user->isReadOnly())
                 <form method="POST" action="{{ route('requisitions.cancel', $requisition) }}">@csrf<button class="btn-secondary" type="submit">Cancel</button></form>
             @endif
-            @if($user->isBusinessAdmin())
+            @if($user->isBusinessAdmin() && in_array($requisition->status, [\App\Models\Requisition::STATUS_DRAFT, \App\Models\Requisition::STATUS_CANCELLED, \App\Models\Requisition::STATUS_REJECTED], true) && ! \App\Models\Expense::query()->where('requisition_id', $requisition->id)->exists())
                 <form method="POST" action="{{ route('requisitions.destroy', $requisition) }}" onsubmit="return confirm('Delete this requisition?')">
                     @csrf
                     @method('DELETE')
@@ -40,10 +40,15 @@
     </div>
 
     @if($sourceTicket ?? null)
+        @php($canOpenTicket = $user->canTriageItTickets() || in_array($user->id, [$sourceTicket->requester_id, $sourceTicket->assigned_to, $sourceTicket->created_by], true))
         <section class="panel mt-6">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="section-title">Raised from IT Ticket</h2>
-                <a class="text-link" href="{{ route('tickets.show', $sourceTicket) }}">{{ $sourceTicket->ticket_number }}</a>
+                @if($canOpenTicket)
+                    <a class="text-link" href="{{ route('tickets.show', $sourceTicket) }}">{{ $sourceTicket->ticket_number }}</a>
+                @else
+                    <span>{{ $sourceTicket->ticket_number }}</span>
+                @endif
             </div>
             <dl class="mt-4 grid gap-4 md:grid-cols-2">
                 <div><dt class="label">Ticket</dt><dd>{{ $sourceTicket->title }}</dd></div>
@@ -60,7 +65,11 @@
                     <span class="label">Ticket Attachments</span>
                     <div class="mt-2 flex flex-wrap gap-2">
                         @foreach($sourceTicket->documents as $ticketDocument)
-                            <a class="btn-secondary" href="{{ route('documents.download', $ticketDocument) }}">{{ $ticketDocument->original_name }}</a>
+                            @if($canOpenTicket && \Illuminate\Support\Facades\Storage::exists($ticketDocument->path))
+                                <a class="btn-secondary" href="{{ route('tickets.attachments.download', [$sourceTicket, $ticketDocument]) }}">{{ $ticketDocument->original_name }}</a>
+                            @else
+                                <span>{{ $ticketDocument->original_name }}</span>
+                            @endif
                         @endforeach
                     </div>
                 </div>
@@ -180,7 +189,7 @@
         <section class="panel">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="section-title">Documents</h2>
-                @if($canEdit || $user->canAdministerRequisitions())
+                @if(($canEdit || $user->canAdministerRequisitions()) && ($user->isManagingDirector() || $user->canAdministerRequisitions() || $requisition->department_id === $user->department_id))
                     <form method="POST" action="{{ route('documents.store') }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
                         @csrf
                         <input type="hidden" name="module" value="requisition">

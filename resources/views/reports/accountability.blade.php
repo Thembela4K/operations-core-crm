@@ -6,7 +6,9 @@
             <h1 class="page-title">Accountability</h1>
             <p class="page-subtitle">Overdue work and overdue money, by owner and by department.</p>
         </div>
-        <a class="btn-secondary" href="{{ route('ledger.index') }}">Debtors &amp; Creditors</a>
+        @if(auth()->user()->canAccessModule('finance'))
+            <a class="btn-secondary" href="{{ route('ledger.index') }}">Debtors &amp; Creditors</a>
+        @endif
     </div>
 
     <div class="mt-6 grid gap-4 md:grid-cols-3 xl:grid-cols-5">

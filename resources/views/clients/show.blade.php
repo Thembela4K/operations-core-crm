@@ -6,7 +6,7 @@
             <h1 class="page-title">{{ $client->name }}</h1>
             <p class="page-subtitle">{{ $client->client_code }} | {{ $client->email ?: 'No email' }} | {{ $client->phone ?: 'No phone' }}</p>
         </div>
-        @if(auth()->user()->canManageFinance())
+        @if(auth()->user()->canManageClients() && ! auth()->user()->isReadOnly())
             <a class="btn-secondary" href="{{ route('clients.edit', $client) }}">Edit Client</a>
         @endif
     </div>
@@ -41,6 +41,7 @@
     </div>
 
     <div class="mt-6 grid gap-6 xl:grid-cols-2">
+        @if($canOpenQuotations)
         <section class="panel">
             <h2 class="section-title">Sales Quotations</h2>
             <div class="mt-4 divide-y divide-neutral-100">
@@ -54,7 +55,8 @@
                 @endforelse
             </div>
         </section>
-        @if(auth()->user()->canAccessModule('finance'))
+        @endif
+        @if($canOpenInvoices)
         <section class="panel">
             <h2 class="section-title">Invoices</h2>
             <div class="mt-4 divide-y divide-neutral-100">

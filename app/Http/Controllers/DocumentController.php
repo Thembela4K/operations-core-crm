@@ -170,6 +170,7 @@ class DocumentController extends Controller
     {
         $document->load('documentable');
         $this->authorizeDocumentAccess($request, $document);
+        abort_unless(Storage::exists($document->path), 404);
 
         return Storage::download($document->path, $document->original_name);
     }
@@ -178,6 +179,7 @@ class DocumentController extends Controller
     {
         $document->load('documentable');
         $this->authorizeDocumentAccess($request, $document);
+        abort_unless(Storage::exists($document->path), 404);
 
         abort_unless($document->isPreviewable(), 415);
 
@@ -298,6 +300,12 @@ class DocumentController extends Controller
     {
         abort_unless($this->isSupportedAttachmentParent($record), 404);
 
+        if ($record instanceof \App\Models\Claim) {
+            abort_unless($record->canBeViewedBy($request->user()), 403);
+
+            return;
+        }
+
         if ($record instanceof CrmTask) {
             if ($request->user()->canViewReports() || $record->department_id === $request->user()->department_id || $record->assigned_to === $request->user()->id || $record->created_by === $request->user()->id) {
                 return;
@@ -398,14 +406,9 @@ class DocumentController extends Controller
         }
 
         if ($record instanceof \App\Models\Claim) {
-            $isOwner = $record->user_id === $request->user()->id;
-            $isDecider = $request->user()->canManageExpenses() || $request->user()->isHr() || $request->user()->hasRole(\App\Models\User::ROLE_MANAGING_DIRECTOR);
+            abort_unless($record->canBeViewedBy($request->user()), 403);
 
-            if ($isOwner || $isDecider) {
-                return;
-            }
-
-            abort(403);
+            return;
         }
 
         if ($record instanceof \App\Models\Project) {

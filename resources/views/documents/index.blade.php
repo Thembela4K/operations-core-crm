@@ -68,9 +68,10 @@
                 </thead>
                 <tbody>
                     @forelse($documents as $document)
+                        @php($fileAvailable = \Illuminate\Support\Facades\Storage::exists($document->path))
                         <tr>
                             <td>
-                                @if($document->isPreviewable())
+                                @if($fileAvailable && $document->isPreviewable())
                                     <button class="link text-left" type="button"
                                             data-document-preview-open
                                             data-preview-url="{{ route('documents.preview', $document) }}#toolbar=1&navpanes=0&view=FitH"
@@ -78,10 +79,13 @@
                                             data-title="{{ $document->original_name }}">
                                         <strong>{{ $document->title ?: $document->original_name }}</strong>
                                     </button>
-                                @else
+                                @elseif($fileAvailable)
                                     <a class="link" href="{{ route('documents.download', $document) }}">
                                         <strong>{{ $document->title ?: $document->original_name }}</strong>
                                     </a>
+                                @else
+                                    <strong>{{ $document->title ?: $document->original_name }}</strong>
+                                    <span class="ml-2 text-xs text-neutral-500">File unavailable</span>
                                 @endif
                                 <br>
                                 <span class="text-xs text-neutral-500">{{ $document->tags ?: $document->original_name }}</span>
@@ -96,14 +100,16 @@
                             @endif
                             <td class="text-right">
                                 <div class="flex flex-wrap justify-end gap-2">
-                                    @if($document->isPreviewable())
+                                    @if($fileAvailable && $document->isPreviewable())
                                         <button class="link" type="button"
                                                 data-document-preview-open
                                                 data-preview-url="{{ route('documents.preview', $document) }}#toolbar=1&navpanes=0&view=FitH"
                                                 data-download-url="{{ route('documents.download', $document) }}"
                                                 data-title="{{ $document->original_name }}">View</button>
                                     @endif
-                                    <a class="link" href="{{ route('documents.download', $document) }}">Download</a>
+                                    @if($fileAvailable)
+                                        <a class="link" href="{{ route('documents.download', $document) }}">Download</a>
+                                    @endif
                                     @if($tab === 'company' && $canManageCompany)
                                         <form method="POST" action="{{ route('documents.destroy', $document) }}" onsubmit="return confirm('Delete this company document?')">
                                             @csrf

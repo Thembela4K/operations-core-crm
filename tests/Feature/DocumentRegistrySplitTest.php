@@ -139,6 +139,28 @@ class DocumentRegistrySplitTest extends TestCase
         $this->assertSame(1, Document::query()->count());
     }
 
+    public function test_missing_company_document_has_no_preview_or_download_control(): void
+    {
+        $admin = $this->user('Admin', 'admin.docs@example.com', User::ROLE_BUSINESS_ADMIN);
+        $document = Document::query()->create([
+            'category' => Document::CATEGORY_TRADING_LICENSE,
+            'title' => 'Missing licence',
+            'is_company_document' => true,
+            'original_name' => 'licence.pdf',
+            'stored_name' => 'licence.pdf',
+            'path' => 'documents/company/missing-licence.pdf',
+            'mime_type' => 'application/pdf',
+            'size' => 16,
+            'uploaded_by' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)->get(route('documents.index', ['tab' => 'company']))
+            ->assertOk()->assertSee('Missing licence')->assertSee('File unavailable')
+            ->assertDontSee(route('documents.preview', $document), false)
+            ->assertDontSee(route('documents.download', $document), false);
+        $this->get(route('documents.download', $document))->assertNotFound();
+    }
+
     private function department(string $name): Department
     {
         return Department::query()->firstOrCreate(

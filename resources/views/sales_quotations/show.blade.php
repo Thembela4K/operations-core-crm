@@ -12,7 +12,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a class="btn-secondary" href="{{ route('sales-quotations.print', $salesQuotation) }}" target="_blank">Print</a>
-            <a class="btn-secondary" href="{{ route('sales-quotations.pdf', $salesQuotation) }}">PDF</a>
+            @if(auth()->user()->canViewReports() || $salesQuotation->department_id === auth()->user()->department_id)<a class="btn-secondary" href="{{ route('sales-quotations.pdf', $salesQuotation) }}">PDF</a>@endif
             @if(in_array($salesQuotation->status, [\App\Models\SalesQuotation::STATUS_DRAFT, \App\Models\SalesQuotation::STATUS_REJECTED], true) && $canTrackOutcome)
                 <a class="btn-secondary" href="{{ route('sales-quotations.edit', $salesQuotation) }}">Edit</a>
                 <form method="POST" action="{{ route('sales-quotations.submit', $salesQuotation) }}">@csrf<button class="btn-primary" type="submit">Submit for Approval</button></form>

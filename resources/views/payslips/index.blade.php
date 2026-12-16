@@ -37,6 +37,7 @@
         </table>
     </section>
 
+    @unless(auth()->user()->isReadOnly())
     <section class="panel mt-6">
         <h2 class="section-title">Request a payslip</h2>
             @if($available->isEmpty())
@@ -57,4 +58,5 @@
             </form>
         @endif
     </section>
+    @endunless
 @endsection

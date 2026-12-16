@@ -6,7 +6,9 @@
             <h1 class="page-title">Projects</h1>
             <p class="page-subtitle">The projects you are working on &mdash; progress, completion status and notes.</p>
         </div>
-        <a class="btn-primary" href="{{ route('projects.create') }}">Add Project</a>
+        @if(! auth()->user()->isReadOnly())
+            <a class="btn-primary" href="{{ route('projects.create') }}">Add Project</a>
+        @endif
     </div>
 
     <div class="dashboard-metrics mt-6">

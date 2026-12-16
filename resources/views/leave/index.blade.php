@@ -6,7 +6,9 @@
             <h1 class="page-title">Leave</h1>
             <p class="page-subtitle">Apply for leave, track the annual working-day balance, and approve applications.</p>
         </div>
-        <a class="btn-primary" href="{{ route('leave.create') }}">Apply for Leave</a>
+        @unless(auth()->user()->isReadOnly())
+            <a class="btn-primary" href="{{ route('leave.create') }}">Apply for Leave</a>
+        @endunless
     </div>
 
     <section class="panel mt-6">
@@ -135,6 +137,7 @@
 
             <div class="mt-4 flex flex-wrap gap-2">
                 @forelse($holidays as $holiday)
+                    @if($canRemoveHolidays)
                     <form method="POST" action="{{ route('leave.holidays.destroy', $holiday) }}">
                         @csrf
                         @method('DELETE')
@@ -142,6 +145,9 @@
                             {{ $holiday->holiday_date->toFormattedDateString() }} &middot; {{ $holiday->name }} &times;
                         </button>
                     </form>
+                    @else
+                        <span class="status-pill">{{ $holiday->holiday_date->toFormattedDateString() }} &middot; {{ $holiday->name }}</span>
+                    @endif
                 @empty
                     <p class="empty">No public holidays configured.</p>
                 @endforelse

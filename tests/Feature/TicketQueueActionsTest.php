@@ -125,6 +125,27 @@ class TicketQueueActionsTest extends TestCase
             ->assertSee('Submitted');
     }
 
+    public function test_ticket_attachments_download_only_through_the_visible_parent_ticket(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake();
+        $department = $this->department('Finance', false);
+        $requester = $this->user('Requester', 'requester.attach@example.test', $department);
+        $colleague = $this->user('Another requester', 'colleague.attach@example.test', $department);
+        $ticket = $this->ticket($requester, 'Need a download');
+        $anotherTicket = $this->ticket($requester, 'Another ticket');
+
+        $this->actingAs($requester)->post(route('tickets.attachments.store', $ticket), [
+            'document' => \Illuminate\Http\UploadedFile::fake()->create('ticket-proof.pdf'),
+        ])->assertRedirect();
+        $document = $ticket->documents()->firstOrFail();
+        $download = route('tickets.attachments.download', [$ticket, $document]);
+
+        $this->get(route('tickets.show', $ticket))->assertOk()->assertSee($download, false);
+        $this->get($download)->assertOk()->assertDownload('ticket-proof.pdf');
+        $this->get(route('tickets.attachments.download', [$anotherTicket, $document]))->assertNotFound();
+        $this->actingAs($colleague)->get($download)->assertForbidden();
+    }
+
     private function ticket(User $requester, string $title): Ticket
     {
         return Ticket::query()->create([

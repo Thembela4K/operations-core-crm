@@ -54,7 +54,7 @@ class UserProfileController extends Controller
         return view('profile.information', [
             'subject' => $user,
             'profile' => $user->profileOrCreate(),
-            'canEdit' => true,
+            'canEdit' => ! $user->isReadOnly(),
             'canViewAll' => $user->canViewAllUserProfiles(),
         ]);
     }
@@ -109,7 +109,7 @@ class UserProfileController extends Controller
             'subject' => $user,
             'profile' => $user->profileOrCreate(),
             // Read-only unless you are looking at your own record.
-            'canEdit' => $actor->canEditUserProfile($user),
+            'canEdit' => $actor->canAccessPeopleRecords() && ! $actor->isReadOnly() && $actor->canEditUserProfile($user),
             'canViewAll' => $actor->canViewAllUserProfiles(),
         ]);
     }

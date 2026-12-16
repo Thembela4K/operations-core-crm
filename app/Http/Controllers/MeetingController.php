@@ -30,6 +30,8 @@ class MeetingController extends Controller
 
     public function create(Request $request): View
     {
+        abort_if($request->user()->isReadOnly(), 403);
+
         return view('meetings.form', [
             'meeting' => new Meeting([
                 'starts_at' => now()->addDay()->setTime(10, 0),
@@ -55,7 +57,7 @@ class MeetingController extends Controller
 
         return view('meetings.show', [
             'meeting' => $meeting->load(['attendees', 'creator']),
-            'canEdit' => $request->user()->id === $meeting->created_by || $request->user()->isBusinessAdmin(),
+            'canEdit' => ! $request->user()->isReadOnly() && ($request->user()->id === $meeting->created_by || $request->user()->isBusinessAdmin()),
         ]);
     }
 
@@ -133,7 +135,7 @@ class MeetingController extends Controller
 
     private function authorizeEdit(Request $request, Meeting $meeting): void
     {
-        if ($request->user()->id === $meeting->created_by || $request->user()->isBusinessAdmin()) {
+        if (! $request->user()->isReadOnly() && ($request->user()->id === $meeting->created_by || $request->user()->isBusinessAdmin())) {
             return;
         }
 

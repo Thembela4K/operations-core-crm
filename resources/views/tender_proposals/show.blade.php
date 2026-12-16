@@ -13,13 +13,15 @@
             <p class="page-subtitle">{{ $tenderProposal->status }} | due {{ $tenderProposal->closing_date->toDateString() }}</p>
         </div>
         <div class="flex gap-2">
-            @if(auth()->check())
+            @if(auth()->user()->canManage())
                 <a class="btn-secondary" href="{{ route('tender-proposals.edit', $tenderProposal) }}">Edit</a>
+                @if(auth()->user()->canCoordinateTenders())
                 <form method="POST" action="{{ route('tender-proposals.destroy', $tenderProposal) }}" onsubmit="return confirm('Delete this tender proposal?')">
                     @csrf
                     @method('DELETE')
                     <button class="btn-danger" type="submit">Delete</button>
                 </form>
+                @endif
             @endif
         </div>
     </div>
@@ -211,7 +213,7 @@
         <section class="panel">
             <div class="panel-heading">
                 <h2 class="section-title">Payments</h2>
-                <a class="link text-sm" href="{{ route('invoices.create', ['source' => 'tender', 'source_id' => $tenderProposal->id]) }}">Bill a segment</a>
+                @if(auth()->user()->canAccessModule('finance_docs') && auth()->user()->canCreateInvoices())<a class="link text-sm" href="{{ route('invoices.create', ['source' => 'tender', 'source_id' => $tenderProposal->id]) }}">Bill a segment</a>@endif
             </div>
             @php
                 $billed = (float) $tenderProposal->invoices->sum('total');
@@ -230,7 +232,7 @@
             <ul class="mt-3 space-y-1 text-sm">
                 @forelse($tenderProposal->invoices as $invoice)
                     <li class="flex justify-between gap-2">
-                        <a class="link" href="{{ route('invoices.show', $invoice) }}">{{ $invoice->invoice_number }}</a>
+                        @if($invoice->canBeViewedBy(auth()->user()))<a class="link" href="{{ route('invoices.show', $invoice) }}">{{ $invoice->invoice_number }}</a>@endif
                         <span class="text-xs text-neutral-500">{{ $invoice->segment_label ?? '—' }}</span>
                         <strong class="tabular-nums">E{{ number_format((float) $invoice->total, 2) }}</strong>
                     </li>

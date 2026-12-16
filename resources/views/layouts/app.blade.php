@@ -196,7 +196,7 @@
             $subNavItems = match ($activeModule) {
                 'clients' => [
                     ['label' => 'Client Register', 'route' => route('clients.index'), 'active' => request()->routeIs('clients.index') || request()->routeIs('clients.show'), 'visible' => true, 'badge' => null],
-                    ['label' => 'New Client', 'route' => route('clients.create'), 'active' => request()->routeIs('clients.create'), 'visible' => $user->canManageClients(), 'badge' => null],
+                    ['label' => 'New Client', 'route' => route('clients.create'), 'active' => request()->routeIs('clients.create'), 'visible' => $user->canManageClients() && ! $user->isReadOnly(), 'badge' => null],
                 ],
                 'finance' => [
                     ['label' => 'Invoices', 'route' => route('invoices.index'), 'active' => request()->routeIs('invoices.*'), 'visible' => $user->canAccessModule('finance_docs'), 'badge' => null],
@@ -222,7 +222,7 @@
                 ],
                 'tasks' => [
                     ['label' => 'Week Plan', 'route' => route('tasks.index'), 'active' => request()->routeIs('tasks.index') || request()->routeIs('tasks.show'), 'visible' => true, 'badge' => null],
-                    ['label' => 'New Entry', 'route' => route('tasks.create'), 'active' => request()->routeIs('tasks.create'), 'visible' => true, 'badge' => null],
+                    ['label' => 'New Entry', 'route' => route('tasks.create'), 'active' => request()->routeIs('tasks.create'), 'visible' => ! $user->isReadOnly(), 'badge' => null],
                     ['label' => 'Year Plan', 'route' => route('year-plans.index'), 'active' => request()->routeIs('year-plans.*'), 'visible' => true, 'badge' => null],
                     ['label' => 'Meetings', 'route' => route('meetings.index'), 'active' => request()->routeIs('meetings.*'), 'visible' => true, 'badge' => null],
                     ['label' => 'Weekly Report', 'route' => route('week-reports.index'), 'active' => request()->routeIs('week-reports.*'), 'visible' => true, 'badge' => null],
@@ -230,7 +230,7 @@
                 ],
                 'projects' => [
                     ['label' => 'Project Register', 'route' => route('projects.index'), 'active' => request()->routeIs('projects.index') || request()->routeIs('projects.show'), 'visible' => true, 'badge' => null],
-                    ['label' => 'Add Project', 'route' => route('projects.create'), 'active' => request()->routeIs('projects.create') || request()->routeIs('projects.edit'), 'visible' => true, 'badge' => null],
+                    ['label' => 'Add Project', 'route' => route('projects.create'), 'active' => request()->routeIs('projects.create') || request()->routeIs('projects.edit'), 'visible' => ! $user->isReadOnly(), 'badge' => null],
                 ],
                 'user-profile' => [
                     ['label' => 'My Profile', 'route' => route('user-profile.index'), 'active' => request()->routeIs('user-profile.*'), 'visible' => true, 'badge' => null],
@@ -238,7 +238,7 @@
                 ],
                 'claims' => [
                     ['label' => 'Claims', 'route' => route('claims.index'), 'active' => request()->routeIs('claims.index') || request()->routeIs('claims.show'), 'visible' => true, 'badge' => null],
-                    ['label' => 'New Claim', 'route' => route('claims.create'), 'active' => request()->routeIs('claims.create'), 'visible' => true, 'badge' => null],
+                    ['label' => 'New Claim', 'route' => route('claims.create'), 'active' => request()->routeIs('claims.create'), 'visible' => ! $user->isReadOnly(), 'badge' => null],
                 ],
                 'policies' => [
                     ['label' => 'Policy Library', 'route' => route('policies.index'), 'active' => request()->routeIs('policies.index') || request()->routeIs('policies.show'), 'visible' => true, 'badge' => null],
@@ -276,7 +276,7 @@
                 ],
                 'tickets' => [
                     ['label' => 'Ticket Queue', 'route' => route('tickets.index'), 'active' => request()->routeIs('tickets.index') || request()->routeIs('tickets.show'), 'visible' => true, 'badge' => null],
-                    ['label' => 'New Ticket', 'route' => route('tickets.create'), 'active' => request()->routeIs('tickets.create'), 'visible' => true, 'badge' => null],
+                    ['label' => 'New Ticket', 'route' => route('tickets.create'), 'active' => request()->routeIs('tickets.create'), 'visible' => ! $user->isReadOnly(), 'badge' => null],
                 ],
                 'admin' => [
                     ['label' => 'Staff Contracts', 'route' => route('staff-contracts.index'), 'active' => request()->routeIs('staff-contracts.*'), 'visible' => $user->canManageUsers(), 'badge' => null],

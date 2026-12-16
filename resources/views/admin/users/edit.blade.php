@@ -27,9 +27,4 @@
             <button class="btn-secondary" type="submit">Resend Invitation</button>
         </form>
     @endif
-    <form method="POST" action="{{ route('users.destroy', $user) }}" class="mt-4" onsubmit="return confirm('Delete this user?')">
-        @csrf
-        @method('DELETE')
-        <button class="btn-danger" type="submit">Delete User</button>
-    </form>
 @endsection

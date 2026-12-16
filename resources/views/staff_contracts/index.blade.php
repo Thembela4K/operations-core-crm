@@ -47,11 +47,9 @@
                             <span class="text-xs font-semibold {{ $contract->hasExpired() ? 'text-rose-700' : 'text-amber-700' }}">
                                 {{ $contract->hasExpired() ? abs($contract->daysRemaining()).' days ago' : $contract->daysRemaining().' days left' }}
                             </span>
-                            <form method="POST" action="{{ route('staff-contracts.renew', $contract) }}"
-                                  onsubmit="return confirm('Renew {{ $contract->user?->name }}'s contract?')">
-                                @csrf
-                                <button class="btn-secondary" type="submit">Renew</button>
-                            </form>
+                            @unless(auth()->user()->isReadOnly())
+                                <a class="btn-secondary" href="{{ route('staff-contracts.renew.form', $contract) }}">Renew</a>
+                            @endunless
                         </span>
                     </li>
                 @endforeach
@@ -121,6 +119,7 @@
                             </details>
                         </td>
                         <td class="text-right">
+                            @unless(auth()->user()->isReadOnly())
                             <div class="flex justify-end gap-3">
                                 <a class="link" href="{{ route('staff-contracts.renew.form', $contract) }}">Renew</a>
                                 <form method="POST" action="{{ route('staff-contracts.destroy', $contract) }}" onsubmit="return confirm('Remove this contract record?')">
@@ -128,6 +127,7 @@
                                     <button class="link text-rose-700" type="submit">Remove</button>
                                 </form>
                             </div>
+                            @endunless
                         </td>
                     </tr>
                 @empty
@@ -137,6 +137,7 @@
         </table>
     </section>
 
+    @unless(auth()->user()->isReadOnly())
     <section class="panel mt-6">
         <h2 class="section-title">Record a contract</h2>
         <form class="mt-4 grid gap-3 md:grid-cols-2" method="POST" action="{{ route('staff-contracts.store') }}">
@@ -171,6 +172,8 @@
             </div>
         </form>
     </section>
+
+    @endunless
 
     @if($withoutContract->isNotEmpty())
         <section class="panel mt-6">

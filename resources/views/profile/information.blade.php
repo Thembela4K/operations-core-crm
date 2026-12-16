@@ -27,7 +27,7 @@
     </div>
 </div>
 
-@if($isSelf)
+@if($isSelf && ! $readOnly)
 <form class="mt-6 space-y-6" method="POST" action="{{ route('profile.information.update') }}">
     @csrf
     @method('PUT')
@@ -192,7 +192,11 @@
         @endif
 
         <div class="flex justify-end">
-            <a class="btn-secondary" href="{{ route('user-information.index') }}">Back to all staff</a>
+            @if($canViewAll && ! $isSelf)
+                <a class="btn-secondary" href="{{ route('user-information.index') }}">Back to all staff</a>
+            @else
+                <a class="btn-secondary" href="{{ route('dashboard') }}">Back</a>
+            @endif
         </div>
     </div>
 @endif

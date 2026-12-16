@@ -31,15 +31,19 @@
                         <td>{{ $payment->payment_number }}</td>
                         <td>{{ $payment->payment_date?->format('d M Y') }}</td>
                         <td>
-                            @if($payment->invoice)
+                            @if($payment->invoice?->canBeViewedBy(auth()->user()))
                                 <a class="link" href="{{ route('invoices.show', $payment->invoice) }}">{{ $payment->invoice->invoice_number }}</a>
+                            @else
+                                {{ $payment->invoice?->invoice_number ?? '-' }}
                             @endif
                         </td>
                         <td>{{ $payment->invoice?->client?->name ?? '—' }}</td>
                         <td>{{ $payment->method ?: '—' }}</td>
                         <td class="text-right tabular-nums">E{{ number_format((float) $payment->amount, 2) }}</td>
                         <td class="text-right">
-                            <a class="link" target="_blank" rel="noopener" href="{{ route('payments.pdf', $payment) }}">Download receipt</a>
+                            @if(auth()->user()->canViewReports() || auth()->user()->canManageFinance())
+                                <a class="link" target="_blank" rel="noopener" href="{{ route('payments.pdf', $payment) }}">Download receipt</a>
+                            @endif
                         </td>
                     </tr>
                 @empty

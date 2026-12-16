@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Client;
 use App\Models\ClientContact;
+use App\Services\DepartmentAccess;
 use App\Services\FinanceNumberService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,10 +61,24 @@ class ClientController extends Controller
         return redirect()->route('clients.show', $client)->with('success', 'Client created.');
     }
 
-    public function show(Client $client): View
+    public function show(Request $request, Client $client): View
     {
+        $user = $request->user();
+        $canOpenQuotations = DepartmentAccess::canViewSalesDocuments($user);
+        $canOpenInvoices = $user->canAccessModule('finance_docs') && $user->canAccessInvoices();
+
         return view('clients.show', [
-            'client' => $client->load(['contacts', 'salesQuotations.department', 'invoices.payments']),
+            'client' => $client->load([
+                'contacts',
+                'salesQuotations' => fn ($relation) => $canOpenQuotations
+                    ? $relation->visibleTo($user)
+                    : $relation->whereRaw('1 = 0'),
+                'invoices' => fn ($relation) => $canOpenInvoices
+                    ? $relation->visibleTo($user)
+                    : $relation->whereRaw('1 = 0'),
+            ]),
+            'canOpenQuotations' => $canOpenQuotations,
+            'canOpenInvoices' => $canOpenInvoices,
         ]);
     }
 
@@ -143,7 +158,7 @@ class ClientController extends Controller
 
     private function authorizeManageClients(): void
     {
-        if (! request()->user()->canManageClients()) {
+        if (! request()->user()->canManageClients() || request()->user()->isReadOnly()) {
             abort(403);
         }
     }

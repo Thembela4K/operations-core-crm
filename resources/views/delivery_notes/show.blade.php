@@ -8,8 +8,8 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a class="btn-secondary" href="{{ route('delivery-notes.print', $deliveryNote) }}" target="_blank">Print</a>
-            <a class="btn-secondary" href="{{ route('job-cards.show', $deliveryNote->jobCard) }}">Job Card</a>
-            @if(auth()->user()->canManageFinance())
+            @if(auth()->user()->canAccessModule('operations') && auth()->user()->canAccessSalesWork() && $deliveryNote->jobCard && (auth()->user()->canViewReports() || $deliveryNote->jobCard->department_id === auth()->user()->department_id))<a class="btn-secondary" href="{{ route('job-cards.show', $deliveryNote->jobCard) }}">Job Card</a>@endif
+            @if(auth()->user()->canManageDeliveryNotes())
                 @if(in_array($deliveryNote->status, [\App\Models\DeliveryNote::STATUS_DRAFT, \App\Models\DeliveryNote::STATUS_ISSUED], true))
                     <a class="btn-secondary" href="{{ route('delivery-notes.edit', $deliveryNote) }}">Edit</a>
                 @endif

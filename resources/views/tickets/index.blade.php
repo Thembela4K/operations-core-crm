@@ -6,7 +6,9 @@
             <h1 class="page-title">IT Service Desk</h1>
             <p class="page-subtitle">{{ $canTriage ? 'Triage and resolve employee IT requests.' : 'Your IT requests and their progress.' }}</p>
         </div>
-        <a class="btn-primary" href="{{ route('tickets.create') }}">New Ticket</a>
+        @if(! auth()->user()->isReadOnly())
+            <a class="btn-primary" href="{{ route('tickets.create') }}">New Ticket</a>
+        @endif
     </div>
 
     <form class="panel mt-6 flex flex-wrap items-end gap-3" method="GET">

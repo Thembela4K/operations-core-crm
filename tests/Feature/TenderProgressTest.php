@@ -56,6 +56,19 @@ class TenderProgressTest extends TestCase
 
         $this->assertSame(40, $tender->fresh()->progress_percent);
 
+        $this->actingAs($departmentUser)->get(route('tender-proposals.show', $tender))
+            ->assertOk()
+            ->assertSee(route('tender-proposals.progress', $tender), false)
+            ->assertDontSee(route('tender-proposals.edit', $tender), false)
+            ->assertDontSee('Delete this tender proposal?')
+            ->assertDontSee('Bill a segment');
+
+        $this->actingAs($reception)->get(route('tender-proposals.show', $tender))
+            ->assertOk()
+            ->assertSee(route('tender-proposals.edit', $tender), false)
+            ->assertSee('Delete this tender proposal?')
+            ->assertSee('Bill a segment');
+
         // Status changes are reserved for management.
         $this->actingAs($departmentUser)
             ->post(route('tender-proposals.progress', $tender), [

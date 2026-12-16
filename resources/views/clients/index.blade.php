@@ -6,7 +6,7 @@
             <h1 class="page-title">Clients</h1>
             <p class="page-subtitle">Company client register for quotations, invoices, and billing contacts.</p>
         </div>
-        @if(auth()->user()->canManageFinance())
+        @if(auth()->user()->canManageClients() && ! auth()->user()->isReadOnly())
             <a class="btn-primary" href="{{ route('clients.create') }}">New Client</a>
         @endif
     </div>

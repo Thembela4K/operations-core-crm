@@ -288,6 +288,11 @@ class User extends Authenticatable
             && in_array(self::ROLE_DIRECTOR, $roles, true);
     }
 
+    public function isDirector(): bool
+    {
+        return $this->role === self::ROLE_DIRECTOR;
+    }
+
     public function isManagingDirector(): bool
     {
         return $this->role === self::ROLE_MANAGING_DIRECTOR;
@@ -383,9 +388,8 @@ class User extends Authenticatable
     /** Delivery notes are Business Administration's paperwork, not Business Development's. */
     public function canManageDeliveryNotes(): bool
     {
-        return $this->hasRole(
+        return ! $this->isReadOnly() && $this->hasRole(
             self::ROLE_DIRECTOR,
-            self::ROLE_MANAGING_DIRECTOR,
             self::ROLE_RECEPTION,
             self::ROLE_OFFICE_ADMIN,
         );

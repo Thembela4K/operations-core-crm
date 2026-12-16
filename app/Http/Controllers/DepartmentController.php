@@ -21,8 +21,9 @@ class DepartmentController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
+        abort_if($request->user()->isReadOnly(), 403);
         return view('admin.departments.create', ['department' => new Department(['is_active' => true])]);
     }
 
@@ -34,13 +35,18 @@ class DepartmentController extends Controller
         return redirect()->route('departments.index')->with('success', 'Department created.');
     }
 
-    public function show(Department $department): RedirectResponse
+    public function show(Request $request, Department $department): RedirectResponse
     {
+        if ($request->user()->isReadOnly()) {
+            return redirect()->route('departments.index');
+        }
+
         return redirect()->route('departments.edit', $department);
     }
 
-    public function edit(Department $department): View
+    public function edit(Request $request, Department $department): View
     {
+        abort_if($request->user()->isReadOnly(), 403);
         return view('admin.departments.edit', ['department' => $department->load('staffMembers')]);
     }
 

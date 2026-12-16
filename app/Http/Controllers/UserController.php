@@ -121,11 +121,17 @@ class UserController extends Controller
 
     public function show(Request $request, User $user): RedirectResponse
     {
-        if (! $request->user()->canEditUser($user)) {
-            return redirect()->route('user-information.show', $user)->with('warning', 'Account details can only be changed by the account holder.');
+        $actor = $request->user();
+
+        if ($actor->canEditAccounts() && $actor->canEditUser($user)) {
+            return redirect()->route('users.edit', $user);
         }
 
-        return redirect()->route('users.edit', $user);
+        if ($actor->canViewUserProfile($user)) {
+            return redirect()->route('user-information.show', $user);
+        }
+
+        return redirect()->route('users.index');
     }
 
     public function edit(Request $request, User $user): View
@@ -133,6 +139,7 @@ class UserController extends Controller
         // Account details are Human Resources' work: nobody edits their own record.
         $this->guardManagedUser($request, $user);
 
+        abort_unless($request->user()->canEditAccounts(), 403, 'Only Human Resources may edit account details.');
         $this->guardEditableUser($request, $user);
 
         return view('admin.users.edit', [

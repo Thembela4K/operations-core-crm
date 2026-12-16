@@ -51,6 +51,7 @@ class ExpenseController extends Controller
     public function create(Request $request, FinanceNumberService $numbers): View
     {
         $this->authorizeManage($request);
+        abort_if($request->user()->isReadOnly(), 403);
 
         return view('expenses.create', [
             'expense' => new Expense([
@@ -98,7 +99,7 @@ class ExpenseController extends Controller
 
         return view('expenses.edit', [
             'expense' => $expense->load(['documents.uploader', 'items', 'requisition']),
-            'financiallyLocked' => $expense->isFinanciallyLocked(),
+            'financiallyLocked' => $expense->isFinanciallyLocked() || $request->user()->isReadOnly(),
             'departments' => Department::query()->where('is_active', true)->orderBy('name')->get(),
             'suppliers' => Supplier::query()->where('is_active', true)->orderBy('name')->get(),
             'categories' => Expense::CATEGORIES,

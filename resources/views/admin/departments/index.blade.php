@@ -6,7 +6,9 @@
             <h1 class="page-title">Departments</h1>
             <p class="page-subtitle">Manage assignment departments.</p>
         </div>
-        <a class="btn-primary" href="{{ route('departments.create') }}">New Department</a>
+        @unless(auth()->user()->isReadOnly())
+            <a class="btn-primary" href="{{ route('departments.create') }}">New Department</a>
+        @endunless
     </div>
 
     <section class="panel mt-6 overflow-x-auto">
@@ -21,7 +23,11 @@
                         <td>{{ $department->staff_members_count }}</td>
                         <td>{{ $department->users_count }}</td>
                         <td>{{ $department->assignments_count }}</td>
-                        <td class="text-right"><a class="link" href="{{ route('departments.edit', $department) }}">Edit</a></td>
+                        <td class="text-right">
+                            @unless(auth()->user()->isReadOnly())
+                                <a class="link" href="{{ route('departments.edit', $department) }}">Edit</a>
+                            @endunless
+                        </td>
                     </tr>
                 @endforeach
             </tbody>

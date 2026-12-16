@@ -41,7 +41,7 @@
                 @forelse($fundsRelease as $requisition)
                     <a class="list-row" href="{{ route('requisitions.show', $requisition) }}">
                         <span><strong>{{ $requisition->requisition_number }}</strong><small>{{ $requisition->department?->name }} | Approved</small></span>
-                        <em>Release</em>
+                        <em>{{ $canReleaseFunds ? 'Release' : 'View' }}</em>
                     </a>
                 @empty
                     <p class="empty">No approved requisitions waiting for funds release.</p>

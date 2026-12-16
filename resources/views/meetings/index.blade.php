@@ -6,7 +6,9 @@
             <h1 class="page-title">Meetings</h1>
             <p class="page-subtitle">Meetings you called or were tagged in. Upcoming ones appear on your dashboard.</p>
         </div>
-        <a class="btn-primary" href="{{ route('meetings.create') }}">New Meeting</a>
+        @unless(auth()->user()->isReadOnly())
+            <a class="btn-primary" href="{{ route('meetings.create') }}">New Meeting</a>
+        @endunless
     </div>
 
     <section class="panel mt-6 overflow-x-auto">

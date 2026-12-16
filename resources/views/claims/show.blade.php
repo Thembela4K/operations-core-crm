@@ -12,11 +12,11 @@
             </p>
         </div>
         <div class="flex flex-wrap gap-2">
-            @if($manager && $claim->status === 'Submitted')
+            @if($manager && ! auth()->user()->isReadOnly() && $claim->status === 'Submitted')
                 <form method="POST" action="{{ route('claims.approve', $claim) }}">@csrf<button class="btn-primary" type="submit">Approve</button></form>
                 <form method="POST" action="{{ route('claims.reject', $claim) }}">@csrf<button class="btn-secondary" type="submit">Decline</button></form>
             @endif
-            @if($manager && $claim->status === 'Approved')
+            @if($manager && ! auth()->user()->isReadOnly() && $claim->status === 'Approved')
                 <form method="POST" action="{{ route('claims.paid', $claim) }}">@csrf<button class="btn-primary" type="submit">Mark paid</button></form>
             @endif
             <a class="btn-secondary" href="{{ route('claims.index') }}">All claims</a>
@@ -58,7 +58,11 @@
             <ul class="mt-4 space-y-2 text-sm">
                 @foreach($claim->documents as $document)
                     <li class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-2">
-                        <a class="link" href="{{ route('documents.download', $document) }}">{{ $document->title ?: $document->original_name }}</a>
+                        @if(auth()->user()->canAccessModule('documents') && \Illuminate\Support\Facades\Storage::exists($document->path))
+                            <a class="link" href="{{ route('documents.download', $document) }}">{{ $document->title ?: $document->original_name }}</a>
+                        @else
+                            <span>{{ $document->title ?: $document->original_name }}</span>
+                        @endif
                         <span class="text-xs text-neutral-500">{{ $document->uploader?->name }} · {{ $document->created_at?->format('d M Y') }} · {{ number_format($document->size / 1024) }} KB</span>
                     </li>
                 @endforeach
@@ -67,6 +71,7 @@
             <p class="empty mt-3">No receipts attached yet.</p>
         @endif
 
+        @if(auth()->user()->canAccessModule('documents'))
         <form method="POST" action="{{ route('documents.store') }}" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-end gap-3">
             @csrf
             <input type="hidden" name="module" value="claim">
@@ -75,6 +80,7 @@
             <label class="min-w-56"><span class="label">Title (optional)</span><input class="input" name="title" maxlength="255" placeholder="e.g. Fuel slip — 12 Dec"></label>
             <button class="btn-primary" type="submit">Attach Receipt</button>
         </form>
+        @endif
     </section>
 
 @endsection

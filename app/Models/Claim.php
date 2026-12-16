@@ -34,6 +34,16 @@ class Claim extends Model
         ];
     }
 
+    public static function canDecide(User $user): bool
+    {
+        return $user->canManageExpenses() || $user->isHr() || $user->isManagingDirector();
+    }
+
+    public function canBeViewedBy(User $user): bool
+    {
+        return $this->user_id === $user->id || self::canDecide($user);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

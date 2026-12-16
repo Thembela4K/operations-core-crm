@@ -154,6 +154,13 @@ class TaskController extends Controller
         $this->authorizeView($request, $task);
 
         return view('tasks.show', [
+            'canMutate' => $this->canMutate($request->user(), $task),
+            'canAttach' => $request->user()->canAccessModule('documents')
+                && ($request->user()->canManage() || $task->department_id === $request->user()->department_id
+                    || $task->assigned_to === $request->user()->id || $task->created_by === $request->user()->id),
+            'canReadAttachments' => $request->user()->canAccessModule('documents')
+                && ($request->user()->canViewReports() || $task->department_id === $request->user()->department_id
+                    || $task->assigned_to === $request->user()->id || $task->created_by === $request->user()->id),
             'task' => $task->load(['department', 'assignee', 'creator', 'comments.user', 'documents.uploader', 'auditLogs.user', 'taskable']),
             'statuses' => CrmTask::STATUSES,
         ]);
@@ -303,19 +310,23 @@ class TaskController extends Controller
 
     private function authorizeMutate(Request $request, CrmTask $task): void
     {
-        $user = $request->user();
+        abort_unless($this->canMutate($request->user(), $task), 403);
+    }
+
+    private function canMutate(User $user, CrmTask $task): bool
+    {
 
         if ($user->canManage() || $task->assigned_to === $user->id || $task->created_by === $user->id) {
-            return;
+            return true;
         }
 
         // Officers and heads supervise their own department's week plan, so they
         // may update a colleague's task without being its owner.
         if (($user->isOfficer() || $user->isDepartmentHead()) && $task->department_id === $user->department_id) {
-            return;
+            return true;
         }
 
-        abort(403);
+        return false;
     }
 
     private function formData(Request $request): array

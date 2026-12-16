@@ -7,7 +7,7 @@
             <p class="page-subtitle">{{ $project->user->name }} &middot; {{ $project->status }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
-            @if($canEdit)
+            @if($canEdit && ! auth()->user()->isReadOnly())
                 <a class="btn-secondary" href="{{ route('projects.edit', $project) }}">Edit</a>
             @endif
             <a class="btn-secondary" href="{{ route('projects.index') }}">Back to Projects</a>
@@ -60,7 +60,7 @@
         </div>
     </section>
 
-    @if($canEdit)
+    @if($canEdit && ! auth()->user()->isReadOnly())
         <section class="panel mt-6">
             <form method="POST" action="{{ route('projects.destroy', $project) }}"
                   onsubmit="return confirm('Delete this project?');">
@@ -244,7 +244,7 @@
             <div class="mt-4 overflow-x-auto">
                 <table class="data-table">
                     <thead>
-                        <tr><th>Segment</th><th class="text-right">Share</th><th class="text-right">Amount</th><th>Due</th><th class="text-right">Paid</th><th class="text-right">Balance</th>@if($canAdminister)<th class="text-right">Record payment</th>@endif</tr>
+                        <tr><th>Segment</th><th class="text-right">Share</th><th class="text-right">Amount</th><th>Due</th><th class="text-right">Paid</th><th class="text-right">Balance</th>@if($canAdminister && ! auth()->user()->isReadOnly())<th class="text-right">Record payment</th>@endif</tr>
                     </thead>
                     <tbody>
                         @foreach($segments as $segment)
@@ -255,7 +255,7 @@
                                 <td>{{ $segment->due_date?->format('d M Y') ?? '—' }}</td>
                                 <td class="text-right tabular-nums">E{{ number_format((float) $segment->paid_amount, 2) }}@if($segment->paid_on)<span class="block text-xs text-neutral-500">{{ $segment->paid_on->format('d M Y') }}</span>@endif</td>
                                 <td class="text-right tabular-nums {{ $segment->isPaid() ? 'text-emerald-700' : '' }}">E{{ number_format($segment->balance(), 2) }}</td>
-                                @if($canAdminister)
+                                @if($canAdminister && ! auth()->user()->isReadOnly())
                                     <td class="text-right">
                                         <div class="flex flex-wrap items-start justify-end gap-2">
                                             <form class="flex flex-wrap items-end justify-end gap-2" method="POST" action="{{ route('projects.income.payment', [$project, $segment]) }}">
@@ -280,7 +280,7 @@
             <p class="empty mt-4">No income segments agreed yet.</p>
         @endif
 
-        @if($canAdminister)
+        @if($canAdminister && ! auth()->user()->isReadOnly())
             <form class="mt-5 grid gap-3 md:grid-cols-5" method="POST" action="{{ route('projects.income.store', $project) }}">
                 @csrf
                 <label class="md:col-span-2"><span class="label">Segment</span><input class="input" name="label" required maxlength="160" placeholder="e.g. Deposit, Phase 1, Final"></label>

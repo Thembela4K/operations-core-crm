@@ -59,7 +59,8 @@ class LeaveController extends Controller
                 : collect(),
             'departments' => Department::query()->where('is_active', true)->orderBy('name')->get(),
             'holidays' => PublicHoliday::query()->orderBy('holiday_date')->get(),
-            'canManageHolidays' => $user->canManageHolidays(),
+            'canManageHolidays' => $user->canManageHolidays() && ! $user->isReadOnly(),
+            'canRemoveHolidays' => $user->canApproveLeave() && ! $user->isReadOnly(),
             'canViewAll' => $user->canViewAllLeave(),
         ]);
     }
@@ -125,10 +126,11 @@ class LeaveController extends Controller
 
         return view('leave.show', [
             'leave' => $leave,
-            'canDecide' => $request->user()->canApproveLeave()
+            'hasAttachment' => $leave->attachment_path && Storage::disk('local')->exists($leave->attachment_path),
+            'canDecide' => ! $request->user()->isReadOnly() && $request->user()->canApproveLeave()
                 && $leave->canBeDecided()
                 && $leave->user_id !== $request->user()->id,
-            'canCancel' => $leave->isPending()
+            'canCancel' => ! $request->user()->isReadOnly() && $leave->isPending()
                 && ($leave->user_id === $request->user()->id || $request->user()->canApproveLeave()),
         ]);
     }

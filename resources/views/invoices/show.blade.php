@@ -61,12 +61,12 @@
                 <h2 class="section-title">Source</h2>
                 <dl class="mt-4 space-y-3 text-sm">
                     @if($invoice->jobCard)
-                        <div><dt class="label">Job Card</dt><dd><a class="link" href="{{ route('job-cards.show', $invoice->jobCard) }}">{{ $invoice->jobCard->job_card_number }}</a></dd></div>
+                        <div><dt class="label">Job Card</dt><dd>@if(auth()->user()->canAccessModule('operations') && auth()->user()->canAccessSalesWork() && (auth()->user()->canViewReports() || $invoice->jobCard->department_id === auth()->user()->department_id))<a class="link" href="{{ route('job-cards.show', $invoice->jobCard) }}">{{ $invoice->jobCard->job_card_number }}</a>@else{{ $invoice->jobCard->job_card_number }}@endif</dd></div>
                     @else
                         <div><dt class="label">Job Card</dt><dd>Not linked</dd></div>
                     @endif
                     @if($invoice->salesQuotation)
-                        <div><dt class="label">Quotation</dt><dd><a class="link" href="{{ route('sales-quotations.show', $invoice->salesQuotation) }}">{{ $invoice->salesQuotation->quotation_number }}</a></dd></div>
+                        <div><dt class="label">Quotation</dt><dd>@if(auth()->user()->canAccessModule('operations') && auth()->user()->canAccessSalesWork() && $invoice->salesQuotation->canBeViewedBy(auth()->user()))<a class="link" href="{{ route('sales-quotations.show', $invoice->salesQuotation) }}">{{ $invoice->salesQuotation->quotation_number }}</a>@else{{ $invoice->salesQuotation->quotation_number }}@endif</dd></div>
                     @endif
                     <div><dt class="label">Department</dt><dd>{{ $invoice->department?->name ?? 'Unassigned' }}</dd></div>
                 </dl>
@@ -93,7 +93,7 @@
                     @forelse($invoice->payments as $payment)
                         <div class="list-row">
                             <span><strong>{{ $payment->payment_number }}</strong><small>{{ $payment->method }} | {{ $payment->payment_date->toFormattedDateString() }}</small></span>
-                            <em><a class="link" href="{{ route('payments.pdf', $payment) }}">PDF</a> | E{{ number_format((float) $payment->amount, 2) }}</em>
+                            <em>@if(auth()->user()->canAccessModule('finance') && (auth()->user()->canViewReports() || auth()->user()->canManageFinance()))<a class="link" href="{{ route('payments.pdf', $payment) }}">PDF</a> | @endif E{{ number_format((float) $payment->amount, 2) }}</em>
                         </div>
                     @empty
                         <p class="empty">No payments recorded.</p>

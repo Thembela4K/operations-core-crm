@@ -33,15 +33,20 @@
                 <h2 class="section-title">Attachments</h2>
                 <div class="mt-4 space-y-2 text-sm">
                     @forelse($ticket->documents as $document)
-                        <a class="flex items-center justify-between rounded border border-neutral-200 px-3 py-2 hover:bg-neutral-50" href="{{ route('documents.download', $document) }}">
+                        @if(\Illuminate\Support\Facades\Storage::exists($document->path))
+                        <a class="flex items-center justify-between rounded border border-neutral-200 px-3 py-2 hover:bg-neutral-50" href="{{ route('tickets.attachments.download', [$ticket, $document]) }}">
                             <span>{{ $document->title ?: $document->original_name }}</span>
                             <span class="text-xs text-neutral-500">{{ number_format($document->size / 1024, 1) }} KB</span>
                         </a>
+                        @else
+                            <p>{{ $document->original_name }} (File unavailable)</p>
+                        @endif
                     @empty
                         <p class="empty">No attachments yet.</p>
                     @endforelse
                 </div>
 
+                @unless(auth()->user()->isReadOnly())
                 <form class="mt-4" method="POST" action="{{ route('tickets.attachments.store', $ticket) }}" enctype="multipart/form-data">
                     @csrf
                     <label class="block">
@@ -50,6 +55,7 @@
                     </label>
                     <button class="btn-secondary mt-3" type="submit">Upload</button>
                 </form>
+                @endunless
             </section>
 
             <section class="panel mt-6">
@@ -65,7 +71,7 @@
                     <ul class="mt-1 space-y-1 text-sm text-neutral-700">
                         @foreach($ticket->requisitions as $requisition)
                             <li>
-                                {{ $requisition->requisition_number }} —
+                                {{ $requisition->requisition_number }} ΓÇö
                                 <strong>{{ $requisition->status }}</strong>
                                 @if($requisition->estimated_total)
                                     (E{{ number_format((float) $requisition->estimated_total, 2) }})
@@ -104,7 +110,7 @@
                                         <span class="rounded bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800">
                                             Sent to directors
                                             @if($quotation->requisition)
-                                                — {{ $quotation->requisition->requisition_number }}
+                                                ΓÇö {{ $quotation->requisition->requisition_number }}
                                             @endif
                                         </span>
                                     @else
@@ -219,6 +225,7 @@
                     @endforelse
                 </div>
 
+                @unless(auth()->user()->isReadOnly())
                 <form class="mt-5" method="POST" action="{{ route('tickets.comments.store', $ticket) }}">
                     @csrf
                     <label>
@@ -235,6 +242,7 @@
                         <button class="btn-primary" type="submit">Post Comment</button>
                     </div>
                 </form>
+                @endunless
             </section>
         </div>
 
@@ -295,10 +303,14 @@
                     <h2 class="section-title">Linked Requisitions</h2>
                     <div class="mt-4 space-y-2 text-sm">
                         @forelse($ticket->requisitions as $requisition)
+                            @if(auth()->user()->canAccessModule('operations') && (auth()->user()->canViewRequisitions() || $requisition->department_id === auth()->user()->department_id))
                             <a class="block rounded border border-neutral-200 px-3 py-2 hover:bg-neutral-50" href="{{ route('requisitions.show', $requisition) }}">
                                 <strong>{{ $requisition->requisition_number }}</strong>
                                 <span class="block text-xs text-neutral-500">{{ $requisition->status }} | E{{ number_format((float) $requisition->estimated_total, 2) }}</span>
                             </a>
+                            @else
+                                <p>{{ $requisition->requisition_number }} | {{ $requisition->status }}</p>
+                            @endif
                         @empty
                             <p class="empty">No requisitions raised from this ticket.</p>
                         @endforelse

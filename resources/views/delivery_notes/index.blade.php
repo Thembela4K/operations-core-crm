@@ -6,7 +6,7 @@
             <h1 class="page-title">Delivery Notes</h1>
             <p class="page-subtitle">Reception-issued handover records for devices, consumables, and physical deliveries.</p>
         </div>
-        @if(auth()->user()->canManageFinance())
+        @if(auth()->user()->canManageDeliveryNotes())
             <a class="btn-primary" href="{{ route('delivery-notes.create') }}">New Delivery Note</a>
         @endif
     </div>

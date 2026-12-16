@@ -9,7 +9,10 @@ use App\Models\User;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Pipeline\Pipeline;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Tests\TestCase;
 
 class RoleNavigationTest extends TestCase
@@ -17,7 +20,7 @@ class RoleNavigationTest extends TestCase
     use RefreshDatabase;
 
     #[DataProvider('roles')]
-    public function test_visible_navigation_get_requests_are_accessible(string $role, string $department, ?string $level = null): void
+    public function test_rendered_links_and_form_routes_are_accessible(string $role, string $department, ?string $level = null): void
     {
         $user = $this->account($role, $department, $level);
         $this->actingAs($user);
@@ -30,6 +33,13 @@ class RoleNavigationTest extends TestCase
             $path = parse_url($url, PHP_URL_PATH);
             // Previous/next links can generate endless periods; test each page type once.
             $pageKey = preg_replace('~/\d{4}-\d{2}-\d{2}(?=/|$)~', '/:date', $path);
+            parse_str(parse_url($url, PHP_URL_QUERY) ?? '', $query);
+            // Keep distinct UI tabs, but do not traverse every page or filter value.
+            foreach (['tab', 'view', 'section', 'mode'] as $key) {
+                if (isset($query[$key]) && is_string($query[$key])) {
+                    $pageKey .= '|'.$key.'='.$query[$key];
+                }
+            }
             if (isset($visited[$pageKey])) {
                 continue;
             }
@@ -49,16 +59,54 @@ class RoleNavigationTest extends TestCase
             $dom = new DOMDocument;
             $dom->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
             $xpath = new DOMXPath($dom);
-            foreach ($xpath->query('//nav[@id="crm-primary-modules" or @aria-label="Module navigation"]//a[@href] | //a[contains(concat(" ", normalize-space(@class), " "), " btn-primary ") and @href] | //a[contains(concat(" ", normalize-space(@class), " "), " btn-secondary ") and @href] | //main//a[contains(concat(" ", normalize-space(@class), " "), " link ") and @href]') as $link) {
-                $href = $link->getAttribute('href');
-                if (str_starts_with($href, url('/').'/') || $href === url('/')) {
-                    $pending[] = $href;
+            foreach ($xpath->query('//a[@href] | //*[@data-preview-url or @data-download-url]') as $link) {
+                foreach (['href', 'data-preview-url', 'data-download-url'] as $attribute) {
+                    $target = $link->getAttribute($attribute);
+                    if ($this->isLocalTarget($target)) {
+                        $pending[] = explode('#', $target, 2)[0];
+                    }
+                }
+            }
+
+            // Check the exact submitted verb without executing any write or sending mail.
+            foreach ($xpath->query('//form[@action]') as $form) {
+                $action = $form->getAttribute('action');
+                if (! $this->isLocalTarget($action)) {
+                    continue;
+                }
+                $method = strtoupper($form->getAttribute('method') ?: 'GET');
+                $spoofed = $xpath->query('.//input[@name="_method"]/@value', $form)->item(0);
+                if ($method === 'POST' && $spoofed) {
+                    $method = strtoupper($spoofed->nodeValue);
+                }
+                try {
+                    $router = app('router');
+                    $request = Request::create($action, $method);
+                    $request->setUserResolver(fn () => $user);
+                    $matched = $router->getRoutes()->match($request);
+                    $request->setRouteResolver(fn () => $matched);
+                    $accessMiddleware = array_filter(
+                        $router->gatherRouteMiddleware($matched),
+                        fn ($middleware) => is_string($middleware) && str_starts_with($middleware, 'App\\Http\\Middleware\\'),
+                    );
+                    app(Pipeline::class)->send($request)->through($accessMiddleware)->then(fn () => response()->noContent());
+                } catch (HttpExceptionInterface $exception) {
+                    $broken[] = "$path displayed a $method form for $action (".$exception->getStatusCode().').';
+                }
+                if ($method === 'GET') {
+                    $pending[] = $action;
                 }
             }
         }
 
         $this->assertGreaterThan(10, count($visited));
         $this->assertSame([], $broken, $role.' / '.$department.' displayed restricted or broken links.');
+    }
+
+    private function isLocalTarget(string $url): bool
+    {
+        return str_starts_with($url, url('/').'/') || $url === url('/')
+            || (str_starts_with($url, '/') && ! str_starts_with($url, '//'));
     }
 
     public static function roles(): array

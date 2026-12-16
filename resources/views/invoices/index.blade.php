@@ -7,7 +7,7 @@
             <p class="page-subtitle">Create an invoice from scratch or view one created from a job card.</p>
         </div>
         <div class="flex flex-wrap gap-2">
-            @if(auth()->user()->canManageFinance())
+            @if(auth()->user()->canManageFinance() && auth()->user()->canAccessModule('operations') && auth()->user()->canAccessSalesWork())
                 <a class="btn-secondary" href="{{ route('job-cards.index', ['status' => \App\Models\JobCard::STATUS_READY_FOR_INVOICE]) }}">Ready Job Cards</a>
             @endif
             @if(auth()->user()->canCreateInvoices())
@@ -41,9 +41,9 @@
                             <td><strong>{{ $invoice->invoice_number }}</strong><br><span class="text-xs text-neutral-500">{{ $invoice->department?->name ?? 'Unassigned' }}</span></td>
                             <td>
                                 @if($invoice->jobCard)
-                                    <a class="link" href="{{ route('job-cards.show', $invoice->jobCard) }}">{{ $invoice->jobCard->job_card_number }}</a>
+                                    @if(auth()->user()->canAccessModule('operations') && auth()->user()->canAccessSalesWork() && (auth()->user()->canViewReports() || $invoice->jobCard->department_id === auth()->user()->department_id))<a class="link" href="{{ route('job-cards.show', $invoice->jobCard) }}">{{ $invoice->jobCard->job_card_number }}</a>@else{{ $invoice->jobCard->job_card_number }}@endif
                                 @elseif($invoice->salesQuotation)
-                                    <a class="link" href="{{ route('sales-quotations.show', $invoice->salesQuotation) }}">{{ $invoice->salesQuotation->quotation_number }}</a>
+                                    @if(auth()->user()->canAccessModule('operations') && auth()->user()->canAccessSalesWork() && $invoice->salesQuotation->canBeViewedBy(auth()->user()))<a class="link" href="{{ route('sales-quotations.show', $invoice->salesQuotation) }}">{{ $invoice->salesQuotation->quotation_number }}</a>@else{{ $invoice->salesQuotation->quotation_number }}@endif
                                 @else
                                     Standalone
                                 @endif

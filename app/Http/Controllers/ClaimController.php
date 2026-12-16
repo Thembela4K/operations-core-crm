@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Claim;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -17,7 +16,7 @@ class ClaimController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $manager = $this->canDecide($user);
+        $manager = Claim::canDecide($user);
 
         $claims = Claim::query()
             ->with(['user.department', 'decider'])
@@ -45,6 +44,8 @@ class ClaimController extends Controller
 
     public function create(Request $request): View
     {
+        abort_if($request->user()->isReadOnly(), 403);
+
         return view('claims.form', [
             'claim' => new Claim(['category' => 'Travel']),
             'categories' => Claim::CATEGORIES,
@@ -73,17 +74,17 @@ class ClaimController extends Controller
 
     public function show(Request $request, Claim $claim): View
     {
-        abort_unless($claim->user_id === $request->user()->id || $this->canDecide($request->user()), 403);
+        abort_unless($claim->canBeViewedBy($request->user()), 403);
 
         return view('claims.show', [
             'claim' => $claim->load(['user.department', 'decider', 'documents.uploader']),
-            'manager' => $this->canDecide($request->user()),
+            'manager' => Claim::canDecide($request->user()),
         ]);
     }
 
     public function approve(Request $request, Claim $claim): RedirectResponse
     {
-        abort_unless($this->canDecide($request->user()), 403);
+        abort_unless(Claim::canDecide($request->user()), 403);
         abort_unless($claim->status === Claim::STATUS_SUBMITTED, 403);
 
         $data = $request->validate(['decision_note' => ['nullable', 'string', 'max:255']]);
@@ -100,7 +101,7 @@ class ClaimController extends Controller
 
     public function reject(Request $request, Claim $claim): RedirectResponse
     {
-        abort_unless($this->canDecide($request->user()), 403);
+        abort_unless(Claim::canDecide($request->user()), 403);
         abort_unless($claim->status === Claim::STATUS_SUBMITTED, 403);
 
         $data = $request->validate(['decision_note' => ['nullable', 'string', 'max:255']]);
@@ -117,18 +118,12 @@ class ClaimController extends Controller
 
     public function markPaid(Request $request, Claim $claim): RedirectResponse
     {
-        abort_unless($this->canDecide($request->user()), 403);
+        abort_unless(Claim::canDecide($request->user()), 403);
         abort_unless($claim->status === Claim::STATUS_APPROVED, 403);
 
         $claim->update(['status' => Claim::STATUS_PAID, 'paid_at' => now()]);
 
         return back()->with('success', 'Claim marked paid.');
-    }
-
-    /** Business Administration (HR, Finance, Office Administrator) and Management. */
-    private function canDecide(User $user): bool
-    {
-        return $user->canManageExpenses() || $user->isHr() || $user->hasRole(User::ROLE_MANAGING_DIRECTOR);
     }
 
     private function nextNumber(): string

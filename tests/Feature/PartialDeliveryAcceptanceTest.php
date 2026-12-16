@@ -58,6 +58,34 @@ class PartialDeliveryAcceptanceTest extends TestCase
         $this->assertNotNull($note->fresh()->delivered_at);
     }
 
+
+    public function test_managing_director_can_read_but_cannot_open_delivery_note_write_forms(): void
+    {
+        $admin = $this->admin();
+        $jobCard = $this->jobCard($admin);
+        $this->actingAs($admin)->post(route('delivery-notes.store'), [
+            'job_card_id' => $jobCard->id,
+            'delivery_date' => now()->toDateString(),
+        ])->assertRedirect();
+        $note = DeliveryNote::query()->firstOrFail();
+        $director = User::query()->create([
+            'name' => 'Managing Director',
+            'email' => 'readonly-director@example.test',
+            'password' => 'password',
+            'role' => User::ROLE_MANAGING_DIRECTOR,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($director)->get(route('delivery-notes.index'))
+            ->assertOk()->assertDontSee(route('delivery-notes.create'), false);
+        $this->get(route('delivery-notes.show', $note))
+            ->assertOk()->assertDontSee(route('delivery-notes.edit', $note), false)
+            ->assertDontSee(route('delivery-notes.issue', $note), false)
+            ->assertDontSee(route('delivery-notes.delivered', $note), false);
+        $this->get(route('delivery-notes.create'))->assertForbidden();
+        $this->get(route('delivery-notes.edit', $note))->assertForbidden();
+    }
+
     private function jobCard(User $admin): JobCard
     {
         $client = Client::query()->firstOrCreate(

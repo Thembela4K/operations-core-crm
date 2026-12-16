@@ -13,7 +13,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a class="btn-secondary" href="{{ route('job-cards.print', $jobCard) }}" target="_blank" rel="noopener">Print Job Card</a>
-            <a class="btn-secondary" href="{{ route('sales-quotations.show', $jobCard->salesQuotation) }}">Quotation</a>
+            @if($jobCard->salesQuotation?->canBeViewedBy(auth()->user()))<a class="btn-secondary" href="{{ route('sales-quotations.show', $jobCard->salesQuotation) }}">Quotation</a>@endif
             @if($canWork && ! in_array($jobCard->status, [\App\Models\JobCard::STATUS_INVOICED, \App\Models\JobCard::STATUS_CANCELLED], true))
                 <a class="btn-secondary" href="{{ route('job-cards.edit', $jobCard) }}">Edit</a>
             @endif
@@ -26,7 +26,7 @@
             @if($canWork && in_array($jobCard->status, [\App\Models\JobCard::STATUS_DRAFT, \App\Models\JobCard::STATUS_IN_PROGRESS, \App\Models\JobCard::STATUS_COMPLETED], true))
                 <form method="POST" action="{{ route('job-cards.ready-for-invoice', $jobCard) }}">@csrf<button class="btn-primary" type="submit">Ready for Invoice</button></form>
             @endif
-            @if(auth()->user()->canManageFinance() && $jobCard->delivery_required)
+            @if(auth()->user()->canAccessModule('finance') && auth()->user()->canManageDeliveryNotes() && $jobCard->delivery_required)
                 <a class="btn-secondary" href="{{ route('delivery-notes.create', ['job_card_id' => $jobCard->id]) }}">Delivery Note</a>
             @endif
             @if($canInvoice)

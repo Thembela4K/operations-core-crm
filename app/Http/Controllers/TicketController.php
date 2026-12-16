@@ -19,8 +19,10 @@ use App\Services\RequisitionEmailService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * IT Service Desk (report section 4).
@@ -211,6 +213,15 @@ class TicketController extends Controller
     /**
      * Screenshots and supporting files attached to the ticket (report 4.2).
      */
+    public function downloadAttachment(Request $request, Ticket $ticket, Document $document): StreamedResponse
+    {
+        $this->authorizeView($request, $ticket);
+        abort_unless($ticket->documents()->whereKey($document->id)->exists(), 404);
+        abort_unless(Storage::exists($document->path), 404);
+
+        return Storage::download($document->path, $document->original_name);
+    }
+
     public function attach(Request $request, Ticket $ticket, AuditLogService $audit): RedirectResponse
     {
         $this->authorizeView($request, $ticket);

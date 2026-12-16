@@ -6,7 +6,9 @@
             <h1 class="page-title">Weekly Reports</h1>
             <p class="page-subtitle">Progress on last week's tasks, the plan for this week, and who contributed.</p>
         </div>
-        <a class="btn-primary" href="{{ route('week-reports.edit') }}">Write This Week's Report</a>
+        @if(! auth()->user()->isReadOnly())
+            <a class="btn-primary" href="{{ route('week-reports.edit') }}">Write This Week's Report</a>
+        @endif
     </div>
 
     <form class="panel mt-6 flex flex-wrap items-end gap-3" method="GET">

@@ -1,4 +1,7 @@
-@php($documents = collect($documents))
+@php
+    $documents = collect($documents)->where('category', '!=', \App\Models\Document::CATEGORY_FINANCE_RECORD);
+    $canOpenDocuments = auth()->user()->canAccessModule('documents');
+@endphp
 
 @if($documents->isNotEmpty())
     <div class="document-card" data-document-preview>
@@ -10,7 +13,8 @@
                         <strong>{{ $document->original_name }}</strong>
                     </div>
                     <div class="document-list-actions">
-                        @if($document->isPreviewable())
+                        @php($fileAvailable = $canOpenDocuments && \Illuminate\Support\Facades\Storage::exists($document->path))
+                        @if($fileAvailable && $document->isPreviewable())
                             <button
                                 class="btn-secondary"
                                 type="button"
@@ -21,11 +25,15 @@
                             >
                                 Preview
                             </button>
-                        @else
+                        @elseif($fileAvailable)
                             <span class="document-preview-note">No preview</span>
+                        @elseif($canOpenDocuments)
+                            <span class="document-preview-note">File unavailable</span>
                         @endif
-                        <a class="btn-secondary" href="{{ route('documents.download', $document) }}">Download</a>
-                        @if(auth()->user()->canManage())
+                        @if($fileAvailable)
+                            <a class="btn-secondary" href="{{ route('documents.download', $document) }}">Download</a>
+                        @endif
+                        @if($canOpenDocuments && ($canRemoveDocuments ?? true) && auth()->user()->canManage() && ! auth()->user()->isReadOnly())
                             <form method="POST" action="{{ route('documents.destroy', $document) }}">
                                 @csrf
                                 @method('DELETE')

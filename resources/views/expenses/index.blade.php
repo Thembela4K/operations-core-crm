@@ -6,7 +6,7 @@
             <h1 class="page-title">Expenses</h1>
             <p class="page-subtitle">Operational and project spend — rent, internet, telecom, labour and procurement — recorded as worksheets by category, department and supplier.</p>
         </div>
-        @if(auth()->user()->canManageExpenses())
+        @if(auth()->user()->canManageExpenses() && ! auth()->user()->isReadOnly())
             <div class="flex flex-wrap items-end gap-2">
                 <form method="POST" action="{{ route('forwardings.store') }}">
                     @csrf
@@ -73,10 +73,12 @@
             <p class="mt-2 text-sm text-neutral-600">
                 Download a statement for a month, or the whole period. Each expense still prints on its own.
             </p>
-            <p class="mt-3">
-                <a class="btn-secondary" target="_blank" rel="noopener"
-                   href="{{ route('ledger.expenses-statement') }}">Open expenses statement (PDF)</a>
-            </p>
+            @if(auth()->user()->canManageLedger())
+                <p class="mt-3">
+                    <a class="btn-secondary" target="_blank" rel="noopener"
+                       href="{{ route('ledger.expenses-statement') }}">Open expenses statement (PDF)</a>
+                </p>
+            @endif
 
             <div class="mt-4 space-y-2">
                 @foreach($documents as $month => $items)
@@ -89,7 +91,7 @@
                             @php
                                 $monthKey = $items->first()->expense_date?->format('Y-m');
                             @endphp
-                            @if($monthKey)
+                            @if($monthKey && auth()->user()->canManageLedger())
                                 <a class="btn-secondary" target="_blank" rel="noopener"
                                    href="{{ route('ledger.expenses-statement', ['month' => $monthKey]) }}">Download {{ $month }} statement (PDF)</a>
                             @endif

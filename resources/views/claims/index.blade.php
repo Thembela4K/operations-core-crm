@@ -6,7 +6,9 @@
             <h1 class="page-title">Claims</h1>
             <p class="page-subtitle">Money spent out of pocket on company work — submitted by staff, approved by Business Administration and marked paid.</p>
         </div>
-        <a class="btn-primary" href="{{ route('claims.create') }}">New Claim</a>
+        @unless(auth()->user()->isReadOnly())
+            <a class="btn-primary" href="{{ route('claims.create') }}">New Claim</a>
+        @endunless
     </div>
 
     <form class="panel mt-6 grid gap-3 md:grid-cols-3" method="GET">

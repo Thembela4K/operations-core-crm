@@ -53,7 +53,7 @@
         @endif
 
         <div class="mt-4 flex flex-wrap items-center gap-3">
-            @if($leave->attachment_path)
+            @if($hasAttachment)
                 <a class="link" href="{{ route('leave.attachment', $leave) }}">Download supporting document</a>
             @elseif($leave->certificate_attached)
                 <span class="text-sm text-neutral-500">Certificate marked as attached on the original form.</span>

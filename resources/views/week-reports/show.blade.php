@@ -12,7 +12,9 @@
         </div>
         <div class="flex flex-wrap gap-2">
             @if($canEdit)
-                <a class="btn-primary" href="{{ route('week-reports.edit', ['week' => $report->week_start?->toDateString()]) }}">Edit Report</a>
+                @if(! auth()->user()->isReadOnly())
+                    <a class="btn-primary" href="{{ route('week-reports.edit', ['week' => $report->week_start?->toDateString()]) }}">Edit Report</a>
+                @endif
             @endif
             <a class="btn-secondary" href="{{ route('week-reports.index') }}">All reports</a>
         </div>
