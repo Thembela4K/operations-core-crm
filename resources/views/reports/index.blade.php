@@ -141,7 +141,9 @@
                     @else
                         <p class="mt-1 text-neutral-600">Neither period has recorded collections for this selection.</p>
                     @endif
-                    <a class="link" href="{{ route('statements.index') }}">Open client statements</a>
+                    @if(auth()->user()->canAccessModule('finance'))
+                        <a class="link" href="{{ route('statements.index') }}">Open client statements</a>
+                    @endif
                 </div>
                 <div class="py-3">
                     <h3 class="font-semibold">Prioritise overdue balances</h3>

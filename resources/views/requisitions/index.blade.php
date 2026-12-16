@@ -6,7 +6,9 @@
             <h1 class="page-title">Requisitions</h1>
             <p class="page-subtitle">Track internal fund requests, director approvals, funds release, documents, and notification history.</p>
         </div>
-        <a class="btn-primary" href="{{ route('requisitions.create') }}">New Requisition</a>
+        @unless(auth()->user()->isReadOnly())
+            <a class="btn-primary" href="{{ route('requisitions.create') }}">New Requisition</a>
+        @endunless
     </div>
 
     <form method="GET" class="panel filter-panel">

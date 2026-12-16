@@ -14,7 +14,9 @@
             <h1 class="page-title">Users</h1>
             <p class="page-subtitle">Create staff accounts, roles, review access, and department-level permissions.</p>
         </div>
-        <a class="btn-primary" href="{{ route('users.create') }}">Invite User</a>
+        @if(auth()->user()->canCreateAccounts())
+            <a class="btn-primary" href="{{ route('users.create') }}">Invite User</a>
+        @endif
     </div>
 
     <section class="panel mt-6 overflow-x-auto">

@@ -112,10 +112,12 @@
                             <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold {{ $scope->status === 'Quoted' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">{{ $scope->status }}</span>
                         </td>
                         <td>
-                            @if($scope->quotation)
+                            @if(! $scope->quotation && \App\Services\DepartmentAccess::canViewSalesDocuments(auth()->user()) && auth()->user()->canDraftFinance())
+                                <a class="link" href="{{ route('sales-quotations.create', ['scope' => $scope->id]) }}">Create quotation</a>
+                            @elseif($scope->quotation && \App\Services\DepartmentAccess::canViewSalesDocuments(auth()->user()) && $scope->quotation->canBeViewedBy(auth()->user()))
                                 <a class="link" href="{{ route('sales-quotations.show', $scope->quotation) }}">{{ $scope->quotation->quotation_number }}</a>
                             @else
-                                <a class="link" href="{{ route('sales-quotations.create', ['scope' => $scope->id]) }}">Create quotation</a>
+                                -
                             @endif
                         </td>
                         <td class="text-right tabular-nums">{{ $scope->quotation ? 'E'.number_format((float) $scope->quotation->total, 2) : '—' }}</td>

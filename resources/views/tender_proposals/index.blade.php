@@ -6,7 +6,7 @@
             <h1 class="page-title">Tender Proposals</h1>
             <p class="page-subtitle">Track tender documents, due dates, assignments, and returned submissions.</p>
         </div>
-        @if(auth()->user()->canManage())
+        @if(auth()->user()->canCoordinateTenders())
             <a class="btn-primary" href="{{ route('tender-proposals.create') }}">New Tender Proposal</a>
         @endif
     </div>

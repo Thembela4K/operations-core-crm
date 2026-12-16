@@ -16,13 +16,7 @@ class ReceiptController extends Controller
     {
         $user = $request->user();
 
-        abort_unless(
-            $user->canAccessModule('finance')
-                || $user->canManageFinance()
-                || $user->canAccessModule('finance_docs')
-                || $user->isDirector() || $user->isManagingDirector(),
-            403,
-        );
+        abort_unless($user->canAccessModule('finance'), 403);
 
         $payments = Payment::query()
             ->with(['invoice.client'])

@@ -69,7 +69,7 @@
                     <div><dt class="label">Due Date</dt><dd>{{ $jobCard->due_date?->toFormattedDateString() ?? '-' }}</dd></div>
                     <div><dt class="label">Delivery Note Required</dt><dd>{{ $jobCard->delivery_required ? 'Yes' : 'No' }}</dd></div>
                     <div><dt class="label">Notes</dt><dd class="whitespace-pre-line">{{ $jobCard->notes ?: 'None' }}</dd></div>
-                    @if($jobCard->invoice)
+                    @if($jobCard->invoice?->canBeViewedBy(auth()->user()))
                         <div><dt class="label">Invoice</dt><dd><a class="link" href="{{ route('invoices.show', $jobCard->invoice) }}">{{ $jobCard->invoice->invoice_number }}</a></dd></div>
                     @endif
                 </dl>
@@ -81,7 +81,9 @@
                     @forelse($jobCard->deliveryNotes as $deliveryNote)
                         <div class="list-row">
                             <span><strong>{{ $deliveryNote->delivery_note_number }}</strong><small>{{ $deliveryNote->status }} | {{ $deliveryNote->delivery_date?->toFormattedDateString() ?? 'No date' }}</small></span>
-                            <em><a class="link" href="{{ route('delivery-notes.show', $deliveryNote) }}">Open</a></em>
+                            @if(auth()->user()->canAccessModule('finance') && (auth()->user()->canViewReports() || $deliveryNote->department_id === auth()->user()->department_id))
+                                <em><a class="link" href="{{ route('delivery-notes.show', $deliveryNote) }}">Open</a></em>
+                            @endif
                         </div>
                     @empty
                         <p class="empty">No delivery notes yet.</p>

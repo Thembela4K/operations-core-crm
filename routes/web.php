@@ -291,12 +291,14 @@ Route::middleware('auth')->group(function (): void {
     */
     Route::middleware('module:finance_docs')->group(function (): void {
         Route::post('invoices/customers', [InvoiceController::class, 'storeCustomer'])->name('invoices.customers.store');
-        Route::get('receipts', [\App\Http\Controllers\ReceiptController::class, 'index'])->name('receipts.index');
         Route::resource('invoices', InvoiceController::class)->except(['destroy']);
         Route::get('invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
         Route::get('invoices/{invoice}/pdf', [OfficialDocumentController::class, 'invoice'])->name('invoices.pdf');
 
     });
+
+    // Purchase viewing is department-scoped for IT. Changes remain inside Finance.
+    Route::get('purchases', [PurchaseRecordController::class, 'index'])->name('purchases.index');
 
     Route::middleware('module:finance')->group(function (): void {
         Route::resource('delivery-notes', DeliveryNoteController::class);
@@ -308,6 +310,7 @@ Route::middleware('auth')->group(function (): void {
         Route::resource('invoices', InvoiceController::class)->only('destroy');
         Route::resource('catalog-items', \App\Http\Controllers\CatalogItemController::class)->except(['show']);
 
+        Route::get('receipts', [\App\Http\Controllers\ReceiptController::class, 'index'])->name('receipts.index');
         Route::get('statements', [StatementController::class, 'index'])->name('statements.index');
         Route::get('statements/{client}', [StatementController::class, 'show'])->name('statements.show');
         Route::post('statements/{client}/remind', [StatementController::class, 'remind'])->name('statements.remind');
@@ -336,8 +339,7 @@ Route::middleware('auth')->group(function (): void {
 
         Route::resource('expenses', ExpenseController::class)->except(['show']);
 
-        Route::resource('purchases', PurchaseRecordController::class);
-        Route::get('purchases/{purchase}/print', [PurchaseRecordController::class, 'print'])->name('purchases.print');
+        Route::resource('purchases', PurchaseRecordController::class)->except(['index', 'show']);
 
 
         // Payroll (director / business admin only, enforced in the controller).
@@ -356,6 +358,9 @@ Route::middleware('auth')->group(function (): void {
         Route::get('payroll/{payroll}/print', [PayrollController::class, 'print'])->name('payroll.print');
         Route::put('payroll/{payroll}/obligations/{kind}', PayrollObligationController::class)->name('payroll.obligations.update');
     });
+
+    Route::get('purchases/{purchase}', [PurchaseRecordController::class, 'show'])->whereNumber('purchase')->name('purchases.show');
+    Route::get('purchases/{purchase}/print', [PurchaseRecordController::class, 'print'])->whereNumber('purchase')->name('purchases.print');
 
     /*
     | Suppliers are IT's register: only the IT department (and the business admin) may see them.

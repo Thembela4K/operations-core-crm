@@ -482,7 +482,7 @@ class TenderProposalController extends Controller
      */
     public function trackRecord(Request $request): View
     {
-        abort_unless($request->user()->canCoordinateTenders() || $request->user()->canViewPortfolio(), 403);
+        abort_unless($request->user()->canViewTenderTrackRecord(), 403);
 
         $outcome = $request->string('outcome')->toString();
 

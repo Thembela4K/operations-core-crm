@@ -81,7 +81,7 @@ class HardwareController extends Controller
 
     private function authorizeIt(Request $request): void
     {
-        if (! $request->user()->isItOfficer() && ! $request->user()->isBusinessAdmin()) {
+        if (! $request->user()->canManageEquipment()) {
             abort(403);
         }
     }

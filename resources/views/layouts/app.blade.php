@@ -79,7 +79,7 @@
                 [
                     'key' => 'reports', 'section' => 'Management',
                     'label' => 'Reports', 'meta' => 'Performance and workload',
-                    'route' => route('reports.index'), 'visible' => $user->canAccessModule('reports'),
+                    'route' => route('reports.index'), 'visible' => $user->canAccessModule('reports') && $user->canViewReports(),
                     'icon' => 'reports', 'badge' => null,
                 ],
                 [
@@ -101,8 +101,10 @@
                 ],
                 [
                     'key' => 'operations', 'section' => 'Business Development',
-                    'label' => 'Operations', 'meta' => 'Quotations, orders and job cards',
-                    'route' => route('sales-quotations.index'), 'visible' => $user->canAccessSalesWork(),
+                    'label' => 'Operations',
+                    'meta' => $user->canAccessSalesWork() ? 'Quotations, orders and job cards' : 'Requisitions and submissions',
+                    'route' => $user->canAccessSalesWork() ? route('sales-quotations.index') : route('requisitions.index'),
+                    'visible' => $user->canAccessModule('operations'),
                     'icon' => 'operations', 'badge' => null,
                 ],
                 [
@@ -138,7 +140,7 @@
                 [
                     'key' => 'documents', 'section' => 'Business Administration',
                     'label' => 'Documents', 'meta' => 'Company document registry',
-                    'route' => route('documents.index'), 'visible' => true, 'icon' => 'documents', 'badge' => null,
+                    'route' => route('documents.index'), 'visible' => $user->canAccessModule('documents'), 'icon' => 'documents', 'badge' => null,
                 ],
                 [
                     'key' => 'admin', 'section' => 'Business Administration',
@@ -166,7 +168,7 @@
                     'key' => 'profile', 'section' => 'Departmental Users',
                     'label' => 'My Information', 'meta' => 'Personal, contact and banking details',
                     'route' => route('profile.information'),
-                    'visible' => $user->hasRole(\App\Models\User::ROLE_DIRECTOR, \App\Models\User::ROLE_MANAGING_DIRECTOR, \App\Models\User::ROLE_HR, \App\Models\User::ROLE_OFFICE_ADMIN),
+                    'visible' => $user->canAccessPeopleRecords(),
                     'icon' => 'profile', 'badge' => null,
                 ],
                 [
@@ -199,7 +201,7 @@
                 'finance' => [
                     ['label' => 'Invoices', 'route' => route('invoices.index'), 'active' => request()->routeIs('invoices.*'), 'visible' => $user->canAccessModule('finance_docs'), 'badge' => null],
                     ['label' => 'Expenses', 'route' => route('expenses.index'), 'active' => request()->routeIs('expenses.*'), 'visible' => $user->canAccessModule('finance'), 'badge' => null],
-                    ['label' => 'Receipts', 'route' => route('receipts.index'), 'active' => request()->routeIs('receipts.*'), 'visible' => $user->canAccessModule('finance_docs'), 'badge' => null],
+                    ['label' => 'Receipts', 'route' => route('receipts.index'), 'active' => request()->routeIs('receipts.*'), 'visible' => $user->canAccessModule('finance'), 'badge' => null],
                     ['label' => 'Delivery Notes', 'route' => route('delivery-notes.index'), 'active' => request()->routeIs('delivery-notes.*'), 'visible' => $user->canAccessModule('finance'), 'badge' => null],
                     ['label' => 'Debtors & Creditors', 'route' => route('ledger.index'), 'active' => request()->routeIs('ledger.*'), 'visible' => $user->canAccessModule('finance'), 'badge' => null],
                     ['label' => 'Item Catalog', 'route' => route('catalog-items.index'), 'active' => request()->routeIs('catalog-items.*'), 'visible' => $user->canManageFinance(), 'badge' => null],
@@ -212,7 +214,7 @@
                     ['label' => 'Sales Orders', 'route' => route('sales-orders.index'), 'active' => request()->routeIs('sales-orders.*'), 'visible' => true, 'badge' => null, 'visible' => $user->canAccessSalesWork()],
                     ['label' => 'Job Cards', 'route' => route('job-cards.index'), 'active' => request()->routeIs('job-cards.*'), 'visible' => true, 'badge' => null, 'visible' => $user->canAccessSalesWork()],
                     ['label' => 'Tender Proposals', 'route' => $layoutNextUnreadTenderUrl ?? route('tender-proposals.index'), 'active' => request()->routeIs('tender-proposals.index') || request()->routeIs('tender-proposals.show') || request()->routeIs('tender-proposals.create') || request()->routeIs('tender-proposals.edit'), 'visible' => ! $user->hasRole(\App\Models\User::ROLE_RECEPTION), 'badge' => $unreadTenderCount ?: null],
-                    ['label' => 'Track Record', 'route' => route('tender-proposals.track-record'), 'active' => request()->routeIs('tender-proposals.track-record'), 'visible' => ! $user->hasRole(\App\Models\User::ROLE_RECEPTION), 'badge' => null],
+                    ['label' => 'Track Record', 'route' => route('tender-proposals.track-record'), 'active' => request()->routeIs('tender-proposals.track-record'), 'visible' => $user->canViewTenderTrackRecord(), 'badge' => null],
                     ['label' => 'Quotation Requests', 'route' => $layoutNextUnreadQuotationUrl ?? route('quotations.index'), 'active' => request()->routeIs('quotations.*'), 'visible' => true, 'badge' => $unreadQuotationCount ?: null],
                     ['label' => 'Submissions', 'route' => route('submissions.index'), 'active' => request()->routeIs('submissions.*'), 'visible' => true, 'badge' => null],
                     ['label' => 'Requisitions', 'route' => route('requisitions.index'), 'active' => request()->routeIs('requisitions.*'), 'visible' => true, 'badge' => null],
@@ -249,9 +251,9 @@
                     ['label' => 'Departments', 'route' => route('departments.index'), 'active' => request()->routeIs('departments.*'), 'visible' => $user->canAccessModule('admin'), 'badge' => null],
                 ],
                 'suppliers' => [
-                    ['label' => 'Equipment', 'route' => route('hardware.index'), 'active' => request()->routeIs('hardware.*'), 'visible' => $user->canViewSuppliers(), 'badge' => null],
+                    ['label' => 'Equipment', 'route' => route('hardware.index'), 'active' => request()->routeIs('hardware.*'), 'visible' => $user->canManageEquipment(), 'badge' => null],
                     ['label' => 'Supplier Register', 'route' => route('suppliers.index'), 'active' => request()->routeIs('suppliers.*'), 'visible' => true, 'badge' => null],
-                    ['label' => 'Purchases', 'route' => route('purchases.index'), 'active' => request()->routeIs('purchases.*'), 'visible' => true, 'badge' => null],
+                    ['label' => 'Purchases', 'route' => route('purchases.index'), 'active' => request()->routeIs('purchases.*'), 'visible' => $user->canViewPurchases(), 'badge' => null],
                 ],
                 'documents' => [
                     ['label' => 'Document Registry', 'route' => route('documents.index'), 'active' => request()->routeIs('documents.*'), 'visible' => true, 'badge' => null],
@@ -268,7 +270,7 @@
                     ['label' => 'Add Team Member', 'route' => route('team.create'), 'active' => request()->routeIs('team.*'), 'visible' => $user->canCreateAccounts(), 'badge' => null],
                 ],
                 'profile' => [
-                    ['label' => 'My Information', 'route' => route('profile.information'), 'active' => request()->routeIs('profile.information*'), 'visible' => ! $user->hasRole(\App\Models\User::ROLE_DEPARTMENT_USER), 'badge' => null],
+                    ['label' => 'My Information', 'route' => route('profile.information'), 'active' => request()->routeIs('profile.information*'), 'visible' => $user->canAccessPeopleRecords(), 'badge' => null],
                     ['label' => 'Password', 'route' => route('profile.password'), 'active' => request()->routeIs('profile.password*'), 'visible' => $user->canChangeOwnPassword(), 'badge' => null],
                     ['label' => 'Staff Information', 'route' => route('user-information.index'), 'active' => request()->routeIs('user-information.*'), 'visible' => $user->canViewAllUserProfiles(), 'badge' => null],
                 ],
@@ -277,7 +279,7 @@
                     ['label' => 'New Ticket', 'route' => route('tickets.create'), 'active' => request()->routeIs('tickets.create'), 'visible' => true, 'badge' => null],
                 ],
                 'admin' => [
-                    ['label' => 'Staff Contracts', 'route' => route('staff-contracts.index'), 'active' => request()->routeIs('staff-contracts.*'), 'visible' => $user->isBusinessAdmin() || $user->hasRole(\App\Models\User::ROLE_DIRECTOR), 'badge' => null],
+                    ['label' => 'Staff Contracts', 'route' => route('staff-contracts.index'), 'active' => request()->routeIs('staff-contracts.*'), 'visible' => $user->canManageUsers(), 'badge' => null],
                     ['label' => 'Users', 'route' => route('users.index'), 'active' => request()->routeIs('users.*'), 'visible' => $user->canAccessModule('users'), 'badge' => null],
                     ['label' => 'Departments', 'route' => route('departments.index'), 'active' => request()->routeIs('departments.*'), 'visible' => $user->canAccessModule('admin'), 'badge' => null],
                 ],

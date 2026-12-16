@@ -146,6 +146,12 @@ class SalesQuotation extends Model
         return $this->morphMany(Document::class, 'documentable');
     }
 
+    public function canBeViewedBy(User $user): bool
+    {
+        return $user->canViewReports() || $this->created_by === $user->id
+            || ($user->department_id !== null && $this->department_id === $user->department_id);
+    }
+
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
         if ($user->canViewReports()) {

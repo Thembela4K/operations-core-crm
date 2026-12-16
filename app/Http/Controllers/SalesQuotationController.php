@@ -395,7 +395,7 @@ class SalesQuotationController extends Controller
 
     private function authorizeView(Request $request, SalesQuotation $quotation): void
     {
-        abort_unless(SalesQuotation::query()->visibleTo($request->user())->whereKey($quotation->id)->exists(), 403);
+        abort_unless($quotation->canBeViewedBy($request->user()), 403);
     }
 
     private function authorizeDraft(Request $request): void

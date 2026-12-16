@@ -107,7 +107,7 @@
                         </tbody>
                     </table>
                 @endif
-                @if($finance)
+                @if($finance && auth()->user()->canAccessModule('reports') && auth()->user()->canViewReports())
                     <a class="link mt-4 inline-block text-sm" href="{{ route('reports.index') }}">Open Company Reports</a>
                 @endif
             </section>
@@ -323,7 +323,9 @@
                                 <strong class="block truncate">{{ $scope->title }}</strong>
                                 <small class="text-xs text-neutral-500">{{ $scope->project?->title }}@if($scope->due_date) · due {{ $scope->due_date->format('d M') }}@endif</small>
                             </span>
-                            <a class="link shrink-0" href="{{ route('sales-quotations.create', ['scope' => $scope->id]) }}">Quote it</a>
+                            @if(\App\Services\DepartmentAccess::canViewSalesDocuments(auth()->user()) && auth()->user()->canDraftFinance())
+                                <a class="link shrink-0" href="{{ route('sales-quotations.create', ['scope' => $scope->id]) }}">Quote it</a>
+                            @endif
                         </li>
                     @endforeach
                 </ul>

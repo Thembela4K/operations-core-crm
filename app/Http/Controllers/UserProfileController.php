@@ -25,7 +25,7 @@ class UserProfileController extends Controller
     private function guardPeopleRecord(Request $request): void
     {
         abort_unless(
-            $request->user()->hasRole(\App\Models\User::ROLE_HR, \App\Models\User::ROLE_OFFICE_ADMIN, \App\Models\User::ROLE_DIRECTOR, \App\Models\User::ROLE_MANAGING_DIRECTOR),
+            $request->user()->canAccessPeopleRecords(),
             403,
             'People records are maintained by Human Resources.',
         );

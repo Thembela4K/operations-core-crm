@@ -126,6 +126,16 @@ class PurchaseRecord extends Model
             return $query;
         }
 
-        return $query->where('department_id', $user->department_id);
+        if (! $user->department_id || ! $user->canViewPurchases()) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->where(function (Builder $query) use ($user): void {
+            $query->where('department_id', $user->department_id)
+                ->orWhere(function (Builder $query) use ($user): void {
+                    $query->whereNull('department_id')
+                        ->whereHas('requisition', fn (Builder $requisition) => $requisition->where('department_id', $user->department_id));
+                });
+        });
     }
 }

@@ -20,6 +20,8 @@ class PurchaseRecordController extends Controller
 {
     public function index(Request $request): View
     {
+        abort_unless($request->user()->canViewPurchases(), 403);
+
         $purchases = PurchaseRecord::query()
             ->visibleTo($request->user())
             ->with(['supplier', 'requisition', 'department', 'creator'])
@@ -212,11 +214,11 @@ class PurchaseRecordController extends Controller
 
     private function authorizeView(Request $request, PurchaseRecord $purchase): void
     {
-        if ($request->user()->canViewReports() || $request->user()->canManageFinance() || $purchase->department_id === $request->user()->department_id) {
-            return;
-        }
-
-        abort(403);
+        abort_unless(
+            $request->user()->canViewPurchases()
+                && PurchaseRecord::query()->visibleTo($request->user())->whereKey($purchase->getKey())->exists(),
+            403,
+        );
     }
 
     private function authorizeManage(Request $request): void

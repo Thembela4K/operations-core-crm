@@ -44,7 +44,7 @@
                             <td>{{ $jobCard->status }}</td>
                             <td>{{ $jobCard->due_date?->toFormattedDateString() ?? '-' }}</td>
                             <td>
-                                @if($jobCard->invoice)
+                                @if($jobCard->invoice?->canBeViewedBy(auth()->user()))
                                     <a class="link" href="{{ route('invoices.show', $jobCard->invoice) }}">{{ $jobCard->invoice->invoice_number }}</a>
                                 @else
                                     -

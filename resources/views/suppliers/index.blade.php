@@ -3,7 +3,7 @@
 @section('content')
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div><h1 class="page-title">Suppliers</h1><p class="page-subtitle">Supplier register linked to expenses, requisitions, and purchase tracking.</p></div>
-        @if(auth()->user()->canManageFinance())<a class="btn-primary" href="{{ route('suppliers.create') }}">New Supplier</a>@endif
+        @if(auth()->user()->canManageSuppliers())<a class="btn-primary" href="{{ route('suppliers.create') }}">New Supplier</a>@endif
     </div>
     <form class="panel mt-6 grid gap-3 md:grid-cols-[1fr_auto]" method="GET">
         <input class="input" name="search" value="{{ request('search') }}" placeholder="Search supplier code, name, contact, or email">

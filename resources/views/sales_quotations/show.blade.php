@@ -92,7 +92,7 @@
                     <div><dt class="label">Approval Notes</dt><dd class="whitespace-pre-line">{{ $salesQuotation->approval_notes ?: 'None' }}</dd></div>
                     <div><dt class="label">Sent Externally</dt><dd>{{ $salesQuotation->sent_at?->toDayDateTimeString() ?? 'Not marked sent' }}</dd></div>
                     <div><dt class="label">Accepted</dt><dd>{{ $salesQuotation->accepted_at?->toDayDateTimeString() ?? 'Not accepted' }}</dd></div>
-                    @if($salesQuotation->invoice)
+                    @if($salesQuotation->invoice?->canBeViewedBy(auth()->user()))
                         <div><dt class="label">Invoice</dt><dd><a class="link" href="{{ route('invoices.show', $salesQuotation->invoice) }}">{{ $salesQuotation->invoice->invoice_number }}</a></dd></div>
                     @endif
                 </dl>

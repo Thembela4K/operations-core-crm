@@ -8,7 +8,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a class="btn-secondary" href="{{ route('sales-orders.print', $order) }}" target="_blank">Print Order</a>
-            @if($order->canAcceptJobCards())
+            @if($order->canAcceptJobCards() && ! auth()->user()->isReadOnly() && $order->quotation?->canBeViewedBy(auth()->user()) && (auth()->user()->canManageFinance() || $order->quotation->department_id === auth()->user()->department_id))
                 <a class="btn-primary" href="{{ route('job-cards.create', ['sales_order_id' => $order->id]) }}">New Job Card</a>
             @endif
             @if($canEdit)

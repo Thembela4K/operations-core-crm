@@ -514,6 +514,11 @@ class User extends Authenticatable
             && $this->hasRole(self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
     }
 
+    public function canViewTenderTrackRecord(): bool
+    {
+        return $this->is_active && in_array($this->role, [self::ROLE_BUSINESS_ADMIN, self::ROLE_DIRECTOR], true);
+    }
+
     /** Year plans are strategic: visible to Management only. */
     public function seesYearPlans(): bool
     {
@@ -523,6 +528,11 @@ class User extends Authenticatable
     public function isHr(): bool
     {
         return $this->hasRole(self::ROLE_HR);
+    }
+
+    public function canAccessPeopleRecords(): bool
+    {
+        return $this->hasRole(self::ROLE_HR, self::ROLE_OFFICE_ADMIN, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
     }
 
     /** Office Administration performs HR duties at Datamatics. */
@@ -622,6 +632,17 @@ class User extends Authenticatable
     {
         return $this->hasRole(self::ROLE_DEPARTMENT_USER)
             && (bool) $this->department?->is_it_department;
+    }
+
+    /** IT can read its own purchase records without access to the Finance module. */
+    public function canViewPurchases(): bool
+    {
+        return $this->is_active && ($this->canAccessModule('finance') || $this->isItOfficer());
+    }
+
+    public function canManageEquipment(): bool
+    {
+        return $this->is_active && ($this->isItOfficer() || $this->isBusinessAdmin());
     }
 
     /**
