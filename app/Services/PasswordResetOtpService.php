@@ -55,7 +55,7 @@ class PasswordResetOtpService
 
     public function canResetByEmail(User $user): bool
     {
-        return $user->is_active
+        return $user->canChangeOwnPassword()
             && filled($user->email)
             && filled($user->invited_at)
             && filled($user->invitation_accepted_at);

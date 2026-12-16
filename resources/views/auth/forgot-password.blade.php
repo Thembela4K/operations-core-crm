@@ -12,14 +12,14 @@
                 <span class="auth-kicker">Account recovery</span>
                 <h1>Forgot your password? We will email you a reset code.</h1>
                 <p class="auth-lede">
-                    Enter the email address your account was invited with. A six-digit code is sent
-                    to that address and expires after fifteen minutes.
+                    Self-service recovery is for Human Resources and Management. All other staff
+                    should contact Human Resources for help with their password.
                 </p>
             </div>
 
             <ul class="auth-points">
                 <li>Code is sent only to a registered address</li>
-                <li>One code at a time, valid for 15 minutes</li>
+                <li>One code at a time, valid for 10 minutes</li>
                 <li>Your password is unchanged until you reset it</li>
             </ul>
 

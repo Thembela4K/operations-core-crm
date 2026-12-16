@@ -85,3 +85,64 @@
     text-align: center;
     line-height: 1.15;
 }
+
+
+/* Put the work, not the section title, at the top of the personal dashboard. */
+.app-content:has(> .dashboard-overview--personal) { padding-top: .75rem; }
+.dashboard-overview--personal .dashboard-analysis { align-items: start; gap: 1rem; }
+.dashboard-overview--personal :is(.dashboard-trend-stack, .dashboard-priority-stack) { display: grid; min-width: 0; gap: 1rem; }
+.dashboard-overview--personal .dashboard-analysis .chart-panel {
+    min-width: 0;
+    padding: clamp(.875rem, 1.6vw, 1.25rem);
+    border-radius: .75rem;
+    box-shadow: 0 1px 2px rgb(15 23 42 / .04);
+}
+.dashboard-overview--personal .dashboard-analysis .panel-heading { padding-bottom: .625rem; }
+.dashboard-overview--personal .dashboard-priority > dl { margin-top: .625rem; }
+.dashboard-overview--personal .dashboard-analysis .empty { margin-top: .75rem; }
+.dashboard-quick-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+    margin-top: .625rem;
+    border-top: 1px solid var(--report-grid-line);
+    padding-top: .375rem;
+    font-size: .875rem;
+}
+.dashboard-quick-links a { padding-block: .35rem; }
+@media (min-width: 72rem) {
+    .dashboard-overview--personal .dashboard-analysis {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+    }
+}
+
+
+.dashboard-overview--personal .dashboard-priority .panel-heading { gap: .375rem .625rem; }
+.dashboard-clock {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: .45rem;
+    white-space: nowrap;
+    border: 1px solid var(--report-grid-line);
+    border-radius: .375rem;
+    background: var(--surface-soft, #f8fafc);
+    padding: .2rem .5rem;
+    color: #475569;
+}
+.dashboard-priority .panel-heading .dashboard-clock span {
+    color: inherit;
+    font-size: .75rem;
+    line-height: 1.25;
+    letter-spacing: normal;
+    text-transform: none;
+}
+.dashboard-clock__time {
+    border-inline-start: 1px solid var(--report-grid-line);
+    padding-inline-start: .45rem;
+    font-variant-numeric: tabular-nums;
+}
+[data-theme='dark'] .dashboard-clock {
+    background: var(--night-raised, #17263d);
+    color: #d6e1ee;
+}

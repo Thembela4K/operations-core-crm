@@ -1,6 +1,33 @@
 import './assistant';
 
 document.addEventListener('DOMContentLoaded', () => {
+    const clock = document.querySelector('[data-dashboard-clock]');
+    if (!clock) return;
+
+    const date = clock.querySelector('[data-dashboard-date]');
+    const time = clock.querySelector('[data-dashboard-time]');
+    const locale = 'en-GB';
+    const timeZone = 'Africa/Mbabane';
+    const dateFormat = new Intl.DateTimeFormat(locale, { timeZone, weekday: 'short', day: 'numeric', month: 'short' });
+    const timeFormat = new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    let timer;
+
+    const update = () => {
+        clearTimeout(timer);
+        const current = new Date();
+        date.textContent = dateFormat.format(current);
+        time.textContent = timeFormat.format(current);
+        clock.dateTime = current.toISOString();
+        timer = setTimeout(update, 60_000 - (current.getTime() % 60_000) + 30);
+    };
+
+    update();
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) update();
+    });
+});
+
+document.addEventListener('DOMContentLoaded', () => {
     const report = document.querySelector('.company-report');
     const header = document.querySelector('.global-header');
     const moduleHeader = document.querySelector('.module-header');

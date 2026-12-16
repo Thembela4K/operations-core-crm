@@ -59,6 +59,9 @@
                                         <button class="link text-rose-700" type="submit">Deactivate</button>
                                     </form>
                                 @endif
+                                @if(auth()->user()->canResetStaffPassword($user))
+                                    <a class="link" href="{{ route('users.password.edit', $user) }}">Reset password</a>
+                                @endif
                                 @if(auth()->user()->canEditUser($user))
                                     <a class="link" href="{{ route('users.edit', $user) }}">Edit my details</a>
                                 @endif

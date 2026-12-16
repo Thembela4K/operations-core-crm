@@ -232,7 +232,7 @@
                 ],
                 'user-profile' => [
                     ['label' => 'My Profile', 'route' => route('user-profile.index'), 'active' => request()->routeIs('user-profile.*'), 'visible' => true, 'badge' => null],
-                    ['label' => 'Change Password', 'route' => route('profile.password'), 'active' => request()->routeIs('profile.password*'), 'visible' => true, 'badge' => null],
+                    ['label' => 'Change Password', 'route' => route('profile.password'), 'active' => request()->routeIs('profile.password*'), 'visible' => $user->canChangeOwnPassword(), 'badge' => null],
                 ],
                 'claims' => [
                     ['label' => 'Claims', 'route' => route('claims.index'), 'active' => request()->routeIs('claims.index') || request()->routeIs('claims.show'), 'visible' => true, 'badge' => null],
@@ -269,7 +269,7 @@
                 ],
                 'profile' => [
                     ['label' => 'My Information', 'route' => route('profile.information'), 'active' => request()->routeIs('profile.information*'), 'visible' => ! $user->hasRole(\App\Models\User::ROLE_DEPARTMENT_USER), 'badge' => null],
-                    ['label' => 'Password', 'route' => route('profile.password'), 'active' => request()->routeIs('profile.password*'), 'visible' => true, 'badge' => null],
+                    ['label' => 'Password', 'route' => route('profile.password'), 'active' => request()->routeIs('profile.password*'), 'visible' => $user->canChangeOwnPassword(), 'badge' => null],
                     ['label' => 'Staff Information', 'route' => route('user-information.index'), 'active' => request()->routeIs('user-information.*'), 'visible' => $user->canViewAllUserProfiles(), 'badge' => null],
                 ],
                 'tickets' => [
@@ -338,7 +338,7 @@
                         </svg>
                     </button>
 
-                    <a class="global-user" href="{{ route('profile.password') }}">
+                    <a class="global-user" href="{{ route('user-profile.index') }}">
                         <strong>{{ $user->name }}</strong>
                         <span>
                             {{ \App\Models\User::ROLES[$user->role] ?? $user->role }}
@@ -403,7 +403,7 @@
 
                 <div class="sidebar-footer">
                     <span class="sidebar-footer-label">Signed in</span>
-                    <strong><a class="link" href="{{ route('profile.password') }}">{{ $user->name }}</a></strong>
+                    <strong><a class="link" href="{{ route('user-profile.index') }}">{{ $user->name }}</a></strong>
                     <small>
                         {{ \App\Models\User::ROLES[$user->role] ?? $user->role }}
                         @if($user->department)
@@ -415,17 +415,19 @@
 
             <div class="app-main">
                 <header class="module-header">
-                    <div class="module-header-top">
-                        <div class="module-heading">
-                            <span>{{ $activeModuleMeta['label'] ?? 'Workspace' }}</span>
-                            <strong>{{ $activeModuleMeta['meta'] ?? 'Datamatics Eswatini' }}</strong>
+                    @if($activeModule !== 'dashboard')
+                        <div class="module-header-top">
+                            <div class="module-heading">
+                                <span>{{ $activeModuleMeta['label'] ?? 'Workspace' }}</span>
+                                <strong>{{ $activeModuleMeta['meta'] ?? 'Datamatics Eswatini' }}</strong>
+                            </div>
                         </div>
-                    </div>
+                    @endif
 
-                    <nav class="module-subnav" aria-label="Module navigation">
+                    <nav class="module-subnav" aria-label="{{ $activeModule === 'dashboard' ? 'Dashboard navigation' : 'Module navigation' }}">
                         @foreach($subNavItems as $item)
                             @if($item['visible'])
-                                <a class="subnav-link {{ $item['active'] ? 'subnav-link-active' : '' }}" href="{{ $item['route'] }}">
+                                <a class="subnav-link {{ $item['active'] ? 'subnav-link-active' : '' }}" href="{{ $item['route'] }}" @if($item['active']) aria-current="page" @endif>
                                     {{ $item['label'] }}
                                     @if($item['badge'])
                                         <span class="nav-badge" aria-label="{{ $item['badge'] }} unread">{{ $item['badge'] }}</span>

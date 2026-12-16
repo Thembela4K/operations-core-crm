@@ -6,7 +6,9 @@
             <h1 class="page-title">User Profile</h1>
             <p class="page-subtitle">Your own record. Read-only — Human Resources maintains these details.</p>
         </div>
-        <a class="btn-secondary" href="{{ route('profile.password') }}">Change Password</a>
+        @if(auth()->user()->canChangeOwnPassword())
+            <a class="btn-secondary" href="{{ route('profile.password') }}">Change Password</a>
+        @endif
     </div>
 
     <section class="panel mt-6">

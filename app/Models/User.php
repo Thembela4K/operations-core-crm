@@ -525,6 +525,20 @@ class User extends Authenticatable
         return $this->hasRole(self::ROLE_HR);
     }
 
+    /** Office Administration performs HR duties at Datamatics. */
+    public function canChangeOwnPassword(): bool
+    {
+        return $this->is_active
+            && $this->hasRole(self::ROLE_HR, self::ROLE_OFFICE_ADMIN, self::ROLE_DIRECTOR, self::ROLE_MANAGING_DIRECTOR);
+    }
+
+    /** HR handles password resets for active staff who cannot reset their own. */
+    public function canResetStaffPassword(User $target): bool
+    {
+        return $this->is_active && $this->hasRole(self::ROLE_HR, self::ROLE_OFFICE_ADMIN)
+            && $target->is_active && ! $target->canChangeOwnPassword();
+    }
+
     /** Creating an account: Human Resources, with Management able to do the same. */
     public function canCreateAccounts(): bool
     {

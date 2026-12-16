@@ -21,7 +21,9 @@
         @if($canViewAll)
             <a class="btn-secondary" href="{{ route('user-information.index') }}">All Staff Information</a>
         @endif
-        <a class="btn-secondary" href="{{ route('profile.password') }}">Change Password</a>
+        @if($isSelf && auth()->user()->canChangeOwnPassword())
+            <a class="btn-secondary" href="{{ route('profile.password') }}">Change Password</a>
+        @endif
     </div>
 </div>
 

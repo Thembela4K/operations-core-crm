@@ -122,6 +122,7 @@ class DashboardAnalyticsTest extends TestCase
         ]);
         $response = $this->actingAs($officer)->get(route('dashboard'))->assertOk()
             ->assertSee('Completed work')->assertDontSee('Invoiced sales')->assertDontSee('Cash collected')
+            ->assertDontSee('Daily values and what counts')->assertSee('Daily dashboard values')
             ->assertDontSee('Other team')->assertDontSee('PRIVATE-LATE')
             ->assertSee(route('tasks.show', $blocked), false);
         $this->assertSame(1.0, $response->viewData('trend')['series']['primary']['current']);

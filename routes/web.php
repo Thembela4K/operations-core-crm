@@ -82,6 +82,9 @@ Route::middleware('auth')->group(function (): void {
     // Your own account page: no module gate, because everyone owns one.
     Route::get('users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
     Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
+    Route::get('users/{user}/password', [UserController::class, 'passwordResetForm'])->name('users.password.edit');
+    Route::put('users/{user}/password', [UserController::class, 'resetStaffPassword'])
+        ->middleware('throttle:10,1')->name('users.password.update');
 
     Route::get('user-profile', [UserProfileController::class, 'mine'])->name('user-profile.index');
     Route::get('profile/information', [UserProfileController::class, 'own'])->name('profile.information');

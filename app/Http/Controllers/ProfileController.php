@@ -9,13 +9,17 @@ use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
-    public function password(): View
+    public function password(Request $request): View
     {
+        abort_unless($request->user()->canChangeOwnPassword(), 403);
+
         return view('profile.password');
     }
 
     public function updatePassword(Request $request): RedirectResponse
     {
+        abort_unless($request->user()->canChangeOwnPassword(), 403);
+
         $data = $request->validate([
             'current_password' => ['required', 'string'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],

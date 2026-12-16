@@ -9,8 +9,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The managing director reads everything a director reads, but writes nothing.
  *
- * Write requests are refused, apart from the few actions every signed-in user
- * needs: logging out, changing their own password, and reading notifications.
+ * Write requests are refused except for the allowed actions below.
+ * The password controller checks eligibility separately.
  */
 class ReadOnlyRole
 {

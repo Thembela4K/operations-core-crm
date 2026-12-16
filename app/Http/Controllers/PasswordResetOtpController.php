@@ -40,7 +40,7 @@ class PasswordResetOtpController extends Controller
 
         return redirect()
             ->route('password.reset.form', ['email' => $email])
-            ->with('success', 'If that invited email exists, a password reset code has been sent.');
+            ->with('success', 'If the account is eligible for self-service recovery, a code has been sent. Otherwise, contact Human Resources.');
     }
 
     public function resetForm(Request $request): View

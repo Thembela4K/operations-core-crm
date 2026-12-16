@@ -172,6 +172,40 @@ class UserController extends Controller
         return redirect()->route('users.index')->with('success', 'User updated.');
     }
 
+    public function passwordResetForm(Request $request, User $user): View
+    {
+        abort_unless($request->user()->canResetStaffPassword($user), 403);
+
+        return view('admin.users.password', ['user' => $user]);
+    }
+
+    public function resetStaffPassword(Request $request, User $user, AuditLogService $audit): RedirectResponse
+    {
+        abort_unless($request->user()->canResetStaffPassword($user), 403);
+
+        $data = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:12', 'confirmed'],
+        ]);
+
+        DB::transaction(function () use ($request, $user, $data, $audit): void {
+            $target = User::query()->lockForUpdate()->findOrFail($user->id);
+            abort_unless($request->user()->canResetStaffPassword($target), 403);
+
+            $target->setRememberToken(Str::random(60));
+            $target->forceFill(['password' => $data['password']])->save();
+
+            if (config('session.driver') === 'database') {
+                DB::connection(config('session.connection'))->table(config('session.table'))
+                    ->where('user_id', $target->id)->delete();
+            }
+
+            $audit->record('staff_password_reset', $target, 'Human Resources reset a staff password.');
+        });
+
+        return redirect()->route('users.index')->with('success', 'Staff password reset.');
+    }
+
     public function resendInvitation(Request $request, User $user, UserInvitationService $invitations): RedirectResponse
     {
         $this->guardManagedUser($request, $user);

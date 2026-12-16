@@ -43,5 +43,21 @@ class SidebarModuleIconsTest extends TestCase
             ->assertSee('aria-current="location"', false)
             ->assertDontSee('data-module-icon="audit"', false)
             ->assertDontSee('data-module-icon="admin"', false);
+
+        $this->get(route('dashboard'))->assertOk()
+            ->assertSee('aria-label="Dashboard navigation"', false)
+            ->assertSee('subnav-link-active', false)
+            ->assertSee('aria-current="page"', false)
+            ->assertSee('Notifications')
+            ->assertDontSee('class="module-header-top"', false);
+
+        $this->get(route('notifications.index'))->assertOk()
+            ->assertSee('aria-label="Dashboard navigation"', false)
+            ->assertSee('aria-current="page"', false)
+            ->assertDontSee('class="module-header-top"', false);
+
+        $this->get(route('tickets.index'))->assertOk()
+            ->assertSee('class="module-header-top"', false)
+            ->assertSee('Ticket Queue');
     }
 }

@@ -7,6 +7,7 @@ use App\Mail\UserInvitationMail;
 use App\Models\Department;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -57,9 +58,78 @@ class UserInvitationAndPasswordResetTest extends TestCase
         $this->assertNotNull($invitedUser->invitation_accepted_at);
     }
 
-    public function test_authenticated_user_can_change_own_password(): void
+    #[\PHPUnit\Framework\Attributes\DataProvider('passwordRoles')]
+    public function test_password_change_access_is_role_scoped(string $role, bool $allowed): void
     {
-        $user = $this->user('Portal User', 'portal@example.com', User::ROLE_DEPARTMENT_USER);
+        $user = $this->user('Portal User', 'portal@example.com', $role);
+
+        $this->actingAs($user);
+        $page = $this->get(route('user-profile.index'))->assertOk();
+        if ($allowed) {
+            $page->assertSee(route('profile.password'), false);
+            $this->get(route('profile.password'))->assertOk();
+        } else {
+            $page->assertDontSee(route('profile.password'), false);
+            $this->get(route('profile.password'))->assertForbidden();
+        }
+
+        $response = $this->put(route('profile.password.update'), [
+            'current_password' => 'password',
+            'password' => 'changed-password',
+            'password_confirmation' => 'changed-password',
+        ]);
+        if ($allowed) {
+            $response->assertRedirect();
+        } else {
+            $response->assertForbidden();
+        }
+        $this->assertTrue(Hash::check($allowed ? 'changed-password' : 'password', $user->fresh()->password));
+    }
+
+    public static function passwordRoles(): array
+    {
+        return [
+            'HR' => [User::ROLE_HR, true],
+            'office admin performs HR' => [User::ROLE_OFFICE_ADMIN, true],
+            'director' => [User::ROLE_DIRECTOR, true],
+            'managing director' => [User::ROLE_MANAGING_DIRECTOR, true],
+            'employee' => [User::ROLE_DEPARTMENT_USER, false],
+            'front desk' => [User::ROLE_RECEPTION, false],
+            'business development' => [User::ROLE_BUSINESS_ADMIN, false],
+        ];
+    }
+
+    public function test_staff_cannot_request_or_redeem_password_reset_code(): void
+    {
+        Mail::fake();
+        $user = $this->user('Staff Member', 'staff@example.com', User::ROLE_DEPARTMENT_USER);
+        $otps = app(\App\Services\PasswordResetOtpService::class);
+        $existing = \App\Models\PasswordResetOtp::query()->create([
+            'user_id' => $user->id,
+            'email' => $user->email,
+            'code_hash' => $otps->hashCode('123456'),
+            'expires_at' => now()->addMinutes(10),
+        ]);
+
+        $this->post(route('password.email'), ['email' => $user->email])
+            ->assertRedirect(route('password.reset.form', ['email' => $user->email]));
+        Mail::assertNothingSent();
+        $this->assertDatabaseCount('password_reset_otps', 1);
+
+        $this->post(route('password.reset'), [
+            'email' => $user->email,
+            'otp' => '123456',
+            'password' => 'changed-password',
+            'password_confirmation' => 'changed-password',
+        ])->assertSessionHasErrors('otp');
+
+        $this->assertNull($existing->fresh()->used_at);
+        $this->assertTrue(Hash::check('password', $user->fresh()->password));
+    }
+
+    public function test_management_can_sign_in_after_changing_own_password(): void
+    {
+        $user = $this->user('Portal User', 'portal@example.com', User::ROLE_DIRECTOR);
 
         $this->actingAs($user)->put(route('profile.password.update'), [
             'current_password' => 'password',
@@ -78,7 +148,7 @@ class UserInvitationAndPasswordResetTest extends TestCase
     public function test_invited_user_can_reset_password_with_email_otp(): void
     {
         Mail::fake();
-        $user = $this->user('Reset User', 'reset@example.com', User::ROLE_DEPARTMENT_USER);
+        $user = $this->user('Reset User', 'reset@example.com', User::ROLE_HR);
 
         $this->post(route('password.email'), [
             'email' => 'reset@example.com',
@@ -104,6 +174,35 @@ class UserInvitationAndPasswordResetTest extends TestCase
         ])->assertRedirect(route('dashboard'));
     }
 
+    public function test_only_hr_can_reset_staff_passwords_and_cannot_reset_management(): void
+    {
+        $staff = $this->user('Staff', 'staff@example.com', User::ROLE_DEPARTMENT_USER);
+        $management = $this->user('Director', 'director@example.com', User::ROLE_DIRECTOR);
+        $hr = $this->user('HR', 'hr@example.com', User::ROLE_HR);
+        $frontDesk = $this->user('Front Desk', 'front@example.com', User::ROLE_RECEPTION);
+        $payload = [
+            'current_password' => 'password',
+            'password' => 'new-staff-password',
+            'password_confirmation' => 'new-staff-password',
+        ];
+
+        foreach ([$staff, $management, $frontDesk] as $actor) {
+            $this->actingAs($actor)->get(route('users.password.edit', $staff))->assertForbidden();
+            $this->put(route('users.password.update', $staff), $payload)->assertForbidden();
+        }
+        $this->assertTrue(Hash::check('password', $staff->fresh()->password));
+
+        $this->actingAs($hr)->get(route('users.index'))->assertSee(route('users.password.edit', $staff), false);
+        $this->get(route('users.password.edit', $staff))->assertOk();
+        $this->put(route('users.password.update', $management), $payload)->assertForbidden();
+        $this->put(route('users.password.update', $staff), ['current_password' => 'incorrect'] + $payload)
+            ->assertSessionHasErrors('current_password');
+        $this->assertTrue(Hash::check('password', $staff->fresh()->password));
+        $this->put(route('users.password.update', $staff), $payload)->assertRedirect(route('users.index'));
+        $this->assertTrue(Hash::check('new-staff-password', $staff->fresh()->password));
+        $this->assertTrue(Hash::check('password', $management->fresh()->password));
+    }
+
     public function test_uninvited_email_does_not_receive_password_reset_otp(): void
     {
         Mail::fake();
@@ -111,7 +210,7 @@ class UserInvitationAndPasswordResetTest extends TestCase
             'name' => 'Manual User',
             'email' => 'manual@example.com',
             'password' => 'password',
-            'role' => User::ROLE_DEPARTMENT_USER,
+            'role' => User::ROLE_HR,
             'is_active' => true,
         ]);
 

@@ -12,35 +12,27 @@
         $largestDepartment = $departmentWorkload->first();
     @endphp
 
-    <div class="dashboard-overview space-y-5">
-        <header class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-                <h1 class="page-title">{{ $dashboardTitle }}</h1>
-                <p class="page-subtitle">{{ $today->format('l, j F Y') }}</p>
-                <a class="link mt-1 inline-block text-sm xl:hidden" href="#dashboard-actions">Jump to today’s priorities</a>
-            </div>
-            <nav aria-label="Dashboard quick actions" class="flex flex-wrap gap-2">
-                @if($user->canAccessModule('approvals'))
-                    <a class="btn-primary" href="{{ route('approvals.index') }}">Approvals</a>
-                @elseif($finance && $user->canCreateInvoices())
-                    <a class="btn-primary" href="{{ route('invoices.create') }}">New invoice</a>
-                @endif
-                <a class="{{ $finance ? 'btn-secondary' : 'btn-primary' }}" href="{{ route('tasks.index') }}">Week Plan</a>
-                @if($user->canTriageItTickets())
-                    <a class="btn-secondary" href="{{ route('tickets.index', ['scope' => 'open']) }}">IT queue</a>
-                @elseif(! $finance)
-                    <a class="btn-secondary" href="{{ route('tickets.index', ['scope' => 'mine']) }}">My IT tickets</a>
-                @endif
-                @if($sppraUrl)
-                    <a class="btn-secondary" href="{{ $sppraUrl }}" target="_blank" rel="noopener noreferrer">SPPRA Tender Site</a>
-                @endif
-            </nav>
-        </header>
+    <div class="dashboard-overview space-y-5 {{ $finance ? '' : 'dashboard-overview--personal' }}">
+        @if($finance)
+            <header class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h1 class="page-title">{{ $dashboardTitle }}</h1>
+                    <p class="page-subtitle">{{ $today->format('l, j F Y') }}</p>
+                    <a class="link mt-1 inline-block text-sm xl:hidden" href="#dashboard-actions">Jump to today’s priorities</a>
+                </div>
+                @include('dashboard.quick-actions')
+            </header>
+        @else
+            <h1 class="sr-only">{{ $dashboardTitle }}</h1>
+        @endif
 
         <div class="dashboard-analysis grid gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
             @if($directorTrend)
                 @include('dashboard.director-finance')
             @else
+            @unless($finance)
+                <div class="dashboard-trend-stack">
+            @endunless
             <section class="panel chart-panel dashboard-trend" aria-labelledby="dashboard-trend">
                 <div class="panel-heading">
                     <h2 class="section-title" id="dashboard-trend">{{ $finance ? 'Billing and collections' : 'Completed work' }}</h2>
@@ -92,154 +84,141 @@
                     <p class="empty mt-4">{{ $finance ? 'No issued invoices or recorded collections in the latest seven complete days.' : 'No Week Plan entries or work assignments were completed in the latest seven complete days.' }}</p>
                 @endif
 
-                <details class="mt-4">
-                    <summary class="link cursor-pointer text-sm">Daily values and what counts</summary>
-                    <ul class="mt-2 space-y-1 text-sm text-neutral-600">
-                        @foreach($trend['series'] as $series)
-                            <li><strong>{{ $series['label'] }}</strong> · {{ $series['basis'] }}</li>
-                        @endforeach
-                    </ul>
-                    <div class="dashboard-table mt-3" tabindex="0" role="region" aria-label="Daily dashboard values">
-                        <table class="data-table">
-                            <thead><tr><th scope="col">Day</th>@foreach($trend['series'] as $series)<th scope="col" class="text-right">{{ $series['label'] }}</th>@endforeach</tr></thead>
-                            <tbody>
-                                @foreach($trend['points'] as $day)
-                                    <tr>
-                                        <th scope="row">{{ $day['label'] }}</th>
-                                        @foreach($trend['series'] as $key => $series)
-                                            <td class="text-right tabular-nums">{{ $format($day[$key]) }}</td>
-                                        @endforeach
-                                    </tr>
+                @if($trend['peak'] > 0)
+                    <table class="sr-only">
+                        <caption>Daily dashboard values</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Day</th>
+                                @foreach($trend['series'] as $series)
+                                    <th scope="col">{{ $series['label'] }}</th>
                                 @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </details>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($trend['points'] as $day)
+                                <tr>
+                                    <th scope="row">{{ $day['label'] }}</th>
+                                    @foreach($trend['series'] as $key => $series)
+                                        <td>{{ $format($day[$key]) }}</td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
                 @if($finance)
                     <a class="link mt-4 inline-block text-sm" href="{{ route('reports.index') }}">Open Company Reports</a>
                 @endif
             </section>
+            @unless($finance)
+                    @include('dashboard.upcoming-calendar')
+                </div>
+            @endunless
             @endif
 
-            <section class="panel chart-panel" aria-labelledby="dashboard-actions">
-                <div class="panel-heading">
-                    <h2 class="section-title scroll-mt-64" id="dashboard-actions">What needs attention</h2>
-                    <span>Today</span>
-                </div>
-                <dl class="mt-4 grid grid-cols-3 gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3">
-                    @foreach($deadlineCounts as $label => $count)
-                        <div>
-                            <dt class="text-xs text-neutral-600">{{ $label }}</dt>
-                            <dd class="mt-1 text-xl font-semibold tabular-nums">{{ $count }}</dd>
-                        </div>
-                    @endforeach
-                </dl>
-                @if(($receivables['count'] ?? 0) > 0)
-                    <p class="mt-3 text-sm"><strong>{{ $format($receivables['amount']) }}</strong> outstanding across {{ $receivables['count'] }} overdue {{ Str::plural('invoice', $receivables['count']) }}</p>
-                @endif
-                @if($actions)
-                    <ul class="mt-3 divide-y divide-neutral-100">
-                        @foreach($actions as $action)
-                            <li>
-                                <a class="dashboard-action flex flex-wrap items-start justify-between gap-x-3 gap-y-1 rounded px-2 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2" href="{{ $action['url'] }}">
-                                    <span class="min-w-0">
-                                        <strong class="block wrap-anywhere font-semibold">{{ $action['title'] }}</strong>
-                                        <small class="block wrap-anywhere text-xs text-neutral-600">{{ $action['note'] }}</small>
-                                    </span>
-                                    <span class="dashboard-action-state dashboard-state-{{ $action['tone'] }}">{{ $action['status'] }}</span>
-                                </a>
-                            </li>
-                        @endforeach
-                    </ul>
-                @else
-                    <p class="empty mt-4">Nothing urgent in your visible work and action queues.</p>
-                @endif
-                <a class="link mt-3 inline-block text-sm" href="{{ route('tasks.index') }}">Open Week Plan</a>
-            </section>
-        </div>
-
-        <div class="grid gap-5 {{ $companyWorkload && $departmentWorkload->isNotEmpty() ? ($finance ? 'xl:grid-cols-3' : 'xl:grid-cols-2') : ($finance ? 'xl:grid-cols-2' : '') }}">
-            <section class="panel chart-panel" aria-labelledby="dashboard-workload">
-                <div class="panel-heading">
-                    <h2 class="section-title" id="dashboard-workload">Open work by due date</h2>
-                    <span>{{ $companyWorkload ? 'All departments' : 'Your visible work' }}</span>
-                </div>
-                @if($backlog['total'])
-                    @include('reports.partials.horizontal-chart', [
-                        'chartLabel' => 'Open work by due date',
-                        'chartRows' => $workRows,
-                        'chartSeries' => ['count' => ['label' => 'Open work', 'class' => 'dashboard-series-primary']],
-                    ])
-                    <div class="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-                        <a class="link" href="{{ route('tasks.index', ['work_queue' => 'blocked']) }}">{{ $workload['Blocked tasks'] }} blocked Week Plan {{ Str::plural('entry', $workload['Blocked tasks']) }}</a>
-                        <a class="link" href="{{ route('tasks.index', ['work_queue' => 'overdue']) }}">{{ $backlog['overdueTasks'] }} overdue Week Plan {{ Str::plural('entry', $backlog['overdueTasks']) }}</a>
-                    </div>
-                @else
-                    <p class="empty mt-4">No open Week Plan entries or work assignments in this scope.</p>
-                @endif
-            </section>
-
-            @if($largestDepartment)
-                <section class="panel chart-panel" aria-labelledby="dashboard-departments">
+            <div class="dashboard-priority-stack">
+                <section class="panel chart-panel dashboard-priority" aria-labelledby="dashboard-actions">
                     <div class="panel-heading">
-                        <h2 class="section-title" id="dashboard-departments">Department workload</h2>
-                        <span>Open tasks and work assignments</span>
+                        <h2 class="section-title scroll-mt-64" id="dashboard-actions">What needs attention</h2>
+                        @if($finance)
+                            <span>Today</span>
+                        @else
+                            @php($localClock = now('Africa/Mbabane'))
+                            <time class="dashboard-clock" data-dashboard-clock datetime="{{ $localClock->toIso8601String() }}" title="Eswatini time (CAT)">
+                                <span class="dashboard-clock__date" data-dashboard-date>{{ $localClock->format('D, j M') }}</span>
+                                <span class="dashboard-clock__time" data-dashboard-time>{{ $localClock->format('H:i') }}</span>
+                            </time>
+                        @endif
                     </div>
-                    @include('reports.partials.horizontal-chart', [
-                        'chartLabel' => 'Open work by department',
-                        'chartRows' => $departmentWorkload,
-                        'chartSeries' => ['count' => ['label' => 'Open work', 'class' => 'dashboard-series-secondary']],
-                    ])
-                    @if($largestDepartment['departmentId'])
-                        <a class="link mt-4 inline-block text-sm" href="{{ route('tasks.index', ['department_id' => $largestDepartment['departmentId']]) }}">Open Week Plan for {{ $largestDepartment['label'] }}</a>
+                    <dl class="mt-4 grid grid-cols-3 gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3">
+                        @foreach($deadlineCounts as $label => $count)
+                            <div>
+                                <dt class="text-xs text-neutral-600">{{ $label }}</dt>
+                                <dd class="mt-1 text-xl font-semibold tabular-nums">{{ $count }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                    @if(($receivables['count'] ?? 0) > 0)
+                        <p class="mt-3 text-sm"><strong>{{ $format($receivables['amount']) }}</strong> outstanding across {{ $receivables['count'] }} overdue {{ Str::plural('invoice', $receivables['count']) }}</p>
+                    @endif
+                    @if($actions)
+                        <ul class="mt-3 divide-y divide-neutral-100">
+                            @foreach($actions as $action)
+                                <li>
+                                    <a class="dashboard-action flex flex-wrap items-start justify-between gap-x-3 gap-y-1 rounded px-2 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2" href="{{ $action['url'] }}">
+                                        <span class="min-w-0">
+                                            <strong class="block wrap-anywhere font-semibold">{{ $action['title'] }}</strong>
+                                            <small class="block wrap-anywhere text-xs text-neutral-600">{{ $action['note'] }}</small>
+                                        </span>
+                                        <span class="dashboard-action-state dashboard-state-{{ $action['tone'] }}">{{ $action['status'] }}</span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="empty mt-4">Nothing urgent in your visible work and action queues.</p>
+                    @endif
+                    @if($finance)
+                        <a class="link mt-3 inline-block text-sm" href="{{ route('tasks.index') }}">Open Week Plan</a>
+                    @else
+                        @include('dashboard.quick-actions')
                     @endif
                 </section>
-            @endif
-
-            @if($finance)
-                <section class="panel chart-panel" aria-labelledby="dashboard-throughput">
-                    <div class="panel-heading">
-                        <h2 class="section-title" id="dashboard-throughput">Completed work</h2>
-                        <span>{{ $recentRange }}</span>
-                    </div>
-                    @include('reports.partials.horizontal-chart', [
-                        'chartLabel' => 'Completed work in both periods',
-                        'chartRows' => collect($workTrend['series'])->map(fn ($series) => [
-                            'label' => $series['label'],
-                            'values' => ['current' => $series['current'], 'previous' => $series['previous']],
-                        ]),
-                        'chartSeries' => [
-                            'current' => ['label' => 'Selected period', 'class' => 'dashboard-series-primary'],
-                            'previous' => ['label' => 'Previous period', 'class' => 'dashboard-series-secondary'],
-                        ],
-                    ])
-                </section>
-            @endif
+                @unless($finance)
+                    @include('dashboard.open-work')
+                @endunless
+            </div>
         </div>
 
-        @if($todayMeetings->isNotEmpty() || $upcomingHolidays->isNotEmpty())
-            <section class="panel chart-panel" aria-labelledby="dashboard-calendar">
-                <div class="panel-heading">
-                    <h2 class="section-title" id="dashboard-calendar">Upcoming Meetings and Public Holidays</h2>
-                    <a class="link text-sm" href="{{ route('meetings.index') }}">Open meetings</a>
-                </div>
-                <ul class="mt-3 divide-y divide-neutral-100">
-                    @foreach($todayMeetings as $meeting)
-                        <li>
-                            <a class="list-row" href="{{ route('meetings.show', $meeting) }}">
-                                <span><strong>{{ $meeting->title }}</strong><small>{{ $meeting->starts_at?->format('D d M, H:i') }} · {{ $meeting->location ?: $meeting->type }}</small></span>
-                                <em>Meeting</em>
-                            </a>
-                        </li>
-                    @endforeach
-                    @foreach($upcomingHolidays as $holiday)
-                        <li class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                            <span>{{ $holiday->name }}</span>
-                            <time datetime="{{ $holiday->holiday_date->format('Y-m-d') }}" class="text-xs text-neutral-600">{{ $holiday->holiday_date->format('D d M') }}</time>
-                        </li>
-                    @endforeach
-                </ul>
-            </section>
+        @if($finance || $largestDepartment)
+            <div class="grid gap-5 {{ $companyWorkload && $departmentWorkload->isNotEmpty() ? ($finance ? 'xl:grid-cols-3' : 'xl:grid-cols-2') : ($finance ? 'xl:grid-cols-2' : '') }}">
+                @if($finance)
+                    @include('dashboard.open-work')
+                @endif
+
+                @if($largestDepartment)
+                    <section class="panel chart-panel" aria-labelledby="dashboard-departments">
+                        <div class="panel-heading">
+                            <h2 class="section-title" id="dashboard-departments">Department workload</h2>
+                            <span>Open tasks and work assignments</span>
+                        </div>
+                        @include('reports.partials.horizontal-chart', [
+                            'chartLabel' => 'Open work by department',
+                            'chartRows' => $departmentWorkload,
+                            'chartSeries' => ['count' => ['label' => 'Open work', 'class' => 'dashboard-series-secondary']],
+                        ])
+                        @if($largestDepartment['departmentId'])
+                            <a class="link mt-4 inline-block text-sm" href="{{ route('tasks.index', ['department_id' => $largestDepartment['departmentId']]) }}">Open Week Plan for {{ $largestDepartment['label'] }}</a>
+                        @endif
+                    </section>
+                @endif
+
+                @if($finance)
+                    <section class="panel chart-panel" aria-labelledby="dashboard-throughput">
+                        <div class="panel-heading">
+                            <h2 class="section-title" id="dashboard-throughput">Completed work</h2>
+                            <span>{{ $recentRange }}</span>
+                        </div>
+                        @include('reports.partials.horizontal-chart', [
+                            'chartLabel' => 'Completed work in both periods',
+                            'chartRows' => collect($workTrend['series'])->map(fn ($series) => [
+                                'label' => $series['label'],
+                                'values' => ['current' => $series['current'], 'previous' => $series['previous']],
+                            ]),
+                            'chartSeries' => [
+                                'current' => ['label' => 'Selected period', 'class' => 'dashboard-series-primary'],
+                                'previous' => ['label' => 'Previous period', 'class' => 'dashboard-series-secondary'],
+                            ],
+                        ])
+                    </section>
+                @endif
+            </div>
+
+        @endif
+
+        @if($finance)
+            @include('dashboard.upcoming-calendar')
         @endif
         @if(count($departmentDonut['segments']) > 0)
             <section class="panel chart-panel" aria-labelledby="dashboard-dept-donut">
