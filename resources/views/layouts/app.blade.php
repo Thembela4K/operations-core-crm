@@ -48,9 +48,7 @@
                 $activeModule = 'dashboard';
             } elseif (request()->routeIs('analytics.*')) {
                 $activeModule = 'dashboard';
-            } elseif (request()->routeIs('audit.*')) {
-                $activeModule = 'audit';
-            } elseif (request()->routeIs('reports.*')) {
+            } elseif (request()->routeIs('reports.*', 'audit.*')) {
                 $activeModule = 'reports';
             } elseif (request()->routeIs('tickets.*')) {
                 $activeModule = 'tickets';
@@ -81,12 +79,6 @@
                     'label' => 'Reports', 'meta' => 'Performance and workload',
                     'route' => route('reports.index'), 'visible' => $user->canAccessModule('reports') && $user->canViewReports(),
                     'icon' => 'reports', 'badge' => null,
-                ],
-                [
-                    'key' => 'audit', 'section' => 'Management',
-                    'label' => 'Audit Log', 'meta' => 'Who did what, and when',
-                    'route' => route('audit.index'), 'visible' => $user->canViewAuditLogs(),
-                    'icon' => 'audit', 'badge' => null,
                 ],
                 [
                     'key' => 'clients', 'section' => 'Business Development',
@@ -265,6 +257,7 @@
                     ['label' => 'Company Reports', 'route' => route('reports.index'), 'active' => request()->routeIs('reports.index'), 'visible' => $user->canViewReports(), 'badge' => null],
                     ['label' => 'Accountability', 'route' => route('reports.accountability'), 'active' => request()->routeIs('reports.accountability'), 'visible' => $user->canViewReports(), 'badge' => null],
                     ['label' => 'Management Controls', 'route' => route('reports.management'), 'active' => request()->routeIs('reports.management'), 'visible' => $user->canManagePayroll() && $user->canManageLedger(), 'badge' => null],
+                    ['label' => 'Audit Log', 'route' => route('audit.index'), 'active' => request()->routeIs('audit.*'), 'visible' => $user->canViewAuditLogs(), 'badge' => null],
                 ],
                 'team' => [
                     ['label' => 'Add Team Member', 'route' => route('team.create'), 'active' => request()->routeIs('team.*'), 'visible' => $user->canCreateAccounts(), 'badge' => null],

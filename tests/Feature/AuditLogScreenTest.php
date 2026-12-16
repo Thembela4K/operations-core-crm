@@ -45,6 +45,32 @@ class AuditLogScreenTest extends TestCase
         }
     }
 
+    public function test_audit_log_is_a_management_only_tab_under_reports(): void
+    {
+        foreach ([User::ROLE_DIRECTOR, User::ROLE_MANAGING_DIRECTOR] as $role) {
+            $manager = $this->user($role, $role.'.audit.nav@example.com', $role);
+            $this->actingAs($manager)->get(route('reports.index'))->assertOk()
+                ->assertSee(route('audit.index'), false)
+                ->assertDontSee('data-module="audit"', false);
+
+            $page = $this->get(route('audit.index'))->assertOk();
+            $document = new \DOMDocument;
+            $document->loadHTML($page->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
+            $xpath = new \DOMXPath($document);
+
+            $activeModule = $xpath->query('//a[@data-module="reports" and @aria-current="location"]');
+            $activeTab = $xpath->query('//nav[@aria-label="Module navigation"]//a[@href="'.route('audit.index').'" and @aria-current="page"]');
+            $this->assertCount(1, $activeModule);
+            $this->assertCount(1, $activeTab);
+            $page->assertSee(route('reports.index'), false);
+        }
+
+        $businessDev = $this->user('BDM', 'bdm.audit.nav@example.com', User::ROLE_BUSINESS_ADMIN);
+        $this->actingAs($businessDev)->get(route('reports.index'))->assertOk()
+            ->assertDontSee(route('audit.index'), false);
+        $this->get(route('audit.index'))->assertForbidden();
+    }
+
     private function user(string $name, string $email, string $role): User
     {
         $department = Department::query()->firstOrCreate(['slug' => 'admin'], ['name' => 'Administration', 'is_active' => true]);
